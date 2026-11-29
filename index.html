@@ -487,6 +487,33 @@
   .bk-cell .pin .in.sm { width: 72px; }
   #setPanel-inv .in[data-f="price"], #setPanel-inv .in[data-tp], #setPanel-inv .in[data-cprice] { background: #e8f6ec; border-color: #7cc596; color: #14532d; font-weight: 700; }
   #setPanel-inv .in[data-f="cost"] { background: #fdecec; border-color: #e8a0a0; color: #8a1c1c; font-weight: 700; }
+  /* ---- مسير الرواتب ---- */
+  .pay-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .pay-mnav { display: flex; gap: 6px; align-items: center; } .pay-mnav .in { width: auto; }
+  .pay-st { font-size: 13px; padding: 6px 12px; border-radius: 99px; } .pay-st.ok { background: color-mix(in srgb, var(--ok-c) 15%, transparent); color: var(--ok-c); } .pay-st.dr { background: #fff4d6; color: #8a5a00; }
+  .pay-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pay-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 8px; }
+  .pay-kpis .pk { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); display: grid; gap: 2px; } .pay-kpis .pk span { font-size: 12.5px; color: var(--muted); } .pay-kpis .pk b { font-size: 22px; } .pay-kpis .pk small { font-size: 12px; color: var(--muted); }
+  .pay-kpis .pk.sal { background: #f1e9ff; border-color: #b794f4; } .pay-kpis .pk.sal b { color: #5b21b6; }
+  .pay-kpis .pk.rest { background: #fff6c7; border-color: #f2c94c; } .pay-kpis .pk.rest b { color: #7a5600; }
+  .pay-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; }
+  .pay-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .pay-ch img { width: 34px; height: 34px; border-radius: 8px; object-fit: contain; background: #fff; border: 1px solid var(--line); } .pay-ch h3 { font-size: 17px; }
+  .pay-chs { margin-inline-start: auto; display: flex; gap: 6px; font-size: 13px; } .pay-chs > span { padding: 4px 10px; border-radius: 10px; } .p-sal { background: #f1e9ff; color: #5b21b6; } .p-rest { background: #fff6c7; color: #7a5600; }
+  .pay-tbl .in { padding: 6px 8px; min-width: 80px; } .pay-tbl .in.nt { min-width: 120px; } .pay-tbl [data-pf="name"] { min-width: 140px; font-weight: 600; }
+  .pay-tbl .in.sal { background: #f1e9ff; border-color: #b794f4; color: #4c1d95; font-weight: 800; }
+  .p-restc { display: inline-block; min-width: 90px; padding: 7px 10px; border-radius: 10px; background: #fff6c7; border: 1.5px solid #f2c94c; color: #7a5600; font-weight: 800; }
+  .p-restc.neg { background: #fdecec; border-color: #e8a0a0; color: #8a1c1c; }
+  th.th-sal { color: #5b21b6 !important; } th.th-rest { color: #8a5a00 !important; }
+  .pay-tbl .in.saving { opacity: .6; } .pay-tbl .in.saved { border-color: var(--ok-c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok-c) 25%, transparent); }
+  .pay-tbl tfoot td { font-weight: 800; }
+  .pay-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .pay-add .in { width: auto; flex: 1 1 120px; max-width: 220px; padding: 6px 8px; }
+  .pdf-sign { display: flex; justify-content: space-between; margin-top: 30px; font-size: 13px; }
+  @media (max-width: 800px) { .pay-kpis { grid-template-columns: repeat(2, 1fr); } .pay-kpis .pk.rest { grid-column: span 2; } }
+  /* ---- المديونيات المرحّلة ---- */
+  .crd .sub.prior b, .pill.prior b { color: var(--caramel); } .crd .sub.due b, .pill.due b { color: var(--rose); }
+  .pill.prior { background: color-mix(in srgb, var(--caramel) 10%, var(--surface)); }
+  .prior-box { margin-top: 12px; border: 1.5px dashed color-mix(in srgb, var(--caramel) 60%, var(--line)); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--caramel) 6%, transparent); }
+  .prior-box h4 { font-size: 14.5px; margin-bottom: 6px; color: var(--caramel); } .prior-box .pr { color: var(--caramel); font-weight: 700; }
   /* ---- المصنع ---- */
   .fac-box { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; } .fac-box .stk b { color: var(--caramel); }
   .cust-tbl td .ld-bar.cb { display: block; margin-top: 4px; height: 5px; position: relative; max-width: 220px; }
@@ -1192,6 +1219,7 @@
     </div>
   </div></header>
   <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="الأدوات">
+    <button id="payBtn" class="mm-item edit-only" role="menuitem"><b>مسير الرواتب</b><small>رواتب الموظفين والسحب والخصم</small></button>
     <button id="fundBtn" class="mm-item" role="menuitem"><b>دفعات التمويل الأسبوعية</b><small>أقساط الفروع والتمويلات</small></button>
     <button id="wasteBtn" class="mm-item" role="menuitem"><b>التوالف</b><small>تقارير البضائع التالفة</small></button>
     <button id="cmpBtn" class="mm-item" role="menuitem"><b>المقارنة</b><small>مقارنة الفروع والفترات</small></button>
@@ -1254,7 +1282,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-11-28 ك</p>
+      <p class="app-ver">إصدار الواجهة: 2026-11-29 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1264,6 +1292,7 @@
     <section id="reports" hidden></section>
     <section id="calc" hidden></section>
     <section id="cashView" class="cash-view" hidden></section>
+    <section id="payView" class="pay-view" hidden></section>
     <section id="studio" hidden></section>
     <section id="settingsView" hidden>
       <div class="page-head"><button class="back-btn" id="setBack" type="button"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>الإعدادات</h2></div>
@@ -1532,6 +1561,7 @@ async function reload() {
     ]);
     if (pend.error) throw pend.error;
     setSales(sales);
+    await loadPrior();
     S.pending = pend.data || []; S.recent = rec.data || [];
     await loadWasteData();
     await loadViewers();
@@ -4466,8 +4496,21 @@ function acctCard(b) {
         <b class="n num">${money(r.inv)}</b><b class="n num ok">${money(r.paid)}</b><b class="n num${r.rest > 0.004 ? '' : ' ok'}">${r.rest < -0.004 ? negMoney(-r.rest) : money(r.rest)}</b></div>`).join('')}
       <div class="acc-r acc-ft" role="row"><span>المجموع${retOf(b.id) ? ' <small class="muted">(بعد المردود)</small>' : ''}</span><span></span><b class="n num">${money(tInv)}</b><b class="n num ok">${money(tPaid)}</b><b class="n num">${money(tInv - tPaid)}</b></div>
     </div>
+    ${acctPriorHtml(b, list)}
     <p class="muted set-hint">"أخرى" = ما لم يُوزَّع على الفروع (ومنه المبيعات القديمة قبل التوزيع). عدّل أي يوم بزر ✎ في الجدول بالأسفل. السداد من التحصيل اليومي وتحصيل الإدارة، والمردود يُخصم من فواتير الفرع.</p>
   </section>`;
+}
+// أرصدة مستحقة مرحّلة من الأشهر السابقة لكل فرع فرعي (البازل)
+function acctPriorHtml(b, list) {
+  if (!S.prior) return '';
+  const pl = acctStats(b.id, S.prior) || [], rows = list.map(r => { const p = pl.find(x => x.id === r.id && !!x.other === !!r.other); return { ...r, pr: p ? Math.round(p.rest * 100) / 100 : 0 }; });
+  for (const p of pl) if (!rows.some(r => r.id === p.id && !!r.other === !!p.other) && Math.abs(p.rest) > 0.004) rows.push({ ...p, inv: 0, paid: 0, rest: 0, pr: Math.round(p.rest * 100) / 100 });
+  if (!rows.some(r => Math.abs(r.pr) > 0.004)) return '';
+  const tp = rows.reduce((a, r) => a + r.pr, 0), tr = rows.reduce((a, r) => a + r.rest, 0), mm = v => v < -0.004 ? negMoney(-v) : money(Math.round(v * 100) / 100);
+  return `<div class="prior-box"><h4>أرصدة مستحقة من ${esc(priorMonthTxt())}</h4>
+    <table class="ld-tbl"><thead><tr><th>الفرع</th><th class="n">أرصدة مستحقة من ${esc(priorMonthTxt())}</th><th class="n">متبقي هذه الفترة</th><th class="n">إجمالي المستحق</th></tr></thead><tbody>
+    ${rows.filter(r => Math.abs(r.pr) > 0.004 || Math.abs(r.rest) > 0.004).map(r => `<tr><td>${esc(r.name)}</td><td class="n num pr">${mm(r.pr)}</td><td class="n num">${mm(r.rest)}</td><td class="n num"><b>${mm(r.pr + r.rest)}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>المجموع</td><td class="n pr">${mm(tp)}</td><td class="n">${mm(tr)}</td><td class="n">${mm(tp + tr)}</td></tr></tfoot></table></div>`;
 }
 // تعديل الإدارة لأي يوم سابق (المبيعات، التحصيل، والتوزيع)
 let seRow = null;
@@ -4692,6 +4735,8 @@ function purchPanel(b) {
     <div class="pay-h"><h3>مشتريات ${esc(b.name)}</h3><span class="muted">خلال الفترة</span></div>
     ${S.purchErr && !VIEW ? '<p class="st-note">لإدخال المشتريات الأخرى والسدادات شغّل ملف purch.sql في Supabase مرة واحدة.</p>' : ''}
     <div class="pur-kpis">${kpi('إجمالي المشتريات', tBuy)}${kpi('إجمالي المسدد', tPaid, ' ok')}${kpi('المتبقي', tRest, tRest > 0.004 ? ' due' : ' ok')}</div>
+    ${(() => { const p = priorBzOf(b.id); if (!p || Math.abs(p.t) < 0.005) return ''; return `<div class="prior-box pur-prior"><h4>مديونية من ${esc(priorMonthTxt())}</h4>
+      <div class="pur-kpis sm">${Math.abs(p.bz) > 0.004 ? kpi('للبازل', p.bz, ' due') : ''}${Math.abs(p.ot) > 0.004 ? kpi('لموردين آخرين', p.ot, ' due') : ''}${kpi('إجمالي المستحق مع هذه الفترة', p.t + tRest, ' due')}</div></div>`; })()}
     <div class="seg pur-tabs" role="tablist">
       <button data-purtab="bazel" aria-pressed="${tab === 'bazel'}">مشتريات من معمل البازل${bz ? ` <small class="num">${NUMK(bz.net)}</small>` : ''}</button>
       <button data-purtab="other" aria-pressed="${tab === 'other'}">مشتريات أخرى${sOth ? ` <small class="num">${NUMK(sOth)}</small>` : ''}</button>
@@ -5595,9 +5640,12 @@ function renderGroups() {
     const isCredit = g.branches.some(b => b.credit);
     const fac = g.branches.length === 1 && isFac(g.branches[0]) && !g.merge;
     const m = isCredit ? summary(g.branches) : null;
+    const pr = isCredit && !fac ? g.branches.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0) : 0;
     const creditBox = isCredit ? `<div class="crd">
         <div class="sub"><span>التحصيل</span><b class="ok">${money(m.collected)}</b></div>
-        <div class="sub"><span>المتبقي</span><b>${money(m.rest)}</b></div>
+        <div class="sub"><span>المتبقي${pr ? ' من الشهر' : ''}</span><b>${money(m.rest)}</b></div>
+        ${pr ? `<div class="sub prior"><span>مديونية من ${esc(priorMonthTxt())}</span><b>${pr < 0 ? negMoney(-pr) : money(pr)}</b></div>
+        <div class="sub due"><span>إجمالي المستحق</span><b>${money(Math.round((m.rest + pr) * 100) / 100)}</b></div>` : ''}
         <div class="col-pct"><span>نسبة التحصيل من الآجل</span><b dir="ltr" class="${m.pct >= 80 ? 'ok' : m.pct >= 50 ? 'mid' : 'no'}">${fmtPct(m.pct)}</b></div>
         <div class="meter"><i style="width:${Math.min(100, m.pct)}%"></i></div></div>` : '';
 
@@ -5741,6 +5789,7 @@ function renderDetail() {
 
   const creditBrs = brs.filter(b => b.credit);
   const fac = !multi && isFac(brs[0]);
+  const prD = fac ? 0 : brs.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0);
   let cum = 0, cumCol = 0, cumCred = 0, cumRet = 0;
   const rows = days.map(d => {
     const dt = dayTotal(d, brs) || 0, dc = dayCol(d, brs), dr = dayRet(d, brs); cum += dt; cumCol += dc; cumRet += dr;
@@ -5760,7 +5809,8 @@ function renderDetail() {
       <div class="pill"><span>مردود المبيعات</span><b class="ret-neg">${negMoney(m.returns)}</b></div>
       <div class="pill net-pill"><span>صافي المبيعات</span><b>${money(m.netCredit)}</b></div>
       <div class="pill"><span>التحصيل</span><b class="ok">${money(m.collected)}</b></div>
-      <div class="pill"><span>المبلغ الباقي</span><b>${money(m.rest)}</b></div>
+      <div class="pill"><span>المبلغ الباقي${prD ? ' من الشهر' : ''}</span><b>${money(m.rest)}</b></div>
+      ${prD ? `<div class="pill prior"><span>مديونية من ${esc(priorMonthTxt())}</span><b>${prD < 0 ? negMoney(-prD) : money(prD)}</b></div><div class="pill due"><span>إجمالي المستحق</span><b>${money(Math.round((m.rest + prD) * 100) / 100)}</b></div>` : ''}
       <div class="pill"><span>نسبة المحصّل من صافي المبيعات</span><b>${fmtPct(m.pct)}</b></div>
       ${!allCredit ? `<div class="pill"><span>الدخل الحقيقي</span><b class="ok">${money(m.real)}</b></div>` : ''}` : '';
   const colHead = b => b.credit ? `<th class="n">${esc(head(b))}${multi ? ' مبيعات' : ' (المبيعات)'}</th><th class="n">${multi ? esc(head(b)) + ' تحصيل' : 'التحصيل'}</th>` : `<th class="n">${esc(head(b))}</th>`;
@@ -5955,10 +6005,201 @@ async function saveMvEdit(e) {
   $('mvEDlg').close(); toast('تم تعديل دفعة التحصيل'); await loadMoves(); renderAll();
 }
 
+// =====================================================================
+//  مسير الرواتب الإلكتروني (للإدارة + رابط المحاسب ?pay=TOKEN)
+// =====================================================================
+const PAYG = new URLSearchParams(location.search).get('pay');
+S.pay = { month: null, data: null, links: [], linksOk: true, busy: false };
+const payTok = () => PAYG || null;
+const ymOf = d => String(d).slice(0, 7);
+const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const ymName = ym => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-01T00:00:00Z'));
+const payRest = l => Math.round((Number(l.salary) - Number(l.transfer) - Number(l.advance) - Number(l.deduction)) * 100) / 100;
+function payTot(lines) { const t = { salary: 0, transfer: 0, advance: 0, deduction: 0, rest: 0, n: lines.length }; for (const l of lines) { t.salary += Number(l.salary); t.transfer += Number(l.transfer); t.advance += Number(l.advance); t.deduction += Number(l.deduction); t.rest += payRest(l); } for (const k in t) if (k !== 'n') t[k] = Math.round(t[k] * 100) / 100; return t; }
+async function loadPay() {
+  const p = S.pay; if (!p.month) p.month = ymOf(S.today || todayISO());
+  const { data, error } = await sb.rpc('pay_data', { p_token: payTok(), p_month: p.month });
+  if (error) throw error;
+  p.data = data; if (data.today) S.today = data.today;
+  if (!PAYG) { const l = await sb.from('payroll_links').select('*').order('id', { ascending: false }); p.linksOk = !l.error; p.links = l.data || []; }
+}
+function payGroups() {
+  const D = S.pay.data, gs = (D.branches || []).map(b => ({ id: b.id, name: b.name, logo: b.logo, lines: [] })), by = Object.fromEntries(gs.map(g => [g.id, g]));
+  const none = { id: null, name: 'بدون فرع / الإدارة', lines: [] };
+  for (const l of D.lines || []) (by[l.branch_id] || none).lines.push(l);
+  return [...gs, none];
+}
+const pIn = (l, f, cls = '') => `<input class="in pin-${f} ${cls}" data-pl="${l.id}" data-pf="${f}" value="${f === 'name' || f === 'note' ? esc(l[f] || '') : Number(l[f]) || ''}" ${f === 'name' || f === 'note' ? `maxlength="${f === 'name' ? 80 : 200}"` : 'inputmode="decimal" dir="ltr" placeholder="0"'} aria-label="${({ name: 'اسم الموظف', salary: 'الراتب الإجمالي', transfer: 'حوالة بنكية ثابتة', advance: 'سحب', deduction: 'خصم', note: 'ملاحظة' })[f]}">`;
+function renderPay() {
+  const el = $('payView'), P = S.pay, D = P.data;
+  if (!D) { el.innerHTML = '<p class="muted">جارٍ التحميل…</p>'; return; }
+  const all = D.lines || [], T = payTot(all), ok = D.status === 'approved', cur = ymOf(D.today), maxM = ymAdd(cur, 1);
+  const when = D.approved_at ? new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(D.approved_at)) : '';
+  const groups = payGroups().filter(g => g.id !== null || g.lines.length);
+  el.innerHTML = `<div class="cash-head pay-head">
+      <div><h2>مسير رواتب شهر ${esc(ymName(D.month))}</h2><p class="muted">${PAYG ? `مرحباً ${esc(D.who)} · عبّئ البيانات ودققها ثم اعتمد المسير` : 'رواتب موظفي الفروع: الحوالة البنكية الثابتة والسحب والخصم والمتبقي'}</p></div>
+      ${PAYG ? '' : '<button class="back-btn" data-pback="1"><span aria-hidden="true">→</span> رجوع للوحة</button>'}</div>
+    <div class="pay-bar">
+      <div class="pay-mnav"><button class="btn btn-ghost btn-sm" data-pm="${ymAdd(D.month, -1)}">→ الشهر السابق</button>
+        <select class="in" id="payMonth">${[...new Set([maxM, cur, ...(D.months || [])])].sort().reverse().map(m => `<option value="${m}"${m === D.month ? ' selected' : ''}>${esc(ymName(m))}</option>`).join('')}</select>
+        <button class="btn btn-ghost btn-sm" data-pm="${ymAdd(D.month, 1)}"${D.month >= maxM ? ' disabled' : ''}>الشهر التالي ←</button></div>
+      <div class="pay-st ${ok ? 'ok' : 'dr'}">${ok ? `✓ معتمد من <b>${esc(D.approved_by || '')}</b> · ${esc(when)}` : 'مسودة — بانتظار اعتماد المحاسب'}</div>
+      <div class="pay-acts"><button class="btn btn-primary btn-sm" data-papprove="1">${ok ? 'إعادة الاعتماد' : '✓ اعتماد المسير'}</button>
+        <button class="btn btn-wa btn-sm" data-ppdf="send"${ok ? '' : ' disabled title="يتاح بعد الاعتماد"'}>إرسال PDF</button><button class="btn btn-ghost btn-sm" data-ppdf="dl"${ok ? '' : ' disabled'}>تنزيل PDF</button></div></div>
+    <div class="pay-kpis">
+      <div class="pk sal"><span>إجمالي الرواتب</span><b class="num">${money(T.salary)}</b><small>${T.n} موظف</small></div>
+      <div class="pk"><span>الحوالات البنكية الثابتة</span><b class="num">${money(T.transfer)}</b></div>
+      <div class="pk"><span>السحب</span><b class="num">${money(T.advance)}</b></div>
+      <div class="pk"><span>الخصم</span><b class="num">${money(T.deduction)}</b></div>
+      <div class="pk rest"><span>المتبقي للصرف</span><b class="num">${T.rest < 0 ? negMoney(-T.rest) : money(T.rest)}</b></div></div>
+    <p class="muted set-hint">المتبقي = الراتب الإجمالي − الحوالة البنكية الثابتة − السحب − الخصم. يُحفظ كل تعديل تلقائياً، وأي تعديل بعد الاعتماد يرجع المسير بانتظار إعادة الاعتماد.</p>
+    ${groups.map(g => { const t = payTot(g.lines); return `<section class="pay-card" data-pg="${g.id ?? ''}">
+      <div class="pay-ch">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : ''}<h3>${esc(g.name)}</h3><span class="muted">${t.n} موظف</span>
+        <span class="pay-chs"><span class="p-sal">الرواتب <b class="num">${money(t.salary)}</b></span><span class="p-rest">المتبقي <b class="num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</b></span></span></div>
+      <div class="tbl-wrap"><table class="pay-tbl"><thead><tr><th>#</th><th>الموظف</th><th class="n th-sal">الراتب الإجمالي</th><th class="n th-rest">المتبقي</th><th class="n">حوالة بنكية ثابتة</th><th class="n">سحب</th><th class="n">خصم</th><th>ملاحظة</th><th></th></tr></thead><tbody>
+        ${g.lines.map((l, i) => { const r = payRest(l); return `<tr data-prow="${l.id}"><td class="muted">${i + 1}</td><td>${pIn(l, 'name')}</td><td class="n">${pIn(l, 'salary', 'sal')}</td>
+          <td class="n"><span class="p-restc${r < 0 ? ' neg' : ''}" data-prest="${l.id}">${r < 0 ? negMoney(-r) : money(r)}</span></td>
+          <td class="n">${pIn(l, 'transfer')}</td><td class="n">${pIn(l, 'advance')}</td><td class="n">${pIn(l, 'deduction')}</td><td>${pIn(l, 'note', 'nt')}</td>
+          <td><button class="icon-x sm" data-pdel="${l.id}" aria-label="حذف الموظف من المسير">×</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">لا يوجد موظفون في هذا الفرع.</td></tr>'}</tbody>
+        <tfoot><tr><td></td><td>المجموع</td><td class="n num">${money(t.salary)}</td><td class="n num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</td><td class="n num">${money(t.transfer)}</td><td class="n num">${money(t.advance)}</td><td class="n num">${money(t.deduction)}</td><td colspan="2"></td></tr></tfoot></table></div>
+      <div class="pay-add"><input class="in" data-pan="${g.id ?? ''}" maxlength="80" placeholder="اسم الموظف"><input class="in" data-pas="${g.id ?? ''}" inputmode="decimal" dir="ltr" placeholder="الراتب"><input class="in" data-pat="${g.id ?? ''}" inputmode="decimal" dir="ltr" placeholder="الحوالة الثابتة">
+        <button class="btn btn-primary btn-sm" data-padd="${g.id ?? ''}">+ إضافة موظف</button></div></section>`; }).join('')}
+    ${PAYG ? '' : payLinksHtml()}`;
+}
+function payLinksHtml() {
+  const P = S.pay, base = location.origin + location.pathname + '?pay=';
+  return `<section class="cash-sec"><h3>رابط المحاسب</h3>
+    <p class="muted set-hint">صاحب الرابط يدخل بدون كلمة مرور ويرى مسير الرواتب فقط: يعبّئ البيانات ويدققها ويضيف موظفين ويعتمد المسير ويرسله PDF. لا يرى أي بيانات أخرى من البرنامج.</p>
+    ${!P.linksOk ? '<p class="st-note">شغّل ملف payroll.sql في Supabase مرة واحدة.</p>' : `
+    <div class="cl-add" style="display:grid;gap:8px;max-width:480px"><input class="in" id="pLkName" maxlength="60" placeholder="اسم المحاسب"><button class="btn btn-primary btn-sm" data-plkadd="1">+ إنشاء رابط</button></div>
+    <div class="cl-list" style="margin-top:10px">${P.links.map(l => `<div class="cl-row${l.active ? '' : ' off'}"><div><b>${esc(l.label)}</b> ${l.active ? '' : '<small class="muted">(موقوف)</small>'}<br><code dir="ltr" class="cl-url">${esc(base + l.token)}</code></div>
+      <div class="cl-acts"><button class="btn btn-ghost btn-sm" data-copy="${esc(base + l.token)}">نسخ</button><button class="btn btn-ghost btn-sm" data-plktog="${l.id}">${l.active ? 'إيقاف' : 'تفعيل'}</button><button class="btn btn-ghost btn-sm" style="color:var(--rose)" data-plkdel="${l.id}">حذف</button></div></div>`).join('') || '<p class="muted">لا توجد روابط.</p>'}</div>`}</section>`;
+}
+async function payReload() { try { await loadPay(); } catch (e) { toast(errMsg(e), 'err'); } renderPay(); }
+async function openPay() { S.detail = null; S.wasteView = false; showView('pay'); if (!S.pay.data) renderPay(); await payReload(); }
+function payRefreshTotals() {
+  const D = S.pay.data, ok = D.status === 'approved';
+  // إعادة الرسم مع الحفاظ على مكان التركيز
+  const a = document.activeElement, key = a && a.dataset ? [a.dataset.pl, a.dataset.pf] : null, pos = a && a.selectionStart;
+  renderPay();
+  if (key && key[0]) { const n = document.querySelector(`[data-pl="${key[0]}"][data-pf="${key[1]}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { } } }
+}
+async function payChange(e) {
+  const t = e.target, P = S.pay;
+  if (t.id === 'payMonth') { P.month = t.value; return payReload(); }
+  if (!t.dataset.pl) return;
+  const l = P.data.lines.find(x => x.id === Number(t.dataset.pl)); if (!l) return;
+  const f = t.dataset.pf, raw = t.value.trim();
+  if (!['name', 'note'].includes(f)) { const v = raw === '' ? 0 : parseAmount(raw); if (isNaN(v) || v < 0) { toast('اكتب المبلغ رقماً', 'err'); t.value = Number(l[f]) || ''; return; } }
+  if (f === 'name' && !raw) { toast('اسم الموظف مطلوب', 'err'); t.value = l.name; return; }
+  t.classList.add('saving');
+  const { error } = await sb.rpc('pay_line_set', { p_token: payTok(), p_id: l.id, p_field: f, p_value: f === 'name' || f === 'note' ? raw : String(raw === '' ? 0 : parseAmount(raw)) });
+  t.classList.remove('saving');
+  if (error) { toast(errMsg(error), 'err'); return; }
+  l[f] = ['name', 'note'].includes(f) ? raw : (raw === '' ? 0 : parseAmount(raw));
+  if (P.data.status === 'approved') { P.data.status = 'draft'; P.data.approved_by = null; P.data.approved_at = null; toast('تم الحفظ · المسير يحتاج إعادة اعتماد'); }
+  t.classList.add('saved'); setTimeout(() => t.classList.remove('saved'), 900);
+  payRefreshTotals();
+}
+function payInput(e) {
+  const t = e.target; if (!t.dataset.pl || ['name', 'note'].includes(t.dataset.pf)) return;
+  const l = S.pay.data.lines.find(x => x.id === Number(t.dataset.pl)); if (!l) return;
+  const tmp = { ...l, [t.dataset.pf]: parseAmount(t.value || '0') || 0 }, r = payRest(tmp), c = document.querySelector(`[data-prest="${l.id}"]`);
+  if (c) { c.textContent = r < 0 ? negMoney(-r) : money(r); c.classList.toggle('neg', r < 0); }
+}
+async function payClick(e) {
+  const t = e.target.closest('[data-pm],[data-pback],[data-papprove],[data-ppdf],[data-padd],[data-pdel],[data-plkadd],[data-plktog],[data-plkdel]'); if (!t || t.disabled) return;
+  const d = t.dataset, P = S.pay, D = P.data; let error;
+  if (d.pback) return closeDetail();
+  if (d.pm) { P.month = d.pm; return payReload(); }
+  if (d.papprove) {
+    const by = prompt('اسم المعتمد (المحاسب):', D.approved_by || (PAYG ? D.who : '')); if (by == null) return;
+    ({ error } = await sb.rpc('pay_approve', { p_token: payTok(), p_month: D.month, p_by: by.trim() }));
+    if (!error) toast('تم اعتماد المسير ✓ يمكنك الآن إرساله PDF');
+  } else if (d.ppdf) return payPdf(d.ppdf === 'send', t);
+  else if (d.padd != null) {
+    const g = d.padd, n = document.querySelector(`[data-pan="${g}"]`), sv = document.querySelector(`[data-pas="${g}"]`).value.trim(), tv = document.querySelector(`[data-pat="${g}"]`).value.trim();
+    if (!n.value.trim()) { n.focus(); return toast('اكتب اسم الموظف', 'err'); }
+    const s = sv ? parseAmount(sv) : 0, tr = tv ? parseAmount(tv) : 0; if (isNaN(s) || isNaN(tr) || s < 0 || tr < 0) return toast('اكتب الراتب والحوالة أرقاماً', 'err');
+    ({ error } = await sb.rpc('pay_line_add', { p_token: payTok(), p_month: D.month, p_branch: g === '' ? null : Number(g), p_name: n.value.trim(), p_salary: s, p_transfer: tr }));
+    if (!error) toast('تمت إضافة الموظف للمسير');
+  } else if (d.pdel) {
+    const l = D.lines.find(x => x.id === Number(d.pdel)); if (!l || !confirm(`حذف "${l.name}" من مسير ${ymName(D.month)}؟`)) return;
+    ({ error } = await sb.rpc('pay_line_del', { p_token: payTok(), p_id: l.id }));
+    if (!error) toast('تم الحذف');
+  } else if (!PAYG && d.plkadd) { const n = $('pLkName').value.trim(); if (!n) { $('pLkName').focus(); return toast('اكتب اسم المحاسب', 'err'); } ({ error } = await sb.from('payroll_links').insert({ label: n })); if (!error) toast('تم إنشاء الرابط، انسخه وأرسله للمحاسب'); }
+  else if (!PAYG && d.plktog) { const l = P.links.find(x => x.id === Number(d.plktog)); ({ error } = await sb.from('payroll_links').update({ active: !l.active }).eq('id', l.id)); }
+  else if (!PAYG && d.plkdel) { const l = P.links.find(x => x.id === Number(d.plkdel)); if (!confirm(`حذف رابط "${l.label}"؟`)) return; ({ error } = await sb.from('payroll_links').delete().eq('id', l.id)); }
+  else return;
+  if (error) return toast(errMsg(error), 'err');
+  payReload();
+}
+function payPdfHtml() {
+  const D = S.pay.data, T = payTot(D.lines || []), when = D.approved_at ? new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(D.approved_at)) : '';
+  const m = v => '⁦' + (v < 0 ? '−' : '') + money(Math.abs(Math.round(v * 100) / 100)) + '⁩';
+  return `<div class="pdf-head pdf-block"><div><h1>مسير رواتب شهر ${esc(ymName(D.month))}</h1><p class="t">${D.status === 'approved' ? `معتمد من: ${esc(D.approved_by || '')}` : 'مسودة غير معتمدة'}</p><p>${esc(when)}</p></div><div class="meta">عدد الموظفين<br>${T.n}</div></div>
+    <div class="pdf-tot pdf-block"><div class="main"><span>إجمالي الرواتب</span><b>${m(T.salary)}</b></div><div><span>الحوالات البنكية</span><b>${m(T.transfer)}</b></div><div><span>السحب</span><b>${m(T.advance)}</b></div><div><span>الخصم</span><b>${m(T.deduction)}</b></div><div><span>المتبقي للصرف</span><b>${m(T.rest)}</b></div></div>
+    ${payGroups().filter(g => g.lines.length).map(g => { const t = payTot(g.lines); return `<h2 class="pdf-block">${esc(g.name)}</h2><table><thead><tr><th>#</th><th>الموظف</th><th class="n">الراتب الإجمالي</th><th class="n">حوالة بنكية</th><th class="n">سحب</th><th class="n">خصم</th><th class="n">المتبقي</th><th>ملاحظة</th></tr></thead><tbody>
+      ${g.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${m(Number(l.salary))}</td><td class="n">${m(Number(l.transfer))}</td><td class="n">${m(Number(l.advance))}</td><td class="n">${m(Number(l.deduction))}</td><td class="n"><b>${m(payRest(l))}</b></td><td>${esc(l.note || '')}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td></td><td>المجموع</td><td class="n">${m(t.salary)}</td><td class="n">${m(t.transfer)}</td><td class="n">${m(t.advance)}</td><td class="n">${m(t.deduction)}</td><td class="n">${m(t.rest)}</td><td></td></tr></tfoot></table>`; }).join('')}
+    <div class="pdf-sign pdf-block"><div>المحاسب: ${esc(D.approved_by || '................')}</div><div>التوقيع: ................</div><div>الإدارة: ................</div></div>
+    <p class="foot pdf-block">برنامج إدارة مبيعات الفروع · مسير الرواتب</p>`;
+}
+async function payPdf(send, btn) {
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ التجهيز…';
+  let f; try { f = await htmlToPdf(payPdfHtml(), `مسير رواتب ${S.pay.data.month}.pdf`); } catch (e) { toast(errMsg(e), 'err'); }
+  btn.disabled = false; btn.textContent = txt; if (!f) return;
+  if (send && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'مسير الرواتب', text: `مسير رواتب ${ymName(S.pay.data.month)}` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('تم تنزيل المسير PDF');
+}
+async function startPayGuest() {
+  S.started = true; document.body.classList.add('viewer', 'guest');
+  $('login').hidden = true; $('app').hidden = false; document.title = 'مسير الرواتب';
+  const h1 = document.querySelector('.brand-t h1'); if (h1) h1.textContent = 'مسير الرواتب';
+  const sub = document.querySelector('.brand-t small'); if (sub) sub.textContent = 'المحاسب';
+  document.querySelectorAll('main.shell > *').forEach(x => { x.hidden = x.id !== 'payView'; });
+  try { await loadPay(); } catch (e) {
+    $('app').hidden = true;
+    document.body.insertAdjacentHTML('beforeend', `<div class="login"><div class="login-card"><h1>تعذّر فتح المسير</h1><p class="muted" style="margin-top:8px">${esc(errMsg(e))}</p></div></div>`); return;
+  }
+  renderPay();
+}
+
+// =====================================================================
+//  المديونيات المرحّلة من الأشهر السابقة (قبل بداية الفترة)
+// =====================================================================
+S.prior = null;
+async function loadPrior() {
+  if (VIEW) { S.prior = null; return; }
+  const cr = S.branches.filter(b => b.credit).map(b => b.id), from = S.from;
+  try {
+    const [sl, mv] = await Promise.all([
+      cr.length ? fetchAll(() => sb.from('sales').select('branch_id,amount,collected,sales_split,col_split').in('branch_id', cr).lt('sale_date', from).order('id')) : [],
+      cr.length ? fetchAll(() => sb.from('credit_moves').select('branch_id,kind,amount,split').in('branch_id', cr).lt('move_date', from).order('id')) : []]);
+    let pu = []; try { pu = await fetchAll(() => sb.from('branch_purchases').select('branch_id,kind,amount').lt('p_date', from).order('id')); } catch (e) { }
+    S.prior = { from, sales: sl, moves: mv, purch: pu };
+  } catch (e) { S.prior = null; }
+}
+const priorMonthTxt = () => { const f = S.from; return f.endsWith('-01') ? `شهر ${ymName(ymAdd(ymOf(f), -1))}` : `ما قبل ${fmtShort(f)}`; };
+function priorOf(bid) {
+  const P = S.prior; if (!P) return 0; let v = 0;
+  for (const s of P.sales) if (s.branch_id === bid) v += (Number(s.amount) || 0) - (Number(s.collected) || 0);
+  for (const m of P.moves) if (m.branch_id === bid) v -= Number(m.amount) || 0;
+  return Math.round(v * 100) / 100;
+}
+function priorBzOf(bid) {   // مديونية فرع مرتبط للبازل (والموردين) من الأشهر السابقة
+  const P = S.prior; if (!P) return null;
+  const accs = linkedAccs(bid); let bz = 0;
+  for (const a of accs) { const l = acctStats(a.branch_id, P); const r = l && l.find(x => x.id === a.id); if (r) bz += r.rest; }
+  let ot = 0; for (const p of P.purch) if (p.branch_id === bid) ot += p.kind === 'payment' ? -Number(p.amount) : Number(p.amount);
+  return { bz: Math.round(bz * 100) / 100, ot: Math.round(ot * 100) / 100, t: Math.round((bz + ot) * 100) / 100 };
+}
+
 // الصفحات: اللوحة، تفاصيل فرع، التوالف، حساب التمويلات، الإعدادات
 function showView(v) {
   S.view = v;
-  for (const [id, name] of [['overview', 'overview'], ['detail', 'detail'], ['waste', 'waste'], ['fund', 'fund'], ['settingsView', 'settings'], ['compare', 'compare'], ['reports', 'reports'], ['calc', 'calc'], ['studio', 'studio'], ['cashView', 'cash']]) $(id).hidden = v !== name;
+  for (const [id, name] of [['overview', 'overview'], ['detail', 'detail'], ['waste', 'waste'], ['fund', 'fund'], ['settingsView', 'settings'], ['compare', 'compare'], ['reports', 'reports'], ['calc', 'calc'], ['studio', 'studio'], ['cashView', 'cash'], ['payView', 'pay']]) $(id).hidden = v !== name;
   $('cashBtn').classList.toggle('on', v === 'cash');
   $('studioBtn').classList.toggle('on', v === 'studio'); $('fundBtn').classList.toggle('on', v === 'fund');
   $('calcBtn').classList.toggle('on', v === 'calc');
@@ -5968,7 +6209,7 @@ function showView(v) {
   $('wasteBtn').classList.toggle('on', v === 'waste');
   $('moreBtn').classList.toggle('on', !!$('moreMenu').querySelector('.on')); closeMore();
   // الفترة وطلبات التعديل تخص اللوحة والتقارير فقط
-  const side = v === 'cash' || v === 'fund' || v === 'settings' || v === 'compare' || v === 'calc' || v === 'studio';
+  const side = v === 'pay' || v === 'cash' || v === 'fund' || v === 'settings' || v === 'compare' || v === 'calc' || v === 'studio';
   document.querySelector('.period').hidden = side; $('corrections').hidden = side;
   $('resendBox').hidden = side || v === 'reports'; if (v === 'reports') $('corrections').hidden = true;
   scrollTo({ top: 0 });
@@ -6812,6 +7053,8 @@ bindVoice();
 $('studioBtn').onclick = () => S.view === 'studio' ? closeDetail() : openStudio();
 $('fundBtn').onclick = () => S.view === 'fund' ? closeDetail() : openFund();
 $('cashBtn').onclick = () => S.view === 'cash' ? closeDetail() : openCash();
+$('payBtn').onclick = () => S.view === 'pay' ? closeDetail() : openPay();
+$('payView').addEventListener('click', payClick); $('payView').addEventListener('change', payChange); $('payView').addEventListener('input', payInput);
 $('cashView').addEventListener('click', cashClick); $('cashView').addEventListener('change', cashChange);
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
 $('mvEForm').addEventListener('submit', saveMvEdit); $('mvECancel').onclick = () => $('mvEDlg').close();
@@ -7071,6 +7314,7 @@ async function makeQuickLink() {
 }
 
 (async () => {
+  if (PAYG) return startPayGuest();
   if (CASHG) return startCashGuest();
   if (GUEST) return startGuest();
   if (VIEW) return startViewer();
