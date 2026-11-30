@@ -487,6 +487,19 @@
   .bk-cell .pin .in.sm { width: 72px; }
   #setPanel-inv .in[data-f="price"], #setPanel-inv .in[data-tp], #setPanel-inv .in[data-cprice] { background: #e8f6ec; border-color: #7cc596; color: #14532d; font-weight: 700; }
   #setPanel-inv .in[data-f="cost"] { background: #fdecec; border-color: #e8a0a0; color: #8a1c1c; font-weight: 700; }
+  /* ---- تحويل المخزون وملخص المصنع ---- */
+  .dist-box { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; } .dist-box .dt-h { font-size: 12.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 2px; } .dist-box .dt-h small { font-weight: 400; color: var(--muted); }
+  .fac-box .sub.out b { color: #1d4ed8; }
+  .tr-btn { margin-top: 10px; } .tr-dlg { max-width: 760px; width: calc(100vw - 24px); }
+  .tr-sum { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; font-size: 14px; padding: 8px 12px; border-radius: 10px; background: #eaf1ff; color: #1e3a8a; }
+  .fac-sum { background: linear-gradient(135deg, #1e40af, #2563eb); color: #fff; border-radius: 18px; padding: 16px 18px; margin-bottom: 16px; cursor: pointer; box-shadow: 0 6px 18px rgba(37, 99, 235, .25); }
+  #detail .fac-sum { cursor: default; margin-top: 14px; }
+  .fs-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; } .fs-h h2 { font-size: 19px; color: #fff; } .fs-h span { font-size: 12.5px; opacity: .85; }
+  .fs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fs-col { background: rgba(255, 255, 255, .12); border-radius: 14px; padding: 10px 12px; } .fs-col h4 { font-size: 13px; opacity: .85; margin-bottom: 6px; color: #fff; }
+  .fs-l { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 13.5px; } .fs-l b { color: #fff; }
+  .fs-l.tot { border-top: 1px solid rgba(255, 255, 255, .35); margin-top: 4px; padding-top: 7px; font-weight: 800; font-size: 15px; } .fs-l.tot b { font-size: 18px; color: #fde68a; }
+  @media (max-width: 800px) { .fs-grid { grid-template-columns: 1fr; } }
   /* ---- مسير الرواتب ---- */
   .pay-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .pay-mnav { display: flex; gap: 6px; align-items: center; } .pay-mnav .in { width: auto; }
@@ -1278,11 +1291,12 @@
       <div class="sec-h groups-h"><h2>الفروع</h2>
         <div class="gh-acts"><button class="btn btn-ghost btn-sm" data-open-compare type="button">مقارنة</button>
           <button class="btn btn-ghost btn-sm edit-only" data-open-merge type="button">⊕ دمج فروع</button></div></div>
+      <section id="facSum"></section>
       <section id="groups" class="groups"></section>
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-11-29 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-11-30 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1333,6 +1347,15 @@
   <div id="impList" class="imp-list"></div>
   <p class="entry-status bad" id="impStatus" role="status"></p>
   <div class="dlg-actions"><button class="btn btn-primary" type="button" id="impGo">استيراد المحدد</button><button class="btn btn-ghost" type="button" id="impCancel">إلغاء</button></div>
+</dialog>
+<dialog id="trDlg" class="entry-dlg tr-dlg">
+  <form id="trForm" method="dialog">
+    <h2 style="font-size:19px">تحويل مخزني إلى فرع التوزيع</h2>
+    <p class="muted set-hint">ينقص من مخزن المصنع ويُسجَّل في كرت فرع التوزيع بالتكلفة وسعر البيع المتوقع (سعر المحلات). لا يُحسب فاتورة بيع.</p>
+    <div id="trBody"></div>
+    <p class="entry-status bad" id="trStatus" role="status"></p>
+    <div class="dlg-actions"><button class="btn btn-primary" type="submit" id="trSave">تحويل</button><button class="btn btn-ghost" type="button" id="trCancel">إلغاء</button></div>
+  </form>
 </dialog>
 <dialog id="mvEDlg" class="entry-dlg">
   <form id="mvEForm" method="dialog">
@@ -5023,11 +5046,109 @@ const isRepName = n => /مندوب|التوزيع|طارق/.test(n || '');
 function facStockItems(b) { return S.inv.items.filter(i => i.branch_id === b.id && (i.cat || 'box') === 'box' && (i.active || Number(i.stock))); }
 function facStockValue(b) { return facStockItems(b).reduce((a, it) => a + Math.max(0, Number(it.stock) || 0) * invUnitCost(it, null, b), 0); }
 function facDebt(b) { const l = S.fac.ok ? acctStats(b.id, S.fac) : null; return l ? l.reduce((a, r) => a + r.rest, 0) : null; }
+// ---------- تحويل البوكسات من مخزن المصنع إلى فروع التوزيع (المناديب) ----------
+const distBranches = () => activeBranches().filter(b => !b.invoice_mode && isRepName(b.name));
+const shopPrice = (it, b) => { const t = (b.inv_tiers || [])[0], v = t && it.prices ? it.prices[t.id] : null; return invUnit({ ...it, price: v != null && v !== '' ? v : it.price }, null, b); };
+function transfersTo(bid, from, to) { return S.fac.stock.filter(m => m.kind === 'transfer' && m.to_branch_id === bid && (!from || m.m_date >= from) && (!to || m.m_date <= to)); }
+function trSum(rows) { const r = { qty: 0, cost: 0, price: 0 }; for (const m of rows) { const q = -Number(m.qty); r.qty += q; r.cost += q * (Number(m.unit_cost) || 0); r.price += q * (Number(m.unit_price) || 0); } for (const k in r) r[k] = Math.round(r[k] * 100) / 100; return r; }
+function distBox(g) {   // في كرت فرع التوزيع
+  if (g.branches.length !== 1 || !S.fac.stOk) return '';
+  const b = g.branches[0], all = trSum(transfersTo(b.id)); if (!all.qty) return '';
+  return `<div class="dist-box"><div class="dt-h">بضاعة من مخزن المصنع <small>(${money(all.qty)} بوكس حتى اليوم)</small></div>
+    <div class="sub"><span>تكلفة البضاعة المخزنية على المصنع</span><b class="num">${money(all.cost)}</b></div>
+    <div class="sub"><span>سعر البيع المتوقع (سعر المحلات)</span><b class="num ok">${money(all.price)}</b></div></div>`;
+}
+function facOutBox(b) {   // في كرت المصنع: بضاعة صادرة للتوزيع
+  const rows = S.fac.stock.filter(m => m.branch_id === b.id && m.kind === 'transfer'); if (!rows.length) return '';
+  const by = {}; for (const m of rows) (by[m.to_branch_id] = by[m.to_branch_id] || []).push(m);
+  return Object.keys(by).map(id => { const t = trSum(by[id]), d = S.byId[id]; return `<div class="sub out"><span>تكلفة بضاعة صادرة للتوزيع لدى ${esc(d ? label(d) : 'فرع')}</span><b class="num">${money(t.cost)}</b></div>`; }).join('');
+}
+function distCard(b) {  // في صفحة فرع التوزيع
+  if (!S.fac.stOk) return '';
+  const rows = transfersTo(b.id); if (!rows.length) return '';
+  const all = trSum(rows), per = trSum(transfersTo(b.id, S.from, S.to)), nm = id => (S.inv.items.find(i => i.id === id) || {}).name || 'صنف محذوف';
+  const items = {}; for (const m of rows) { const x = items[m.item_id] || (items[m.item_id] = { qty: 0, cost: 0, price: 0 }); const q = -Number(m.qty); x.qty += q; x.cost += q * Number(m.unit_cost || 0); x.price += q * Number(m.unit_price || 0); }
+  return `<section class="acc-box dist-card">
+    <div class="pay-h"><h3>بضاعة محولة من مخزن المصنع</h3><span class="muted">لا تُحسب فاتورة بيع على المصنع</span></div>
+    <div class="cash-flow inv-k"><div><span>عدد البوكسات المحولة</span><b class="num">${money(all.qty)}</b></div><div><span>تكلفة البضاعة على المصنع</span><b class="num">${money(all.cost)}</b></div>
+      <div class="net"><span>سعر البيع المتوقع (سعر المحلات)</span><b class="num">${money(all.price)}</b></div></div>
+    ${per.qty !== all.qty ? `<p class="muted set-hint">خلال الفترة: ${money(per.qty)} بوكس · تكلفة ${money(per.cost)} · بيع متوقع ${money(per.price)}</p>` : ''}
+    <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>البوكس</th><th class="n">العدد</th><th class="n">التكلفة</th><th class="n">البيع المتوقع</th></tr></thead><tbody>
+      ${Object.entries(items).map(([id, x]) => `<tr><td>${esc(nm(Number(id)))}</td><td class="n num">${money(x.qty)}</td><td class="n num">${money(Math.round(x.cost * 100) / 100)}</td><td class="n num ok">${money(Math.round(x.price * 100) / 100)}</td></tr>`).join('')}</tbody></table></div>
+    <h4 class="inv-sub">سجل التحويلات</h4><table class="ld-tbl stk-log"><tbody>${rows.slice(0, 20).map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(nm(m.item_id))}</td><td class="n num">${money(-Number(m.qty))}</td><td class="muted">${esc(m.note || '')}</td></tr>`).join('')}</tbody></table>
+  </section>`;
+}
+// نافذة التحويل
+function openTrDlg() {
+  const fb = invBranches()[0], ds = distBranches(); if (!fb) return;
+  if (!ds.length) return toast('لا يوجد فرع توزيع (اسم فيه "مندوب" أو "التوزيع" أو "طارق")', 'err');
+  const items = facStockItems(fb).filter(i => i.active && Number(i.stock) > 0);
+  if (!items.length) return toast('لا توجد بوكسات متوفرة في مخزن المصنع', 'err');
+  $('trBody').innerHTML = `<div class="sp2"><label class="field"><span>الفرع المستلم</span><select class="in" id="trTo">${ds.map(d => `<option value="${d.id}"${/صادق/.test(d.name) ? ' selected' : ''}>${esc(label(d))}</option>`).join('')}</select></label>
+      <label class="field"><span>التاريخ</span><input class="in" type="date" id="trDate" max="${S.today}" value="${S.today}"></label></div>
+    <div class="tbl-wrap"><table class="ld-tbl tr-tbl"><thead><tr><th>البوكس</th><th class="n">المتوفر</th><th class="n">التكلفة</th><th class="n">سعر المحلات</th><th class="n">الكمية المحولة</th></tr></thead><tbody>
+      ${items.map(it => `<tr><td><b>${esc(it.name)}</b></td><td class="n num">${money(Number(it.stock))}</td><td class="n num muted">${money(invUnitCost(it, null, fb))}</td><td class="n num">${money(shopPrice(it, fb))}</td>
+        <td class="n"><input class="in n sm" data-trq="${it.id}" data-max="${Math.floor(Number(it.stock))}" inputmode="numeric" dir="ltr" placeholder="0"></td></tr>`).join('')}</tbody></table></div>
+    <div class="tr-sum" id="trSum"></div>
+    <label class="field"><span>ملاحظة (اختياري)</span><input class="in" id="trNote" maxlength="120"></label>`;
+  $('trStatus').textContent = ''; trCalc(); $('trDlg').showModal();
+}
+function trCalc() {
+  const fb = invBranches()[0]; let q = 0, c = 0, p = 0;
+  document.querySelectorAll('[data-trq]').forEach(x => { const n = parseAmount(x.value || '0') || 0, it = S.inv.items.find(i => i.id === Number(x.dataset.trq)); if (n > 0 && it) { q += n; c += n * invUnitCost(it, null, fb); p += n * shopPrice(it, fb); } });
+  $('trSum').innerHTML = `<span>المجموع: <b class="num">${money(q)}</b> بوكس</span><span>التكلفة على المصنع <b class="num">${money(Math.round(c * 100) / 100)}</b></span><span>سعر البيع المتوقع <b class="num ok">${money(Math.round(p * 100) / 100)}</b></span>`;
+}
+async function saveTr(e) {
+  e.preventDefault(); const fb = invBranches()[0], st = $('trStatus'), to = Number($('trTo').value), d = $('trDate').value, note = $('trNote').value.trim() || null, rows = [];
+  if (!d || d > S.today) { st.textContent = 'اختر تاريخاً صحيحاً'; return; }
+  for (const x of document.querySelectorAll('[data-trq]')) {
+    if (!x.value.trim()) continue; const n = parseAmount(x.value), it = S.inv.items.find(i => i.id === Number(x.dataset.trq));
+    if (isNaN(n) || n < 0 || n % 1) { st.textContent = `اكتب الكمية رقماً صحيحاً لـ "${it.name}"`; return; }
+    if (n > Number(x.dataset.max)) { st.textContent = `المتوفر من "${it.name}" ${x.dataset.max} فقط`; return; }
+    if (n) rows.push({ branch_id: fb.id, item_id: it.id, qty: -n, kind: 'transfer', to_branch_id: to, m_date: d, unit_cost: Math.round(invUnitCost(it, null, fb) * 100) / 100, unit_price: Math.round(shopPrice(it, fb) * 100) / 100, note });
+  }
+  if (!rows.length) { st.textContent = 'اكتب كمية بوكس واحد على الأقل'; return; }
+  if (!confirm(`تحويل ${rows.reduce((a, r) => a - r.qty, 0)} بوكس إلى ${label(S.byId[to])}؟\nلا يُحسب فاتورة بيع.`)) return;
+  $('trSave').disabled = true;
+  const { error } = await sb.from('inv_stock').insert(rows);
+  $('trSave').disabled = false;
+  if (error) { st.textContent = /to_branch_id|unit_price|transfer|kind_check|schema cache/.test(error.message || '') ? 'شغّل ملف transfer.sql في Supabase أولاً' : errMsg(error); return; }
+  $('trDlg').close(); toast('تم التحويل إلى مخزن فرع التوزيع'); await loadInv(); renderGroups(); if (S.view === 'detail') renderDetail();
+}
+// كرت ملخص المصنع (أزرق): المصنع + فروع التوزيع
+function facSumCard(inDetail) {
+  const fb = invBranches()[0]; if (!fb || !S.inv.ok || VIEW) return '';
+  const ds = distBranches().filter(d => d.credit || transfersTo(d.id).length);
+  const fSales = branchTotal(fb.id) - retOf(fb.id), fCol = branchCol(fb.id);
+  const dRows = ds.map(d => ({ b: d, s: branchTotal(d.id) - retOf(d.id), c: branchCol(d.id) }));
+  const tS = fSales + dRows.reduce((a, r) => a + r.s, 0), tC = fCol + dRows.reduce((a, r) => a + r.c, 0);
+  const invCost = S.inv.invoices.filter(v => v.branch_id === fb.id).reduce((a, v) => a + Number(v.cost_total || 0), 0);
+  const trCost = trSum(S.fac.stock.filter(m => m.branch_id === fb.id && m.kind === 'transfer' && m.m_date >= S.from && m.m_date <= S.to)).cost;
+  const cogs = Math.round((invCost + trCost) * 100) / 100, m = v => money(Math.round(v * 100) / 100);
+  const gk = inDetail ? '' : (S.groups.find(g => g.branches.length === 1 && g.branches[0].id === fb.id) || {}).key;
+  return `<section class="fac-sum"${gk ? ` data-detail="${esc(gk)}" role="button" tabindex="0"` : ''}>
+    <div class="fs-h"><h2>ملخص خاص بالمصنع</h2><span>${esc(repPeriod())}</span></div>
+    <div class="fs-grid">
+      <div class="fs-col"><h4>المبيعات</h4>
+        <div class="fs-l"><span>مبيعات ${esc(fb.name)} (كل العملاء)</span><b class="num">${m(fSales)}</b></div>
+        ${dRows.map(r => `<div class="fs-l"><span>مبيعات ${esc(label(r.b))}</span><b class="num">${m(r.s)}</b></div>`).join('')}
+        <div class="fs-l tot"><span>إجمالي المبيعات</span><b class="num">${m(tS)}</b></div></div>
+      <div class="fs-col"><h4>التحصيلات</h4>
+        <div class="fs-l"><span>تحصيلات ${esc(fb.name)}</span><b class="num">${m(fCol)}</b></div>
+        ${dRows.map(r => `<div class="fs-l"><span>تحصيلات ${esc(label(r.b))}</span><b class="num">${m(r.c)}</b></div>`).join('')}
+        <div class="fs-l tot"><span>إجمالي التحصيلات · ${fmtPct(tS ? tC / tS * 100 : 0)}</span><b class="num">${m(tC)}</b></div></div>
+      <div class="fs-col"><h4>تكلفة البضاعة</h4>
+        <div class="fs-l"><span>تكلفة فواتير المصنع</span><b class="num">${m(invCost)}</b></div>
+        <div class="fs-l"><span>تكلفة البضاعة المحولة للتوزيع</span><b class="num">${m(trCost)}</b></div>
+        <div class="fs-l tot"><span>تكلفة البضاعة المباعة للمصنع كاملة</span><b class="num">${m(cogs)}</b></div></div>
+    </div></section>`;
+}
+
 function facBox(g) {
   if (g.branches.length !== 1 || !isFac(g.branches[0])) return '';
   const b = g.branches[0], debt = facDebt(b), sv = facStockValue(b), n = facStockItems(b).reduce((a, i) => a + Math.max(0, Number(i.stock) || 0), 0);
   return `<div class="fac-box">${debt != null ? `<div class="sub"><span>مديونية العملاء حتى اليوم</span><b class="num">${money(Math.round(debt * 100) / 100)}</b></div>` : ''}
-    ${S.fac.stOk ? `<div class="sub stk"><span>قيمة مخزون البوكسات <small>(${money(n)} بوكس)</small></span><b class="num">${money(Math.round(sv * 100) / 100)}</b></div>` : ''}</div>`;
+    ${S.fac.stOk ? `<div class="sub stk"><span>قيمة مخزون البوكسات <small>(${money(n)} بوكس)</small></span><b class="num">${money(Math.round(sv * 100) / 100)}</b></div>` : ''}${S.fac.stOk ? facOutBox(b) : ''}</div>`;
 }
 function custCard(b) {
   if (!S.fac.ok) return '';
@@ -5059,9 +5180,10 @@ function stockCard(b) {
       ${items.map(it => { const s = Number(it.stock) || 0, uc = invUnitCost(it, null, b); return `<tr><td><b>${esc(it.name)}</b>${it.track_stock ? '' : ' <small class="muted">(بدون مخزون: لا يُقيَّد)</small>'}</td>
         <td class="n num${s <= 0 && it.track_stock ? ' no' : ''}">${money(s)}</td><td class="n num muted">${money(uc)}</td><td class="n num">${money(Math.round(Math.max(0, s) * uc * 100) / 100)}</td>
         <td class="n stk-acts">${VIEW ? '' : `<button class="btn btn-primary btn-sm" data-stkadd="${it.id}">+ إضافة</button> <button class="btn btn-ghost btn-sm" data-stkset="${it.id}" title="تعديل العدد الفعلي بعد الجرد">جرد</button>`}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">لا توجد بوكسات. أضفها من الإعدادات ← الفواتير والأصناف.</td></tr>'}</tbody></table></div>
-    <p class="muted set-hint">البوكس الذي له مخزون لا يقدر الموظف يبيع منه أكثر من المتوفر. حذف الفاتورة يرجع العدد للمخزن.</p>
+    ${VIEW ? '' : '<button class="btn btn-primary btn-sm tr-btn" data-stktr="1">⇄ تحويل مخزني إلى فرع التوزيع</button>'}
+    <p class="muted set-hint">البوكس الذي له مخزون لا يقدر الموظف يبيع منه أكثر من المتوفر. حذف الفاتورة يرجع العدد للمخزن. التحويل لفرع التوزيع ينقص المخزن ولا يُحسب فاتورة بيع.</p>
     ${log.length ? `<h4 class="inv-sub">حركات المخزون</h4><table class="ld-tbl stk-log"><thead><tr><th>التاريخ</th><th>البوكس</th><th>الحركة</th><th class="n">العدد</th><th></th></tr></thead><tbody>
-      ${log.map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(nm(m.item_id))}</td><td>${m.kind === 'add' ? 'إضافة' : m.kind === 'adjust' ? 'جرد' : esc(m.note || 'فاتورة')}${m.note && m.kind !== 'invoice' ? ` <small class="muted">${esc(m.note)}</small>` : ''}</td>
+      ${log.map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(nm(m.item_id))}</td><td>${m.kind === 'add' ? 'إضافة' : m.kind === 'adjust' ? 'جرد' : m.kind === 'transfer' ? `تحويل إلى ${esc(S.byId[m.to_branch_id] ? label(S.byId[m.to_branch_id]) : 'فرع')}` : esc(m.note || 'فاتورة')}${m.note && m.kind !== 'invoice' ? ` <small class="muted">${esc(m.note)}</small>` : ''}</td>
         <td class="n num ${Number(m.qty) > 0 ? 'ok' : 'no'}">${Number(m.qty) > 0 ? '+' : '−'}${money(Math.abs(Number(m.qty)))}</td><td class="n">${!VIEW && m.kind !== 'invoice' ? `<button class="icon-x sm" data-stkdel="${m.id}" aria-label="حذف الحركة">×</button>` : ''}</td></tr>`).join('')}</tbody></table>
       ${S.fac.stock.filter(m => m.branch_id === b.id).length > 15 ? `<button class="btn btn-ghost btn-sm" data-stkall="1" style="margin-top:6px">${S.stkAll ? 'عرض أقل' : 'عرض كل الحركات'}</button>` : ''}` : ''}
   </section>`;
@@ -5081,7 +5203,7 @@ async function stockAction(t) {
     ({ error } = await sb.from('inv_stock').insert({ branch_id: b.id, item_id: it.id, qty: q, kind: d.stkadd ? 'add' : 'adjust', unit_cost: Math.round(invUnitCost(it, null, b) * 100) / 100, note, m_date: S.today }));
     if (!error) toast(d.stkadd ? `تمت إضافة ${money(n)} بوكس للمخزن` : 'تم تعديل العدد بعد الجرد');
   } else if (d.stkdel) {
-    const m = S.fac.stock.find(x => x.id === Number(d.stkdel)); if (!m || !confirm('حذف هذه الحركة؟ سيتغير عدد المخزن تبعاً لها.')) return;
+    const m = S.fac.stock.find(x => x.id === Number(d.stkdel)); if (!m || !confirm(m.kind === 'transfer' ? 'إلغاء هذا التحويل؟ ترجع البوكسات لمخزن المصنع وتنقص من بضاعة فرع التوزيع.' : 'حذف هذه الحركة؟ سيتغير عدد المخزن تبعاً لها.')) return;
     ({ error } = await sb.from('inv_stock').delete().eq('id', m.id));
     if (!error) toast('تم حذف الحركة');
   } else return;
@@ -5664,6 +5786,7 @@ function renderGroups() {
       ${creditBox}
       ${bazelBox(g)}
       ${facBox(g)}
+      ${distBox(g)}
       ${wasteLine}
       ${fac ? '' : lateLine(g)}
       ${multi ? g.branches.map(b => `<div class="sub"><span>${esc(b.name)}${b.active ? '' : ' <small>(موقوف)</small>'}</span><b>${money(branchTotal(b.id))}${b.credit ? `<small>تحصيل ${money(branchCol(b.id))}</small>` : ''}</b></div>`).join('') : ''}
@@ -5672,6 +5795,7 @@ function renderGroups() {
     </div>`;
   };
   $('groups').innerHTML = S.groups.map(card).join('');
+  if ($('facSum')) $('facSum').innerHTML = facSumCard();
   // الإحصائيات المدمجة
   S.mmap = {};
   const merged = (S.merges || []).map(m => {
@@ -5830,6 +5954,8 @@ function renderDetail() {
     ${fac ? custCard(brs[0]) : ''}
     ${!multi ? invCard(brs[0]) : ''}
     ${fac ? stockCard(brs[0]) : ''}
+    ${fac ? facSumCard(true) : ''}
+    ${!multi && !fac ? distCard(brs[0]) : ''}
     ${!multi && !fac ? acctCard(brs[0]) : ''}
     ${!multi && purchShow(brs[0]) ? purchPanel(brs[0]) : ''}
     ${salesPayBox(brs)}
@@ -5842,7 +5968,7 @@ function renderDetail() {
     ${anyCredit ? colPayTable(creditBrs) : ''}
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall]'); if (t) stockAction(t); };
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr]'); if (t) { if (t.dataset.stktr) return openTrDlg(); stockAction(t); } };
 }
 // =====================================================================
 //  صافي النقد المسلم لكل الفروع يومياً (للإدارة + رابط اطلاع فقط لموظف ?cash=TOKEN)
@@ -7057,6 +7183,7 @@ $('payBtn').onclick = () => S.view === 'pay' ? closeDetail() : openPay();
 $('payView').addEventListener('click', payClick); $('payView').addEventListener('change', payChange); $('payView').addEventListener('input', payInput);
 $('cashView').addEventListener('click', cashClick); $('cashView').addEventListener('change', cashChange);
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
+$('trForm').addEventListener('submit', saveTr); $('trCancel').onclick = () => $('trDlg').close(); $('trBody').addEventListener('input', trCalc);
 $('mvEForm').addEventListener('submit', saveMvEdit); $('mvECancel').onclick = () => $('mvEDlg').close();
 $('mvEDel').onclick = () => { $('mvEDlg').close(); moveAction({ dataset: { mvdel: String(mvE.id) } }); };
 $('calcBtn').onclick = () => S.view === 'calc' ? closeDetail() : openCalc();
