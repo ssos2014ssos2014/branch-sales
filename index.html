@@ -487,6 +487,16 @@
   .bk-cell .pin .in.sm { width: 72px; }
   #setPanel-inv .in[data-f="price"], #setPanel-inv .in[data-tp], #setPanel-inv .in[data-cprice] { background: #e8f6ec; border-color: #7cc596; color: #14532d; font-weight: 700; }
   #setPanel-inv .in[data-f="cost"] { background: #fdecec; border-color: #e8a0a0; color: #8a1c1c; font-weight: 700; }
+  /* ---- ترحيل الأرصدة وفرع التوزيع ---- */
+  .prior-box.pf { margin-top: 8px; padding: 8px 10px; } .prior-box h4 small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  .pf-l { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; } .pf-l.t { border-top: 1px dashed var(--line); margin-top: 3px; padding-top: 5px; font-weight: 700; }
+  .pf-n { font-size: 11.5px; margin-top: 4px; } .pf-due { margin-top: 8px; font-size: 14px; } .pf-due b { color: var(--rose); }
+  .crd-pf { font-size: 12.5px; } .crd-pf h4 { font-size: 12.5px; } .crd-pf h4 small { display: block; } .crd-pf .pf-l { font-size: 12px; } .gcard .sub.due { margin-top: 6px; }
+  .pill.pf-pill { grid-column: 1 / -1; padding: 0; background: none; border: 0; } .pill.pf-pill .prior-box { margin: 0; }
+  .bz-box.fz { border-color: color-mix(in srgb, #1d4ed8 35%, var(--line)); } .bz-box.fz .bz-h { color: #1d4ed8; }
+  .ds-sec { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; } .ds-sec details { margin-top: 10px; } .ds-sec summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+  .ds-cost { background: #fdecec !important; border-color: #e8a0a0 !important; } .ds-price { background: #e8f6ec !important; border-color: #7cc596 !important; }
+  .ds-all { margin-top: 12px; }
   /* ---- تحويل المخزون وملخص المصنع ---- */
   .dist-box { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; } .dist-box .dt-h { font-size: 12.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 2px; } .dist-box .dt-h small { font-weight: 400; color: var(--muted); }
   .fac-box .sub.out b { color: #1d4ed8; }
@@ -1296,7 +1306,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-11-30 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-01 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1347,6 +1357,15 @@
   <div id="impList" class="imp-list"></div>
   <p class="entry-status bad" id="impStatus" role="status"></p>
   <div class="dlg-actions"><button class="btn btn-primary" type="button" id="impGo">استيراد المحدد</button><button class="btn btn-ghost" type="button" id="impCancel">إلغاء</button></div>
+</dialog>
+<dialog id="dsDlg" class="entry-dlg tr-dlg">
+  <form id="dsForm" method="dialog">
+    <h2 style="font-size:19px">أصناف مشتريات البازل لفرع التوزيع</h2>
+    <p class="muted set-hint">اكتب عدد كل صنف من فاتورة البازل، ليُحسب عدد البضاعة وسعر بيعها المتوقع مثل البضاعة المحولة من المصنع.</p>
+    <div id="dsBody"></div>
+    <p class="entry-status bad" id="dsStatus" role="status"></p>
+    <div class="dlg-actions"><button class="btn btn-primary" type="submit" id="dsSave">حفظ</button><button class="btn btn-ghost" type="button" id="dsCancel">إلغاء</button></div>
+  </form>
 </dialog>
 <dialog id="trDlg" class="entry-dlg tr-dlg">
   <form id="trForm" method="dialog">
@@ -4504,8 +4523,14 @@ function colSrcCard(b, list) {
   </section>`;
 }
 function acctCard(b) {
-  const list = acctStats(b.id); if (!list) return '';
+  let list = acctStats(b.id); if (!list) return '';
   if (isCol(b)) return colSrcCard(b, list);
+  // ترحيل رصيد الشهر السابق لكل فرع فرعي: التحصيل يُخصم من السابق أولاً
+  if (S.prior) {
+    const pl = acctStats(b.id, S.prior) || [], same = (x, r) => x.id === r.id && !!x.other === !!r.other;
+    for (const p of pl) if (!list.some(r => same(p, r)) && Math.abs(p.rest) > 0.004) list.push({ ...p, inv: 0, paid: 0, rest: 0 });
+    list = list.map(r => { const p = pl.find(x => same(x, r)), f = fifo(p ? p.rest : 0, r.inv, r.paid); return { ...r, paid: f.curPaid, rest: f.curRest, f }; });
+  }
   const tInv = list.reduce((a, r) => a + r.inv, 0), tPaid = list.reduce((a, r) => a + r.paid, 0);
   const max = Math.max(1, ...list.map(r => Math.max(r.inv, r.paid)));
   return `<section class="acc-box">
@@ -4523,17 +4548,15 @@ function acctCard(b) {
     <p class="muted set-hint">"أخرى" = ما لم يُوزَّع على الفروع (ومنه المبيعات القديمة قبل التوزيع). عدّل أي يوم بزر ✎ في الجدول بالأسفل. السداد من التحصيل اليومي وتحصيل الإدارة، والمردود يُخصم من فواتير الفرع.</p>
   </section>`;
 }
-// أرصدة مستحقة مرحّلة من الأشهر السابقة لكل فرع فرعي (البازل)
+// رصيد متبقي من الشهر السابق لكل فرع فرعي (البازل)
 function acctPriorHtml(b, list) {
-  if (!S.prior) return '';
-  const pl = acctStats(b.id, S.prior) || [], rows = list.map(r => { const p = pl.find(x => x.id === r.id && !!x.other === !!r.other); return { ...r, pr: p ? Math.round(p.rest * 100) / 100 : 0 }; });
-  for (const p of pl) if (!rows.some(r => r.id === p.id && !!r.other === !!p.other) && Math.abs(p.rest) > 0.004) rows.push({ ...p, inv: 0, paid: 0, rest: 0, pr: Math.round(p.rest * 100) / 100 });
-  if (!rows.some(r => Math.abs(r.pr) > 0.004)) return '';
-  const tp = rows.reduce((a, r) => a + r.pr, 0), tr = rows.reduce((a, r) => a + r.rest, 0), mm = v => v < -0.004 ? negMoney(-v) : money(Math.round(v * 100) / 100);
-  return `<div class="prior-box"><h4>أرصدة مستحقة من ${esc(priorMonthTxt())}</h4>
-    <table class="ld-tbl"><thead><tr><th>الفرع</th><th class="n">أرصدة مستحقة من ${esc(priorMonthTxt())}</th><th class="n">متبقي هذه الفترة</th><th class="n">إجمالي المستحق</th></tr></thead><tbody>
-    ${rows.filter(r => Math.abs(r.pr) > 0.004 || Math.abs(r.rest) > 0.004).map(r => `<tr><td>${esc(r.name)}</td><td class="n num pr">${mm(r.pr)}</td><td class="n num">${mm(r.rest)}</td><td class="n num"><b>${mm(r.pr + r.rest)}</b></td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>المجموع</td><td class="n pr">${mm(tp)}</td><td class="n">${mm(tr)}</td><td class="n">${mm(tp + tr)}</td></tr></tfoot></table></div>`;
+  const rows = list.filter(r => r.f && Math.abs(r.f.prior) > 0.004); if (!rows.length) return '';
+  const T = k => rows.reduce((a, r) => a + r.f[k], 0), mm = v => money(Math.round(v * 100) / 100);
+  return `<div class="prior-box"><h4>رصيد متبقي من الشهر السابق <small>(${esc(priorMonthTxt())})</small></h4>
+    <table class="ld-tbl"><thead><tr><th>الفرع</th><th class="n">الرصيد السابق</th><th class="n">خُصم من تحصيل هذا الشهر</th><th class="n">المتبقي من السابق</th><th class="n">متبقي هذا الشهر</th><th class="n">إجمالي المستحق</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n num pr">${r.f.prior < 0 ? 'لهم ' + mm(-r.f.prior) : mm(r.f.prior)}</td><td class="n num ok">${mm(r.f.toP)}</td><td class="n num">${r.f.left > 0.004 ? mm(r.f.left) : r.f.prior > 0 ? '✓' : '—'}</td><td class="n num">${r.rest < -0.004 ? negMoney(-r.rest) : mm(r.rest)}</td><td class="n num"><b>${mm(r.f.left + r.rest)}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>المجموع</td><td class="n pr">${mm(T('prior'))}</td><td class="n ok">${mm(T('toP'))}</td><td class="n">${mm(T('left'))}</td><td class="n">${mm(rows.reduce((a, r) => a + r.rest, 0))}</td><td class="n">${mm(T('left') + rows.reduce((a, r) => a + r.rest, 0))}</td></tr></tfoot></table>
+    <p class="muted pf-n">التحصيل الموزع على كل فرع يُخصم من رصيده السابق أولاً حتى ينتهي، ثم من فواتير هذا الشهر.</p></div>`;
 }
 // تعديل الإدارة لأي يوم سابق (المبيعات، التحصيل، والتوزيع)
 let seRow = null;
@@ -4662,15 +4685,17 @@ function splitLine(sp, total) {
 // =====================================================================
 //  مشتريات الفروع: من معمل البازل (تلقائي من إدخال البازل) + مشتريات أخرى + سدادات فقط (الإدارة)
 // =====================================================================
-S.purch = []; S.purTab = 'bazel';
+S.purch = []; S.purTab = '';
 const PM_LBL = { cash: 'نقدي', bank: 'تحويل بنكي', card: 'شبكة' };
 async function loadPurch() {
   const { data, error } = await sb.from('branch_purchases').select('*').gte('p_date', S.from).lte('p_date', S.to).order('p_date').order('id');
   S.purch = error ? [] : (data || []); S.purchErr = error ? error.message : '';
 }
 const linkedAccs = bid => S.accounts.filter(a => a.linked_branch_id === bid);
-function bazelPurch(bid) {
-  const accs = linkedAccs(bid); if (!accs.length) return null;
+// مصادر مشتريات الفرع المرتبطة (البازل، مصنع أفق النكهات...) — البازل أولاً ثم المصنع
+const linkedSrcs = bid => [...new Set(linkedAccs(bid).map(a => a.branch_id))].filter(id => S.byId[id] && id !== bid).sort((a, b) => (S.byId[a].invoice_mode ? 1 : 0) - (S.byId[b].invoice_mode ? 1 : 0) || a - b);
+function srcPurch(bid, sid) {
+  const accs = linkedAccs(bid).filter(a => a.branch_id === sid); if (!accs.length) return null;
   const days = {}, d = k => days[k] || (days[k] = { date: k, inv: 0, paid: 0, ret: 0 });
   for (const a of accs) {
     for (const s of S.sales) if (s.branch_id === a.branch_id) {
@@ -4681,9 +4706,11 @@ function bazelPurch(bid) {
   }
   const list = Object.values(days).sort((x, y) => x.date < y.date ? 1 : -1);
   const t = k => list.reduce((s, r) => s + r[k], 0), inv = t('inv'), ret = t('ret'), paid = t('paid');
-  return { accs, list, inv, ret, paid, net: inv - ret, rest: inv - ret - paid, src: S.byId[accs[0].branch_id] };
+  const pr = priorSrcOf(bid, sid), f = fifo(pr, inv - ret, paid);
+  return { accs, list, inv, ret, paid, net: inv - ret, rest: inv - ret - paid, src: S.byId[sid], sid, pr, f };
 }
-// حساب البازل لكل الفترات (حتى اليوم) للفروع المرتبطة
+const bazelPurch = bid => { const s = linkedSrcs(bid).find(id => !S.byId[id].invoice_mode) ?? linkedSrcs(bid)[0]; return s != null ? srcPurch(bid, s) : null; };
+// حسابات المصادر لكل الفترات (حتى اليوم) للفروع المرتبطة: S.bzAll[فرع][مصدر]
 S.bzAll = null;
 async function loadBazelAll() {
   const accs = S.accounts.filter(a => a.linked_branch_id), src = [...new Set(accs.map(a => a.branch_id))];
@@ -4696,47 +4723,49 @@ async function loadBazelAll() {
       fetchAll(() => sb.from('sales').select('branch_id,sale_date,amount').in('branch_id', own).lte('sale_date', S.today).order('id'))]);
     const r = {};
     for (const a of accs) {
-      const k = String(a.id), o = r[a.linked_branch_id] || (r[a.linked_branch_id] = { inv: 0, ret: 0, paid: 0, src: S.byId[a.branch_id] });
+      if (a.branch_id === a.linked_branch_id) continue;
+      const k = String(a.id), rb = r[a.linked_branch_id] || (r[a.linked_branch_id] = {}), o = rb[a.branch_id] || (rb[a.branch_id] = { inv: 0, ret: 0, paid: 0, src: S.byId[a.branch_id] });
       for (const x of sl) if (x.branch_id === a.branch_id) { const v = Number((x.sales_split || {})[k]) || 0; o.inv += v; o.paid += Number((x.col_split || {})[k]) || 0; if (v > 0 && (!o.first || x.sale_date < o.first)) o.first = x.sale_date; }
       for (const m of mv) if (m.branch_id === a.branch_id && m.split && Number(m.split[k])) { if (m.kind === 'return') o.ret += Number(m.split[k]); else o.paid += Number(m.split[k]); }
     }
-    for (const id in r) { const o = r[id]; o.net = o.inv - o.ret; o.rest = o.net - o.paid;
+    for (const id in r) for (const sid in r[id]) { const o = r[id][sid]; o.net = o.inv - o.ret; o.rest = o.net - o.paid;
       o.sales = o.first ? os.filter(x => x.branch_id === Number(id) && x.sale_date >= o.first).reduce((t, x) => t + Number(x.amount), 0) : 0; }
     S.bzAll = r;
   } catch (e) { console.warn(e); S.bzAll = null; }
 }
 function bazelBox(g) {
-  if (!S.bzAll) return '';
-  const rows = g.branches.map(b => S.bzAll[b.id]).filter(Boolean); if (!rows.length) return '';
-  const net = rows.reduce((a, o) => a + o.net, 0), paid = rows.reduce((a, o) => a + o.paid, 0), rest = net - paid, pct = pctOf(paid, net);
-  const src = rows[0].src ? rows[0].src.name : 'البازل';
-  const sales = rows.reduce((a, o) => a + (o.sales || 0), 0), first = rows.map(o => o.first).filter(Boolean).sort()[0];
-  const bp = sales ? net / sales * 100 : null;
-  return `<div class="bz-box"><p class="bz-h">حساب ${esc(src)} <small>حتى اليوم</small></p>
-    <div class="sub"><span>إجمالي المشتريات</span><b>${money(net)}</b></div>
-    <div class="sub"><span>إجمالي المسدد</span><b class="ok">${money(paid)}</b></div>
+  if (!S.bzAll || g.branches.length !== 1) return '';
+  const rb = S.bzAll[g.branches[0].id]; if (!rb) return '';
+  return Object.keys(rb).sort((a, b) => (S.byId[a] && S.byId[a].invoice_mode ? 1 : 0) - (S.byId[b] && S.byId[b].invoice_mode ? 1 : 0)).map(sid => {
+    const o = rb[sid]; if (!o.inv && !o.paid) return '';
+    const rest = o.net - o.paid, pct = pctOf(o.paid, o.net), bp = o.sales ? o.net / o.sales * 100 : null;
+    return `<div class="bz-box${o.src && o.src.invoice_mode ? ' fz' : ''}"><p class="bz-h">حساب ${esc(o.src ? o.src.name : 'المورد')} <small>حتى اليوم</small></p>
+    <div class="sub"><span>إجمالي المشتريات</span><b>${money(o.net)}</b></div>
+    <div class="sub"><span>إجمالي المسدد</span><b class="ok">${money(o.paid)}</b></div>
     <div class="sub bz-rest"><span>المتبقي</span><b class="${rest > 0.004 ? 'no' : 'ok'}">${rest < -0.004 ? negMoney(-rest) : money(rest)}</b></div>
     <div class="meter"><i style="width:${Math.min(100, pct)}%"></i></div>
-    ${bp != null ? `<div class="col-pct bz-pct" title="المشتريات ${money(net)} من مبيعات الفرع ${money(sales)} منذ ${esc(fmtShort(first))}"><span>نسبة المشتريات من المبيعات<br><small class="muted">منذ ${esc(fmtShort(first))}</small></span><b dir="ltr">${fmtPct(bp)}</b></div>` : ''}</div>`;
+    ${bp != null ? `<div class="col-pct bz-pct" title="المشتريات ${money(o.net)} من مبيعات الفرع ${money(o.sales)} منذ ${esc(fmtShort(o.first))}"><span>نسبة المشتريات من المبيعات<br><small class="muted">منذ ${esc(fmtShort(o.first))}</small></span><b dir="ltr">${fmtPct(bp)}</b></div>` : ''}</div>`; }).join('');
 }
-function purchShow(b) { return linkedAccs(b.id).length > 0 || S.purch.some(p => p.branch_id === b.id); }
+function purchShow(b) { return linkedSrcs(b.id).length > 0 || S.purch.some(p => p.branch_id === b.id); }
 function purchPanel(b) {
-  const bz = bazelPurch(b.id), mine = S.purch.filter(p => p.branch_id === b.id);
+  const srcs = linkedSrcs(b.id).map(id => srcPurch(b.id, id)).filter(Boolean), mine = S.purch.filter(p => p.branch_id === b.id);
   const oth = mine.filter(p => p.kind === 'purchase'), pay = mine.filter(p => p.kind === 'payment');
   const sOth = oth.reduce((s, p) => s + Number(p.amount), 0), sPay = pay.reduce((s, p) => s + Number(p.amount), 0);
-  const tBuy = (bz ? bz.net : 0) + sOth, tPaid = (bz ? bz.paid : 0) + sPay, tRest = tBuy - tPaid;
-  const srcName = bz && bz.src ? bz.src.name : 'معمل البازل';
+  const pOt = priorOtherOf(b.id), fo = fifo(pOt, sOth, sPay);
+  const tBuy = srcs.reduce((a, x) => a + x.net, 0) + sOth, tPaid = srcs.reduce((a, x) => a + x.f.curPaid, 0) + fo.curPaid, tRest = srcs.reduce((a, x) => a + x.f.curRest, 0) + fo.curRest;
   const kpi = (l, v, cls = '') => `<div class="pur-k${cls}"><span>${l}</span><b class="num">${v < -0.004 ? negMoney(-v) : money(v)}</b></div>`;
   const sups = [...new Set(S.purch.map(p => (p.supplier || '').trim()).filter(Boolean))];
-  const tab = S.purTab;
+  if (!S.purTab || (S.purTab.startsWith('src:') && !srcs.some(x => 'src:' + x.sid === S.purTab)) || S.purTab === 'bazel') S.purTab = srcs.length ? 'src:' + srcs[0].sid : 'other';
+  const tab = S.purTab, hasPrior = srcs.some(x => Math.abs(x.pr) > 0.004) || Math.abs(pOt) > 0.004;
   let body = '';
-  if (tab === 'bazel') {
-    body = !bz ? `<p class="muted">هذا الفرع غير مرتبط بأي فرع في توزيع البازل. اربطه من الإعدادات ← توزيع الفواتير على الفروع.</p>`
-      : `<p class="muted set-hint" style="margin-top:0">تُسجَّل تلقائياً عندما يُدخل ${esc(srcName)} مبيعاته لهذا الفرع (${bz.accs.map(a => esc(a.name)).join('، ')}).</p>
-        <div class="pur-kpis sm">${kpi('المشتريات', bz.inv)}${bz.ret ? kpi('المردود', bz.ret) : ''}${kpi('المسدد', bz.paid, ' ok')}${kpi('المتبقي', bz.rest, bz.rest > 0.004 ? ' due' : ' ok')}</div>
-        ${bz.list.length ? `<div class="pur-list"><div class="pur-r hd"><span>التاريخ</span><span class="n">الفاتورة</span><span class="n">السداد</span></div>
-          ${bz.list.map(r => `<div class="pur-r"><span>${esc(fmtShort(r.date))}</span><b class="n num">${r.inv ? money(r.inv) : '—'}${r.ret ? ` <small class="muted">(مردود ${money(r.ret)})</small>` : ''}</b><b class="n num ok">${r.paid ? money(r.paid) : '—'}</b></div>`).join('')}</div>`
-          : '<p class="muted">لا توجد مشتريات من البازل في هذه الفترة.</p>'}`;
+  if (tab.startsWith('src:')) {
+    const x = srcs.find(z => 'src:' + z.sid === tab), nm = x.src ? x.src.name : 'المورد';
+    body = `<p class="muted set-hint" style="margin-top:0">تُسجَّل تلقائياً من ${x.src && x.src.invoice_mode ? 'فواتير' : 'إدخال'} ${esc(nm)} لهذا الفرع (${x.accs.map(a => esc(a.name)).join('، ')})، وأي تحصيل من ${esc(nm)} يُخصم من المتبقي${Math.abs(x.pr) > 0.004 ? ' (من رصيد الشهر السابق أولاً)' : ''}.</p>
+        <div class="pur-kpis sm">${kpi('المشتريات', x.inv)}${x.ret ? kpi('المردود', x.ret) : ''}${kpi('المسدد للشهر الحالي', x.f.curPaid, ' ok')}${kpi('المتبقي من الشهر', x.f.curRest, x.f.curRest > 0.004 ? ' due' : ' ok')}</div>
+        ${priorFrame(x.f, 'pur')}
+        ${x.list.length ? `<div class="pur-list"><div class="pur-r hd"><span>التاريخ</span><span class="n">الفاتورة</span><span class="n">السداد</span></div>
+          ${x.list.map(r => `<div class="pur-r"><span>${esc(fmtShort(r.date))}</span><b class="n num">${r.inv ? money(r.inv) : '—'}${r.ret ? ` <small class="muted">(مردود ${money(r.ret)})</small>` : ''}</b><b class="n num ok">${r.paid ? money(r.paid) : '—'}</b></div>`).join('')}</div>`
+          : `<p class="muted">لا توجد مشتريات من ${esc(nm)} في هذه الفترة.</p>`}`;
   } else {
     const isPay = tab === 'pay', rows = isPay ? pay : oth;
     body = `${VIEW ? '' : `<div class="pur-form"><div class="mv-row">
@@ -4747,21 +4776,25 @@ function purchPanel(b) {
         <input class="in" id="puN" maxlength="120" placeholder="ملاحظة (اختياري)"></div>
         <datalist id="puSups">${sups.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
         <button class="btn btn-primary btn-sm" data-puadd="${isPay ? 'payment' : 'purchase'}">${isPay ? '+ إضافة سداد' : '+ إضافة مشتريات'}</button></div>`}
-      ${isPay ? '<p class="muted set-hint">سدادات للموردين بدون شراء جديد (سداد البازل يُحسب تلقائياً من تحصيل البازل).</p>' : ''}
+      ${isPay ? `<p class="muted set-hint">سدادات للموردين بدون شراء جديد (سداد البازل والمصنع يُحسب تلقائياً من تحصيلهما).${Math.abs(pOt) > 0.004 ? ' تُخصم أولاً من رصيد الموردين المتبقي من الشهر السابق.' : ''}</p>` : ''}
+      ${!isPay ? priorFrame(fo, 'pur', 'رصيد الموردين الآخرين') : ''}
       ${rows.length ? `<div class="pur-list">${rows.slice().reverse().map(p => `<div class="pur-r e"><span>${esc(fmtShort(p.p_date))}</span>
           <span>${esc(p.supplier || '—')}${p.method ? ` <small class="muted">· ${PM_LBL[p.method]}</small>` : ''}${p.note ? `<small class="muted d">${esc(p.note)}</small>` : ''}</span>
           <b class="n num${isPay ? ' ok' : ''}">${money(p.amount)}</b>${VIEW ? '' : `<button class="icon-x sm" data-pudel="${p.id}" aria-label="حذف">×</button>`}</div>`).join('')}
         <div class="pur-r ft"><span>المجموع</span><span></span><b class="n num">${money(isPay ? sPay : sOth)}</b></div></div>`
         : `<p class="muted">${isPay ? 'لا توجد سدادات' : 'لا توجد مشتريات أخرى'} في هذه الفترة.</p>`}`;
   }
+  const pfAll = hasPrior ? `<div class="prior-box pur-prior"><h4>رصيد متبقي من الشهر السابق <small>(${esc(priorMonthTxt())})</small></h4>
+      <table class="ld-tbl"><thead><tr><th>المورد</th><th class="n">الرصيد السابق</th><th class="n">خُصم من سداد هذا الشهر</th><th class="n">المتبقي منه</th></tr></thead><tbody>
+      ${[...srcs.map(x => [x.src ? x.src.name : 'المورد', x.f]), ...(Math.abs(pOt) > 0.004 ? [['موردين آخرين', fo]] : [])].filter(([, f]) => Math.abs(f.prior) > 0.004).map(([n, f]) => `<tr><td>${esc(n)}</td><td class="n num pr">${f.prior < 0 ? 'لهم ' + money(-f.prior) : money(f.prior)}</td><td class="n num ok">${money(f.toP)}</td><td class="n num"><b>${f.left > 0.004 ? money(f.left) : f.prior > 0 ? '✓ تم سداده' : '—'}</b></td></tr>`).join('')}</tbody></table>
+      <p class="pf-due">إجمالي المستحق (السابق + الشهر الحالي): <b class="num">${money(Math.round((tRest + srcs.reduce((a, x) => a + x.f.left, 0) + fo.left) * 100) / 100)}</b></p></div>` : '';
   return `<section class="pur-box" id="purBox">
     <div class="pay-h"><h3>مشتريات ${esc(b.name)}</h3><span class="muted">خلال الفترة</span></div>
     ${S.purchErr && !VIEW ? '<p class="st-note">لإدخال المشتريات الأخرى والسدادات شغّل ملف purch.sql في Supabase مرة واحدة.</p>' : ''}
-    <div class="pur-kpis">${kpi('إجمالي المشتريات', tBuy)}${kpi('إجمالي المسدد', tPaid, ' ok')}${kpi('المتبقي', tRest, tRest > 0.004 ? ' due' : ' ok')}</div>
-    ${(() => { const p = priorBzOf(b.id); if (!p || Math.abs(p.t) < 0.005) return ''; return `<div class="prior-box pur-prior"><h4>مديونية من ${esc(priorMonthTxt())}</h4>
-      <div class="pur-kpis sm">${Math.abs(p.bz) > 0.004 ? kpi('للبازل', p.bz, ' due') : ''}${Math.abs(p.ot) > 0.004 ? kpi('لموردين آخرين', p.ot, ' due') : ''}${kpi('إجمالي المستحق مع هذه الفترة', p.t + tRest, ' due')}</div></div>`; })()}
+    <div class="pur-kpis">${kpi('إجمالي المشتريات', tBuy)}${kpi(hasPrior ? 'المسدد للشهر الحالي' : 'إجمالي المسدد', tPaid, ' ok')}${kpi(hasPrior ? 'المتبقي من الشهر' : 'المتبقي', tRest, tRest > 0.004 ? ' due' : ' ok')}</div>
+    ${pfAll}
     <div class="seg pur-tabs" role="tablist">
-      <button data-purtab="bazel" aria-pressed="${tab === 'bazel'}">مشتريات من معمل البازل${bz ? ` <small class="num">${NUMK(bz.net)}</small>` : ''}</button>
+      ${srcs.map(x => `<button data-purtab="src:${x.sid}" aria-pressed="${tab === 'src:' + x.sid}">مشتريات من ${esc(x.src ? x.src.name : 'المورد')} <small class="num">${NUMK(x.net)}</small></button>`).join('')}
       <button data-purtab="other" aria-pressed="${tab === 'other'}">مشتريات أخرى${sOth ? ` <small class="num">${NUMK(sOth)}</small>` : ''}</button>
       <button data-purtab="pay" aria-pressed="${tab === 'pay'}">سدادات فقط دون شراء${sPay ? ` <small class="num">${NUMK(sPay)}</small>` : ''}</button>
     </div>
@@ -5023,6 +5056,7 @@ async function loadInv() {
   if (catOk === null) { const t = await sb.from('inv_items').select('cat').limit(1); catOk = !t.error; }
   S.inv = { items: it.data || [], cust: ci.data || [], invoices: iv.data || [], ok: true, catOk };
   await loadFac();
+  try { await loadDist(); } catch (e) { S.dist = { ok: false, items: [], stock: [] }; }
 }
 const invUnit = (it, w, b) => Number(it.price) + (it.weighted && (it.cat || 'box') === 'box' ? (Number(w ?? it.weight_g) || 0) / 1000 * Number(b.choc_price ?? 23) : 0);
 const invUnitCost = (it, w, b) => Number(it.cost) + (it.weighted && (it.cat || 'box') === 'box' ? (Number(w ?? it.weight_g) || 0) / 1000 * Number(b.choc_cost ?? 11) : 0);
@@ -5052,11 +5086,13 @@ const shopPrice = (it, b) => { const t = (b.inv_tiers || [])[0], v = t && it.pri
 function transfersTo(bid, from, to) { return S.fac.stock.filter(m => m.kind === 'transfer' && m.to_branch_id === bid && (!from || m.m_date >= from) && (!to || m.m_date <= to)); }
 function trSum(rows) { const r = { qty: 0, cost: 0, price: 0 }; for (const m of rows) { const q = -Number(m.qty); r.qty += q; r.cost += q * (Number(m.unit_cost) || 0); r.price += q * (Number(m.unit_price) || 0); } for (const k in r) r[k] = Math.round(r[k] * 100) / 100; return r; }
 function distBox(g) {   // في كرت فرع التوزيع
-  if (g.branches.length !== 1 || !S.fac.stOk) return '';
-  const b = g.branches[0], all = trSum(transfersTo(b.id)); if (!all.qty) return '';
-  return `<div class="dist-box"><div class="dt-h">بضاعة من مخزن المصنع <small>(${money(all.qty)} بوكس حتى اليوم)</small></div>
-    <div class="sub"><span>تكلفة البضاعة المخزنية على المصنع</span><b class="num">${money(all.cost)}</b></div>
-    <div class="sub"><span>سعر البيع المتوقع (سعر المحلات)</span><b class="num ok">${money(all.price)}</b></div></div>`;
+  if (g.branches.length !== 1) return '';
+  const b = g.branches[0], f = S.fac.stOk ? trSum(transfersTo(b.id)) : { qty: 0, cost: 0, price: 0 }, z = S.dist.ok ? dsSum(dsOf(b.id)) : { qty: 0, cost: 0, price: 0 };
+  if (!f.qty && !z.qty) return '';
+  return `<div class="dist-box"><div class="dt-h">بضاعة الفرع <small>(${money(f.qty + z.qty)} صنف حتى اليوم)</small></div>
+    ${f.qty ? `<div class="sub"><span>تكلفة البضاعة المخزنية على المصنع</span><b class="num">${money(f.cost)}</b></div>` : ''}
+    ${z.qty ? `<div class="sub"><span>تكلفة بضاعة البازل (سعر الشراء)</span><b class="num">${money(z.cost)}</b></div>` : ''}
+    <div class="sub"><span>سعر البيع المتوقع${f.qty ? ' (المصنع بسعر المحلات)' : ''}</span><b class="num ok">${money(Math.round((f.price + z.price) * 100) / 100)}</b></div></div>`;
 }
 function facOutBox(b) {   // في كرت المصنع: بضاعة صادرة للتوزيع
   const rows = S.fac.stock.filter(m => m.branch_id === b.id && m.kind === 'transfer'); if (!rows.length) return '';
@@ -5064,20 +5100,108 @@ function facOutBox(b) {   // في كرت المصنع: بضاعة صادرة ل�
   return Object.keys(by).map(id => { const t = trSum(by[id]), d = S.byId[id]; return `<div class="sub out"><span>تكلفة بضاعة صادرة للتوزيع لدى ${esc(d ? label(d) : 'فرع')}</span><b class="num">${money(t.cost)}</b></div>`; }).join('');
 }
 function distCard(b) {  // في صفحة فرع التوزيع
-  if (!S.fac.stOk) return '';
-  const rows = transfersTo(b.id); if (!rows.length) return '';
+  if (!distBranches().some(d => d.id === b.id)) return '';
+  const rows = S.fac.stOk ? transfersTo(b.id) : [];
+  if (!rows.length) { const z = S.dist.ok ? dsSum(dsOf(b.id)) : { qty: 0, cost: 0, price: 0 };
+    return `<section class="acc-box dist-card"><div class="pay-h"><h3>بضاعة فرع التوزيع</h3><span class="muted">حتى اليوم</span></div>
+      ${z.qty ? `<div class="cash-flow inv-k"><div><span>عدد الأصناف</span><b class="num">${money(z.qty)}</b></div><div><span>سعر الشراء</span><b class="num">${money(z.cost)}</b></div><div class="net"><span>سعر البيع المتوقع</span><b class="num">${money(z.price)}</b></div></div>` : ''}
+      ${distBzHtml(b)}</section>`; }
   const all = trSum(rows), per = trSum(transfersTo(b.id, S.from, S.to)), nm = id => (S.inv.items.find(i => i.id === id) || {}).name || 'صنف محذوف';
   const items = {}; for (const m of rows) { const x = items[m.item_id] || (items[m.item_id] = { qty: 0, cost: 0, price: 0 }); const q = -Number(m.qty); x.qty += q; x.cost += q * Number(m.unit_cost || 0); x.price += q * Number(m.unit_price || 0); }
   return `<section class="acc-box dist-card">
-    <div class="pay-h"><h3>بضاعة محولة من مخزن المصنع</h3><span class="muted">لا تُحسب فاتورة بيع على المصنع</span></div>
+    <div class="pay-h"><h3>بضاعة فرع التوزيع</h3><span class="muted">المحوّل من المصنع لا يُحسب فاتورة بيع على المصنع</span></div>
+    <h4 class="inv-sub">من مخزن المصنع</h4>
     <div class="cash-flow inv-k"><div><span>عدد البوكسات المحولة</span><b class="num">${money(all.qty)}</b></div><div><span>تكلفة البضاعة على المصنع</span><b class="num">${money(all.cost)}</b></div>
       <div class="net"><span>سعر البيع المتوقع (سعر المحلات)</span><b class="num">${money(all.price)}</b></div></div>
     ${per.qty !== all.qty ? `<p class="muted set-hint">خلال الفترة: ${money(per.qty)} بوكس · تكلفة ${money(per.cost)} · بيع متوقع ${money(per.price)}</p>` : ''}
     <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>البوكس</th><th class="n">العدد</th><th class="n">التكلفة</th><th class="n">البيع المتوقع</th></tr></thead><tbody>
       ${Object.entries(items).map(([id, x]) => `<tr><td>${esc(nm(Number(id)))}</td><td class="n num">${money(x.qty)}</td><td class="n num">${money(Math.round(x.cost * 100) / 100)}</td><td class="n num ok">${money(Math.round(x.price * 100) / 100)}</td></tr>`).join('')}</tbody></table></div>
     <h4 class="inv-sub">سجل التحويلات</h4><table class="ld-tbl stk-log"><tbody>${rows.slice(0, 20).map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(nm(m.item_id))}</td><td class="n num">${money(-Number(m.qty))}</td><td class="muted">${esc(m.note || '')}</td></tr>`).join('')}</tbody></table>
+    ${(() => { const z = S.dist.ok ? dsSum(dsOf(b.id)) : null; return z && z.qty ? `<div class="cash-flow inv-k ds-all"><div><span>إجمالي بضاعة الفرع (المصنع + البازل)</span><b class="num">${money(all.qty + z.qty)}</b></div><div><span>إجمالي التكلفة</span><b class="num">${money(Math.round((all.cost + z.cost) * 100) / 100)}</b></div><div class="net"><span>إجمالي البيع المتوقع</span><b class="num">${money(Math.round((all.price + z.price) * 100) / 100)}</b></div></div>` : ''; })()}
+    ${distBzHtml(b)}
   </section>`;
 }
+// ---------- بضاعة فرع التوزيع المشتراة من البازل بالأصناف ----------
+S.dist = { ok: false, items: [], stock: [] };
+async function loadDist() {
+  const ids = distBranches().map(b => b.id); if (VIEW || !ids.length) { S.dist = { ok: false, items: [], stock: [] }; return; }
+  const [a, b] = await Promise.all([sb.from('dist_items').select('*').in('branch_id', ids).order('sort_order').order('id'),
+    sb.from('dist_stock').select('*').in('branch_id', ids).order('m_date', { ascending: false }).order('id', { ascending: false })]);
+  S.dist = { ok: !a.error && !b.error, items: a.data || [], stock: b.data || [] };
+}
+const dsSum = rows => { const r = { qty: 0, cost: 0, price: 0 }; for (const m of rows) { const q = Number(m.qty); r.qty += q; r.cost += q * Number(m.unit_cost || 0); r.price += q * Number(m.unit_price || 0); } for (const k in r) r[k] = Math.round(r[k] * 100) / 100; return r; };
+const dsOf = bid => S.dist.stock.filter(m => m.branch_id === bid);
+const bzSrcOf = bid => linkedSrcs(bid).find(id => !S.byId[id].invoice_mode);
+function distBzHtml(b) {
+  if (!S.dist.ok) return '<p class="st-note">لإدخال أصناف مشتريات البازل شغّل ملف links.sql في Supabase مرة واحدة.</p>';
+  const items = S.dist.items.filter(i => i.branch_id === b.id), rows = dsOf(b.id), t = dsSum(rows), sid = bzSrcOf(b.id), bz = sid != null ? srcPurch(b.id, sid) : null;
+  const per = dsSum(rows.filter(m => m.m_date >= S.from && m.m_date <= S.to)), by = {};
+  for (const m of rows) { const k = m.item_name, x = by[k] || (by[k] = { qty: 0, cost: 0, price: 0 }); const q = Number(m.qty); x.qty += q; x.cost += q * Number(m.unit_cost); x.price += q * Number(m.unit_price); }
+  return `<div class="ds-sec"><h4 class="inv-sub">مشتريات من ${esc(bz && bz.src ? bz.src.name : 'البازل')} بالأصناف</h4>
+    ${bz ? `<p class="muted set-hint">مشتريات البازل للفرع خلال الفترة <b class="num">${money(bz.net)}</b> · المفصّل بالأصناف <b class="num">${money(per.cost)}</b>${bz.net - per.cost > 0.004 ? ` · <span class="no">غير مفصّل ${money(Math.round((bz.net - per.cost) * 100) / 100)}</span>` : ' ✓'}</p>` : '<p class="muted set-hint">الفرع غير مرتبط بالبازل (من الإعدادات ← توزيع الفواتير على الفروع).</p>'}
+    ${VIEW ? '' : `<button class="btn btn-primary btn-sm" data-dsadd="${b.id}"${items.some(i => i.active) ? '' : ' disabled title="أضف الأصناف أولاً"'}>+ إضافة أصناف لمشتريات البازل</button>`}
+    ${rows.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الصنف</th><th class="n">العدد</th><th class="n">سعر الشراء</th><th class="n">البيع المتوقع</th></tr></thead><tbody>
+      ${Object.entries(by).map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n num">${money(x.qty)}</td><td class="n num">${money(Math.round(x.cost * 100) / 100)}</td><td class="n num ok">${money(Math.round(x.price * 100) / 100)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>المجموع</td><td class="n">${money(t.qty)}</td><td class="n">${money(t.cost)}</td><td class="n ok">${money(t.price)}</td></tr></tfoot></table></div>
+      <details class="ds-log"><summary>سجل الإدخالات (${rows.length})</summary><table class="ld-tbl stk-log"><tbody>${rows.slice(0, 60).map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(m.item_name)}</td><td class="n num">${money(Number(m.qty))}</td><td class="n num muted">${money(Number(m.qty) * Number(m.unit_cost))}</td><td>${VIEW ? '' : `<button class="icon-x sm" data-dsdel="${m.id}" aria-label="حذف">×</button>`}</td></tr>`).join('')}</tbody></table></details>` : ''}
+    <details class="ds-cat"${items.length ? '' : ' open'}><summary>أصناف الفرع وأسعارها (${items.length})</summary>
+      <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الصنف</th><th class="n th-cost">سعر الشراء</th><th class="n th-sell">سعر البيع</th><th class="n">الربح</th><th></th></tr></thead><tbody>
+      ${items.map(i => `<tr><td><input class="in" data-dif="${i.id}" data-f="name" value="${esc(i.name)}" maxlength="60"${VIEW ? ' disabled' : ''}></td>
+        <td class="n"><input class="in n sm ds-cost" data-dif="${i.id}" data-f="cost" value="${Number(i.cost)}" inputmode="decimal" dir="ltr"${VIEW ? ' disabled' : ''}></td>
+        <td class="n"><input class="in n sm ds-price" data-dif="${i.id}" data-f="price" value="${Number(i.price)}" inputmode="decimal" dir="ltr"${VIEW ? ' disabled' : ''}></td>
+        <td class="n num ${i.price - i.cost >= 0 ? 'ok' : 'no'}">${money(Math.round((i.price - i.cost) * 100) / 100)}</td><td>${VIEW ? '' : `<button class="icon-x sm" data-difdel="${i.id}" aria-label="حذف الصنف">×</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">لا توجد أصناف بعد.</td></tr>'}</tbody></table></div>
+      ${VIEW ? '' : `<div class="pay-add"><input class="in" id="dsN" maxlength="60" placeholder="اسم الصنف"><input class="in" id="dsC" inputmode="decimal" dir="ltr" placeholder="سعر الشراء"><input class="in" id="dsP" inputmode="decimal" dir="ltr" placeholder="سعر البيع"><button class="btn btn-primary btn-sm" data-difadd="${b.id}">+ إضافة صنف</button></div>`}
+    </details></div>`;
+}
+function openDsDlg(bid) {
+  const b = S.byId[bid], items = S.dist.items.filter(i => i.branch_id === bid && i.active), sid = bzSrcOf(bid), bz = sid != null ? srcPurch(bid, sid) : null;
+  const days = bz ? bz.list.filter(r => r.inv) : [], done = d => dsSum(dsOf(bid).filter(m => m.m_date === d)).cost;
+  $('dsBody').innerHTML = `<label class="field"><span>تاريخ فاتورة البازل</span>${days.length ? `<select class="in" id="dsD">${days.map(r => `<option value="${r.date}">${esc(fmtShort(r.date))} — فاتورة ${money(r.inv)}${done(r.date) ? ` (مفصّل ${money(done(r.date))})` : ''}</option>`).join('')}<option value="">تاريخ آخر…</option></select>` : ''}<input class="in" type="date" id="dsD2" max="${S.today}" value="${S.today}"${days.length ? ' hidden' : ''}></label>
+    <div class="tbl-wrap"><table class="ld-tbl tr-tbl"><thead><tr><th>الصنف</th><th class="n">سعر الشراء</th><th class="n">سعر البيع</th><th class="n">العدد</th></tr></thead><tbody>
+      ${items.map(i => `<tr><td><b>${esc(i.name)}</b></td><td class="n num">${money(i.cost)}</td><td class="n num ok">${money(i.price)}</td><td class="n"><input class="in n sm" data-dsq="${i.id}" inputmode="decimal" dir="ltr" placeholder="0"></td></tr>`).join('')}</tbody></table></div>
+    <div class="tr-sum" id="dsSum"></div><label class="field"><span>ملاحظة (اختياري)</span><input class="in" id="dsNote" maxlength="120"></label>`;
+  $('dsDlg').dataset.bid = bid; $('dsStatus').textContent = ''; dsCalc(); $('dsDlg').showModal();
+}
+const dsDate = () => { const s = $('dsD'); return s && s.value ? s.value : $('dsD2').value; };
+function dsCalc() {
+  const bid = Number($('dsDlg').dataset.bid); let q = 0, c = 0, p = 0;
+  document.querySelectorAll('[data-dsq]').forEach(x => { const n = parseAmount(x.value || '0') || 0, i = S.dist.items.find(z => z.id === Number(x.dataset.dsq)); if (n > 0 && i) { q += n; c += n * i.cost; p += n * i.price; } });
+  const sid = bzSrcOf(bid), bz = sid != null ? srcPurch(bid, sid) : null, d = dsDate(), day = bz && bz.list.find(r => r.date === d), dn = dsSum(dsOf(bid).filter(m => m.m_date === d)).cost;
+  $('dsSum').innerHTML = `<span>العدد <b class="num">${money(q)}</b></span><span>سعر الشراء <b class="num">${money(Math.round(c * 100) / 100)}</b></span><span>البيع المتوقع <b class="num ok">${money(Math.round(p * 100) / 100)}</b></span>${day ? `<span>فاتورة البازل لهذا اليوم ${money(day.inv)} · المتبقي بدون تفصيل <b class="num">${money(Math.round((day.inv - dn - c) * 100) / 100)}</b></span>` : ''}`;
+}
+async function saveDs(e) {
+  e.preventDefault(); const bid = Number($('dsDlg').dataset.bid), st = $('dsStatus'), d = dsDate(), rows = [];
+  if (!d || d > S.today) { st.textContent = 'اختر التاريخ'; return; }
+  for (const x of document.querySelectorAll('[data-dsq]')) { if (!x.value.trim()) continue; const n = parseAmount(x.value), i = S.dist.items.find(z => z.id === Number(x.dataset.dsq));
+    if (isNaN(n) || n < 0) { st.textContent = `اكتب العدد رقماً لـ "${i.name}"`; return; }
+    if (n) rows.push({ branch_id: bid, item_id: i.id, item_name: i.name, m_date: d, qty: n, unit_cost: i.cost, unit_price: i.price, src_branch_id: bzSrcOf(bid) ?? null, note: $('dsNote').value.trim() || null }); }
+  if (!rows.length) { st.textContent = 'اكتب عدد صنف واحد على الأقل'; return; }
+  $('dsSave').disabled = true; const { error } = await sb.from('dist_stock').insert(rows); $('dsSave').disabled = false;
+  if (error) { st.textContent = errMsg(error); return; }
+  $('dsDlg').close(); toast('تمت إضافة الأصناف لبضاعة الفرع'); await loadDist(); renderGroups(); renderDetail();
+}
+async function distAction(t) {
+  if (VIEW) return; const d = t.dataset; let error;
+  if (d.dsadd) return openDsDlg(Number(d.dsadd));
+  if (d.difadd) {
+    const n = $('dsN').value.trim(), c = parseAmount($('dsC').value || '0'), p = parseAmount($('dsP').value || '0');
+    if (!n) { $('dsN').focus(); return toast('اكتب اسم الصنف', 'err'); } if (isNaN(c) || isNaN(p) || c < 0 || p < 0) return toast('اكتب السعرين أرقاماً', 'err');
+    ({ error } = await sb.from('dist_items').insert({ branch_id: Number(d.difadd), name: n, cost: c, price: p, sort_order: S.dist.items.length + 1 }));
+    if (!error) { toast('تمت إضافة الصنف'); S.dsCatOpen = true; }
+  } else if (d.difdel) { const i = S.dist.items.find(x => x.id === Number(d.difdel)); if (!i || !confirm(`حذف الصنف "${i.name}"؟ الإدخالات السابقة تبقى باسمه.`)) return; ({ error } = await sb.from('dist_items').delete().eq('id', i.id)); }
+  else if (d.dsdel) { if (!confirm('حذف هذا الإدخال؟')) return; ({ error } = await sb.from('dist_stock').delete().eq('id', Number(d.dsdel))); }
+  else return;
+  if (error) return toast(errMsg(error), 'err');
+  await loadDist(); renderGroups(); renderDetail();
+}
+async function distChange(t) {
+  if (!t.dataset.dif || VIEW) return false; const i = S.dist.items.find(x => x.id === Number(t.dataset.dif)); if (!i) return true;
+  const f = t.dataset.f, v = f === 'name' ? t.value.trim() : parseAmount(t.value || '0');
+  if (f === 'name' ? !v : (isNaN(v) || v < 0)) { toast('قيمة غير صحيحة', 'err'); t.value = i[f]; return true; }
+  const { error } = await sb.from('dist_items').update({ [f]: v }).eq('id', i.id); if (error) { toast(errMsg(error), 'err'); return true; }
+  i[f] = v; toast('تم الحفظ'); renderDetail(); return true;
+}
+
 // نافذة التحويل
 function openTrDlg() {
   const fb = invBranches()[0], ds = distBranches(); if (!fb) return;
@@ -5763,13 +5887,14 @@ function renderGroups() {
     const fac = g.branches.length === 1 && isFac(g.branches[0]) && !g.merge;
     const m = isCredit ? summary(g.branches) : null;
     const pr = isCredit && !fac ? g.branches.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0) : 0;
+    const cf = isCredit && Math.abs(pr) > 0.004 ? fifo(pr, m.netCredit, m.collected) : null;
+    const cPaid = cf ? cf.curPaid : m ? m.collected : 0, cRest = cf ? cf.curRest : m ? m.rest : 0, cPct = cf ? pctOf(m.netCredit - cRest, m.netCredit) : m ? m.pct : 0;
     const creditBox = isCredit ? `<div class="crd">
-        <div class="sub"><span>التحصيل</span><b class="ok">${money(m.collected)}</b></div>
-        <div class="sub"><span>المتبقي${pr ? ' من الشهر' : ''}</span><b>${money(m.rest)}</b></div>
-        ${pr ? `<div class="sub prior"><span>مديونية من ${esc(priorMonthTxt())}</span><b>${pr < 0 ? negMoney(-pr) : money(pr)}</b></div>
-        <div class="sub due"><span>إجمالي المستحق</span><b>${money(Math.round((m.rest + pr) * 100) / 100)}</b></div>` : ''}
-        <div class="col-pct"><span>نسبة التحصيل من الآجل</span><b dir="ltr" class="${m.pct >= 80 ? 'ok' : m.pct >= 50 ? 'mid' : 'no'}">${fmtPct(m.pct)}</b></div>
-        <div class="meter"><i style="width:${Math.min(100, m.pct)}%"></i></div></div>` : '';
+        <div class="sub"><span>التحصيل${cf ? ' للشهر الحالي' : ''}</span><b class="ok">${money(cPaid)}</b></div>
+        <div class="sub"><span>المتبقي${cf ? ' من الشهر' : ''}</span><b>${money(cRest)}</b></div>
+        <div class="col-pct"><span>نسبة التحصيل من الآجل</span><b dir="ltr" class="${cPct >= 80 ? 'ok' : cPct >= 50 ? 'mid' : 'no'}">${fmtPct(cPct)}</b></div>
+        <div class="meter"><i style="width:${Math.min(100, cPct)}%"></i></div></div>
+        ${cf ? priorFrame(cf, 'crd-pf') + `<div class="sub due"><span>إجمالي المستحق</span><b>${money(Math.round((cRest + cf.left) * 100) / 100)}</b></div>` : ''}` : '';
 
     const logo = (g.branches.find(b => b.logo) || {}).logo;
     const isWaste = g.branches.some(b => b.waste);
@@ -5914,6 +6039,7 @@ function renderDetail() {
   const creditBrs = brs.filter(b => b.credit);
   const fac = !multi && isFac(brs[0]);
   const prD = fac ? 0 : brs.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0);
+  const dF = Math.abs(prD) > 0.004 ? fifo(prD, summary(brs).netCredit, summary(brs).collected) : null;
   let cum = 0, cumCol = 0, cumCred = 0, cumRet = 0;
   const rows = days.map(d => {
     const dt = dayTotal(d, brs) || 0, dc = dayCol(d, brs), dr = dayRet(d, brs); cum += dt; cumCol += dc; cumRet += dr;
@@ -5932,10 +6058,10 @@ function renderDetail() {
       <div class="pill"><span>إجمالي المبيعات الآجلة</span><b>${money(m.credit)}</b></div>
       <div class="pill"><span>مردود المبيعات</span><b class="ret-neg">${negMoney(m.returns)}</b></div>
       <div class="pill net-pill"><span>صافي المبيعات</span><b>${money(m.netCredit)}</b></div>
-      <div class="pill"><span>التحصيل</span><b class="ok">${money(m.collected)}</b></div>
-      <div class="pill"><span>المبلغ الباقي${prD ? ' من الشهر' : ''}</span><b>${money(m.rest)}</b></div>
-      ${prD ? `<div class="pill prior"><span>مديونية من ${esc(priorMonthTxt())}</span><b>${prD < 0 ? negMoney(-prD) : money(prD)}</b></div><div class="pill due"><span>إجمالي المستحق</span><b>${money(Math.round((m.rest + prD) * 100) / 100)}</b></div>` : ''}
-      <div class="pill"><span>نسبة المحصّل من صافي المبيعات</span><b>${fmtPct(m.pct)}</b></div>
+      <div class="pill"><span>التحصيل${dF ? ' للشهر الحالي' : ''}</span><b class="ok">${money(dF ? dF.curPaid : m.collected)}</b></div>
+      <div class="pill"><span>المبلغ الباقي${dF ? ' من الشهر' : ''}</span><b>${money(dF ? dF.curRest : m.rest)}</b></div>
+      <div class="pill"><span>نسبة المحصّل من صافي المبيعات</span><b>${fmtPct(dF ? pctOf(m.netCredit - dF.curRest, m.netCredit) : m.pct)}</b></div>
+      ${dF ? `<div class="pill prior pf-pill">${priorFrame(dF)}</div><div class="pill due"><span>إجمالي المستحق</span><b>${money(Math.round((dF.curRest + dF.left) * 100) / 100)}</b></div>` : ''}
       ${!allCredit ? `<div class="pill"><span>الدخل الحقيقي</span><b class="ok">${money(m.real)}</b></div>` : ''}` : '';
   const colHead = b => b.credit ? `<th class="n">${esc(head(b))}${multi ? ' مبيعات' : ' (المبيعات)'}</th><th class="n">${multi ? esc(head(b)) + ' تحصيل' : 'التحصيل'}</th>` : `<th class="n">${esc(head(b))}</th>`;
   const colFoot = b => `<td class="n">${money(branchTotal(b.id))}</td>${b.credit ? `<td class="n col">${money(branchCol(b.id))}</td>` : ''}`;
@@ -5968,7 +6094,8 @@ function renderDetail() {
     ${anyCredit ? colPayTable(creditBrs) : ''}
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr]'); if (t) { if (t.dataset.stktr) return openTrDlg(); stockAction(t); } };
+  $('detail').onchange = e => distChange(e.target);
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel]'); if (!t) return; if (t.dataset.stktr) return openTrDlg(); if (t.dataset.dsadd || t.dataset.difadd || t.dataset.difdel || t.dataset.dsdel) return distAction(t); stockAction(t); };
 }
 // =====================================================================
 //  صافي النقد المسلم لكل الفروع يومياً (للإدارة + رابط اطلاع فقط لموظف ?cash=TOKEN)
@@ -6314,12 +6441,31 @@ function priorOf(bid) {
   for (const m of P.moves) if (m.branch_id === bid) v -= Number(m.amount) || 0;
   return Math.round(v * 100) / 100;
 }
-function priorBzOf(bid) {   // مديونية فرع مرتبط للبازل (والموردين) من الأشهر السابقة
-  const P = S.prior; if (!P) return null;
-  const accs = linkedAccs(bid); let bz = 0;
-  for (const a of accs) { const l = acctStats(a.branch_id, P); const r = l && l.find(x => x.id === a.id); if (r) bz += r.rest; }
-  let ot = 0; for (const p of P.purch) if (p.branch_id === bid) ot += p.kind === 'payment' ? -Number(p.amount) : Number(p.amount);
-  return { bz: Math.round(bz * 100) / 100, ot: Math.round(ot * 100) / 100, t: Math.round((bz + ot) * 100) / 100 };
+// رصيد فرع مرتبط لمورد معيّن (البازل/المصنع) من الأشهر السابقة
+const _pcache = {};
+function priorSrcOf(bid, sid) {
+  const P = S.prior; if (!P) return 0;
+  const key = P.from + '|' + sid; if (!_pcache[key] || _pcache[key].p !== P) _pcache[key] = { p: P, l: acctStats(sid, P) || [] };
+  const l = _pcache[key].l; let v = 0;
+  for (const a of linkedAccs(bid)) if (a.branch_id === sid) { const r = l.find(x => x.id === a.id && !x.other); if (r) v += r.rest; }
+  return Math.round(v * 100) / 100;
+}
+function priorOtherOf(bid) { const P = S.prior; if (!P) return 0; let v = 0; for (const p of P.purch) if (p.branch_id === bid) v += p.kind === 'payment' ? -Number(p.amount) : Number(p.amount); return Math.round(v * 100) / 100; }
+// أي تحصيل يُخصم أولاً من رصيد الشهر السابق حتى ينتهي، ثم من رصيد الشهر الحالي. الرصيد السالب = رصيد لهم يُخصم من مستحقات الشهر
+function fifo(prior, net, paid) {
+  const r = v => Math.round(v * 100) / 100; prior = r(prior || 0); net = r(net || 0); paid = r(paid || 0);
+  if (prior > 0.004) { const toP = Math.min(Math.max(paid, 0), prior); return { prior, toP: r(toP), left: r(prior - toP), curPaid: r(paid - toP), curRest: r(net - paid + toP), credit: 0 }; }
+  const cr = r(-Math.min(prior, 0)); return { prior, toP: 0, left: 0, curPaid: paid, curRest: r(net - paid - cr), credit: cr };
+}
+// إطار "رصيد متبقي من الشهر السابق"
+function priorFrame(f, cls = '', title = '') {
+  if (!f || Math.abs(f.prior) < 0.005) return '';
+  const h = `${title || 'رصيد متبقي من الشهر السابق'} <small>(${esc(priorMonthTxt())})</small>`;
+  if (f.credit) return `<div class="prior-box pf ${cls}"><h4>${title ? h : `رصيد لهم من الشهر السابق <small>(${esc(priorMonthTxt())})</small>`}</h4><div class="pf-l"><span>رصيد لصالح الفرع</span><b class="num ok">${money(f.credit)}</b></div><p class="muted pf-n">يُخصم تلقائياً من مستحقات الشهر الحالي.</p></div>`;
+  return `<div class="prior-box pf ${cls}"><h4>${h}</h4>
+    <div class="pf-l"><span>الرصيد المتبقي من الشهر السابق</span><b class="num pr">${money(f.prior)}</b></div>
+    <div class="pf-l"><span>خُصم من تحصيل هذا الشهر</span><b class="num ok">${money(f.toP)}</b></div>
+    <div class="pf-l t"><span>المتبقي من الرصيد السابق</span><b class="num${f.left > 0.004 ? ' no' : ' ok'}">${f.left > 0.004 ? money(f.left) : cls.includes('crd-pf') ? '✓ مسدد' : '✓ تم سداده بالكامل'}</b></div></div>`;
 }
 
 // الصفحات: اللوحة، تفاصيل فرع، التوالف، حساب التمويلات، الإعدادات
@@ -7183,6 +7329,7 @@ $('payBtn').onclick = () => S.view === 'pay' ? closeDetail() : openPay();
 $('payView').addEventListener('click', payClick); $('payView').addEventListener('change', payChange); $('payView').addEventListener('input', payInput);
 $('cashView').addEventListener('click', cashClick); $('cashView').addEventListener('change', cashChange);
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
+$('dsForm').addEventListener('submit', saveDs); $('dsCancel').onclick = () => $('dsDlg').close(); $('dsBody').addEventListener('input', dsCalc); $('dsBody').addEventListener('change', e => { if (e.target.id === 'dsD') { $('dsD2').hidden = !!e.target.value; } dsCalc(); });
 $('trForm').addEventListener('submit', saveTr); $('trCancel').onclick = () => $('trDlg').close(); $('trBody').addEventListener('input', trCalc);
 $('mvEForm').addEventListener('submit', saveMvEdit); $('mvECancel').onclick = () => $('mvEDlg').close();
 $('mvEDel').onclick = () => { $('mvEDlg').close(); moveAction({ dataset: { mvdel: String(mvE.id) } }); };
