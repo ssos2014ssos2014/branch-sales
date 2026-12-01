@@ -487,6 +487,12 @@
   .bk-cell .pin .in.sm { width: 72px; }
   #setPanel-inv .in[data-f="price"], #setPanel-inv .in[data-tp], #setPanel-inv .in[data-cprice] { background: #e8f6ec; border-color: #7cc596; color: #14532d; font-weight: 700; }
   #setPanel-inv .in[data-f="cost"] { background: #fdecec; border-color: #e8a0a0; color: #8a1c1c; font-weight: 700; }
+  .fc-h { font-size: 12.5px; font-weight: 800; color: var(--ink); margin: 2px 0 4px; } .fc-h small { font-weight: 400; color: var(--muted); }
+  .fc-tbl { width: 100%; font-size: 12px; border-collapse: collapse; } .fc-tbl th { font-weight: 600; color: var(--muted); font-size: 11px; text-align: start; padding: 2px 3px; }
+  .fc-tbl td { padding: 3px; border-top: 1px solid var(--line); } .fc-tbl td.num, .fc-tbl th:not(:first-child) { text-align: end; white-space: nowrap; }
+  .fc-tbl td:first-child { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fc-tbl tfoot td { font-weight: 800; border-top: 1.5px solid var(--ink); }
+  .fc-prev { margin-top: 8px; } .fc-pl { display: grid; gap: 1px; margin-top: 4px; font-size: 11.5px; color: var(--muted); } .fc-pl span { display: flex; justify-content: space-between; }
+  th.th-pr { color: var(--caramel) !important; } .cust-tbl .pr { color: var(--caramel); font-weight: 700; }
   .bz-prev { margin-top: 8px; border: 1.5px dashed color-mix(in srgb, var(--caramel) 60%, var(--line)); border-radius: 10px; padding: 6px 9px; background: color-mix(in srgb, var(--caramel) 7%, transparent); }
   .bz-prev .bz-ph { font-size: 12.5px; font-weight: 800; color: var(--caramel); margin-bottom: 2px; } .bz-prev .bz-ph small { font-weight: 400; color: var(--muted); }
   .bz-prev .meter i { background: var(--caramel); } .bz-due { margin-top: 6px; } .bz-due b { color: var(--rose); }
@@ -1309,7 +1315,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-01 ب</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-01 ج</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5280,28 +5286,52 @@ function facSumCard(inDetail) {
     </div></section>`;
 }
 
+// عملاء المصنع للشهر الحالي + الرصيد المستحق من الفترات السابقة (التحصيل يُخصم من السابق أولاً)
+function facCust(b) {
+  const cur = acctStats(b.id) || [], pl = S.prior ? acctStats(b.id, S.prior) || [] : [], same = (x, r) => x.id === r.id && !!x.other === !!r.other;
+  const list = cur.slice(); for (const p of pl) if (!list.some(r => same(p, r)) && Math.abs(p.rest) > 0.004) list.push({ ...p, inv: 0, paid: 0, rest: 0 });
+  return list.map(r => { const p = pl.find(x => same(x, r)), f = fifo(p ? p.rest : 0, r.inv, r.paid); return { ...r, f }; })
+    .filter(r => !r.other || r.inv || r.paid || Math.abs(r.f.prior) > 0.004)
+    .sort((x, y) => (x.other ? 1 : 0) - (y.other ? 1 : 0) || (y.f.curRest + y.f.left) - (x.f.curRest + x.f.left));
+}
+const facCName = r => r.other ? 'غير موزع' : r.name;
+const mm2 = v => v < -0.004 ? negMoney(-v) : money(Math.round(v * 100) / 100);
 function facBox(g) {
   if (g.branches.length !== 1 || !isFac(g.branches[0])) return '';
-  const b = g.branches[0], debt = facDebt(b), sv = facStockValue(b), n = facStockItems(b).reduce((a, i) => a + Math.max(0, Number(i.stock) || 0), 0);
-  return `<div class="fac-box">${debt != null ? `<div class="sub"><span>مديونية العملاء حتى اليوم</span><b class="num">${money(Math.round(debt * 100) / 100)}</b></div>` : ''}
+  const b = g.branches[0], sv = facStockValue(b), n = facStockItems(b).reduce((a, i) => a + Math.max(0, Number(i.stock) || 0), 0);
+  const rows = facCust(b), T = k => rows.reduce((a, r) => a + r.f[k], 0), tInv = rows.reduce((a, r) => a + r.inv, 0);
+  const pr = rows.filter(r => r.f.prior > 0.004), tPr = pr.reduce((a, r) => a + r.f.prior, 0), tToP = pr.reduce((a, r) => a + r.f.toP, 0), tLeft = pr.reduce((a, r) => a + r.f.left, 0);
+  const mon = S.from.endsWith('-01') && ymOf(S.from) === ymOf(S.to) ? 'شهر ' + ymName(ymOf(S.from)) : repPeriod();
+  return `<div class="fac-box">
+    <div class="fc-h">عملاء المصنع <small>${esc(mon)}</small></div>
+    <table class="fc-tbl"><thead><tr><th>العميل</th><th>عليه</th><th>مسدد</th><th>متبقي</th></tr></thead><tbody>
+      ${rows.filter(r => r.inv || r.f.curPaid).map(r => `<tr><td>${esc(facCName(r))}</td><td class="num">${mm2(r.inv)}</td><td class="num ok">${mm2(r.f.curPaid)}</td><td class="num ${r.f.curRest > 0.004 ? 'no' : 'ok'}">${mm2(r.f.curRest)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">لا توجد فواتير هذا الشهر</td></tr>'}</tbody>
+      <tfoot><tr><td>المجموع</td><td class="num">${mm2(tInv)}</td><td class="num ok">${mm2(T('curPaid'))}</td><td class="num">${mm2(T('curRest'))}</td></tr></tfoot></table>
+    ${tPr > 0.004 ? `<div class="bz-prev fc-prev"><p class="bz-ph">رصيد مستحق على العملاء من الفترات السابقة</p>
+      <div class="sub"><span>المتبقي من ${esc(priorMonthTxt())} وما قبله</span><b>${mm2(tPr)}</b></div>
+      <div class="sub"><span>سُدد منه هذا الشهر</span><b class="ok">${mm2(tToP)}</b></div>
+      <div class="sub"><span>المتبقي منه</span><b class="${tLeft > 0.004 ? 'no' : 'ok'}">${tLeft > 0.004 ? mm2(tLeft) : '✓ صفر'}</b></div>
+      <div class="meter"><i style="width:${Math.min(100, tToP / tPr * 100)}%"></i></div>
+      ${tLeft > 0.004 ? `<div class="fc-pl">${pr.filter(r => r.f.left > 0.004).map(r => `<span>${esc(facCName(r))} <b class="num">${mm2(r.f.left)}</b></span>`).join('')}</div>` : ''}</div>
+      <div class="sub bz-due"><span>إجمالي المستحق على العملاء</span><b>${mm2(T('curRest') + tLeft)}</b></div>` : ''}
     ${S.fac.stOk ? `<div class="sub stk"><span>قيمة مخزون البوكسات <small>(${money(n)} بوكس)</small></span><b class="num">${money(Math.round(sv * 100) / 100)}</b></div>` : ''}${S.fac.stOk ? facOutBox(b) : ''}</div>`;
 }
 function custCard(b) {
-  if (!S.fac.ok) return '';
-  const list = acctStats(b.id, S.fac); if (!list) return '';
-  const rows = list.filter(r => !r.other || r.inv || r.paid).sort((x, y) => (x.other ? 1 : 0) - (y.other ? 1 : 0) || y.rest - x.rest);
-  const tInv = rows.reduce((a, r) => a + r.inv, 0), tPaid = rows.reduce((a, r) => a + r.paid, 0), max = Math.max(1, ...rows.map(r => r.inv));
-  const tiers = b.inv_tiers || [], tn = r => { const a = S.accounts.find(x => x.id === r.id); if (!a) return ''; const t = tiers.find(z => z.id === a.price_tier); return a.by_weight ? '<span class="ct-tag w">بالوزن</span>' : t ? `<span class="ct-tag">${esc(t.name)}</span>` : '<span class="ct-tag rep">السعر الأساسي</span>'; };
+  const rows = facCust(b); if (!rows.length && !S.inv.ok) return '';
+  const T = k => rows.reduce((a, r) => a + r.f[k], 0), tInv = rows.reduce((a, r) => a + r.inv, 0), hasPr = rows.some(r => Math.abs(r.f.prior) > 0.004);
+  const tiers = b.inv_tiers || [], tn = r => { const a = S.accounts.find(x => x.id === r.id); if (!a || r.other) return ''; const t = tiers.find(z => z.id === a.price_tier); return a.by_weight ? '<span class="ct-tag w">بالوزن</span>' : t ? `<span class="ct-tag">${esc(t.name)}</span>` : '<span class="ct-tag rep">السعر الأساسي</span>'; };
+  const max = Math.max(1, ...rows.map(r => r.inv));
   return `<section class="acc-box cust-box">
-    <div class="pay-h"><h3>عملاء ${esc(b.name)}: المديونيات والتحصيل</h3><span class="muted">كل الفترات حتى اليوم</span></div>
-    <div class="cash-flow inv-k"><div><span>إجمالي الفواتير</span><b class="num">${money(tInv)}</b></div><div><span>إجمالي التحصيل</span><b class="num ok">${money(tPaid)}</b></div>
-      <div class="net"><span>المديونية المتبقية · تحصيل ${fmtPct(tInv ? tPaid / tInv * 100 : 0)}</span><b class="num">${money(Math.round((tInv - tPaid) * 100) / 100)}</b></div></div>
-    <div class="tbl-wrap"><table class="ld-tbl cust-tbl"><thead><tr><th>العميل</th><th class="n">الفواتير</th><th class="n">التحصيل</th><th class="n">المتبقي (المديونية)</th><th class="n">نسبة التحصيل</th></tr></thead><tbody>
-      ${rows.map(r => { const p = r.inv ? r.paid / r.inv * 100 : 0; return `<tr${r.other ? ' class="muted"' : ''}><td><b>${esc(r.other ? 'غير موزع / قبل الفواتير' : r.name)}</b> ${r.other ? '' : tn(r)}<span class="ld-bar cb"><i style="width:${Math.max(0, r.inv) / max * 100}%"></i><i class="p" style="width:${Math.max(0, Math.min(r.paid, r.inv)) / max * 100}%"></i></span></td>
-        <td class="n num">${money(r.inv)}</td><td class="n num ok">${money(r.paid)}</td><td class="n num${r.rest > 0.004 ? ' debt' : ' ok'}">${r.rest < -0.004 ? negMoney(-r.rest) : money(r.rest)}</td>
-        <td class="n"><b class="${p >= 80 ? 'ok' : p >= 50 ? 'mid' : 'no'}">${r.inv ? fmtPct(p) : '—'}</b></td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td>المجموع</td><td class="n">${money(tInv)}</td><td class="n ok">${money(tPaid)}</td><td class="n">${money(Math.round((tInv - tPaid) * 100) / 100)}</td><td class="n">${fmtPct(tInv ? tPaid / tInv * 100 : 0)}</td></tr></tfoot></table></div>
-    <p class="muted set-hint">الفواتير بعد الخصم والمردود. التحصيل من سندات التحصيل وتحصيل الإدارة الموزع على العملاء. نوع السعر لكل عميل من الإعدادات ← الفواتير والأصناف.</p></section>`;
+    <div class="pay-h"><h3>عملاء ${esc(b.name)}: المديونيات والتحصيل</h3><span class="muted">${esc(repPeriod())}</span></div>
+    <div class="cash-flow inv-k"><div><span>فواتير الفترة</span><b class="num">${mm2(tInv)}</b></div><div><span>المسدد للفترة</span><b class="num ok">${mm2(T('curPaid'))}</b></div>
+      <div class="net"><span>المتبقي من الفترة · تحصيل ${fmtPct(tInv ? (tInv - T('curRest')) / tInv * 100 : 0)}</span><b class="num">${mm2(T('curRest'))}</b></div></div>
+    <div class="tbl-wrap"><table class="ld-tbl cust-tbl"><thead><tr><th>العميل</th><th class="n">الفواتير</th><th class="n">المسدد</th><th class="n">المتبقي من الفترة</th>${hasPr ? '<th class="n th-pr">رصيد سابق</th><th class="n">سُدد منه</th><th class="n">المتبقي منه</th>' : ''}<th class="n">إجمالي المستحق</th></tr></thead><tbody>
+      ${rows.map(r => `<tr${r.other ? ' class="muted"' : ''}><td><b>${esc(r.other ? 'غير موزع / قبل الفواتير' : r.name)}</b> ${tn(r)}<span class="ld-bar cb"><i style="width:${Math.max(0, r.inv) / max * 100}%"></i><i class="p" style="width:${Math.max(0, Math.min(r.f.curPaid, r.inv)) / max * 100}%"></i></span></td>
+        <td class="n num">${mm2(r.inv)}</td><td class="n num ok">${mm2(r.f.curPaid)}</td><td class="n num${r.f.curRest > 0.004 ? ' debt' : ' ok'}">${mm2(r.f.curRest)}</td>
+        ${hasPr ? `<td class="n num pr">${Math.abs(r.f.prior) > 0.004 ? (r.f.prior < 0 ? 'له ' + mm2(-r.f.prior) : mm2(r.f.prior)) : '—'}</td><td class="n num ok">${r.f.toP ? mm2(r.f.toP) : '—'}</td><td class="n num">${r.f.prior > 0.004 ? (r.f.left > 0.004 ? mm2(r.f.left) : '✓') : '—'}</td>` : ''}
+        <td class="n num"><b>${mm2(r.f.curRest + r.f.left)}</b></td></tr>`).join('') || `<tr><td colspan="${hasPr ? 8 : 5}" class="muted">لا يوجد عملاء.</td></tr>`}</tbody>
+      <tfoot><tr><td>المجموع</td><td class="n">${mm2(tInv)}</td><td class="n ok">${mm2(T('curPaid'))}</td><td class="n">${mm2(T('curRest'))}</td>${hasPr ? `<td class="n pr">${mm2(T('prior'))}</td><td class="n ok">${mm2(T('toP'))}</td><td class="n">${mm2(T('left'))}</td>` : ''}<td class="n">${mm2(T('curRest') + T('left'))}</td></tr></tfoot></table></div>
+    <p class="muted set-hint">الفواتير بعد الخصم والمردود. أي تحصيل من العميل يُخصم أولاً من رصيده المستحق من الفترات السابقة حتى يصل صفر، ثم من فواتير الفترة الحالية.</p></section>`;
 }
 function stockCard(b) {
   if (!S.inv.ok) return '';
@@ -5898,7 +5928,7 @@ function renderGroups() {
     const isCredit = g.branches.some(b => b.credit);
     const fac = g.branches.length === 1 && isFac(g.branches[0]) && !g.merge;
     const m = isCredit ? summary(g.branches) : null;
-    const pr = isCredit && !fac ? g.branches.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0) : 0;
+    const pr = isCredit ? g.branches.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0) : 0;
     const cf = isCredit && Math.abs(pr) > 0.004 ? fifo(pr, m.netCredit, m.collected) : null;
     const cPaid = cf ? cf.curPaid : m ? m.collected : 0, cRest = cf ? cf.curRest : m ? m.rest : 0, cPct = cf ? pctOf(m.netCredit - cRest, m.netCredit) : m ? m.pct : 0;
     const creditBox = isCredit ? `<div class="crd">
@@ -5906,7 +5936,7 @@ function renderGroups() {
         <div class="sub"><span>المتبقي${cf ? ' من الشهر' : ''}</span><b>${money(cRest)}</b></div>
         <div class="col-pct"><span>نسبة التحصيل من الآجل</span><b dir="ltr" class="${cPct >= 80 ? 'ok' : cPct >= 50 ? 'mid' : 'no'}">${fmtPct(cPct)}</b></div>
         <div class="meter"><i style="width:${Math.min(100, cPct)}%"></i></div></div>
-        ${cf ? priorFrame(cf, 'crd-pf') + `<div class="sub due"><span>إجمالي المستحق</span><b>${money(Math.round((cRest + cf.left) * 100) / 100)}</b></div>` : ''}` : '';
+        ${cf && !fac ? priorFrame(cf, 'crd-pf') + `<div class="sub due"><span>إجمالي المستحق</span><b>${money(Math.round((cRest + cf.left) * 100) / 100)}</b></div>` : ''}` : '';
 
     const logo = (g.branches.find(b => b.logo) || {}).logo;
     const isWaste = g.branches.some(b => b.waste);
@@ -6050,7 +6080,7 @@ function renderDetail() {
 
   const creditBrs = brs.filter(b => b.credit);
   const fac = !multi && isFac(brs[0]);
-  const prD = fac ? 0 : brs.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0);
+  const prD = brs.filter(b => b.credit).reduce((a, b) => a + priorOf(b.id), 0);
   const dF = Math.abs(prD) > 0.004 ? fifo(prD, summary(brs).netCredit, summary(brs).collected) : null;
   let cum = 0, cumCol = 0, cumCred = 0, cumRet = 0;
   const rows = days.map(d => {
@@ -6073,7 +6103,7 @@ function renderDetail() {
       <div class="pill"><span>التحصيل${dF ? ' للشهر الحالي' : ''}</span><b class="ok">${money(dF ? dF.curPaid : m.collected)}</b></div>
       <div class="pill"><span>المبلغ الباقي${dF ? ' من الشهر' : ''}</span><b>${money(dF ? dF.curRest : m.rest)}</b></div>
       <div class="pill"><span>نسبة المحصّل من صافي المبيعات</span><b>${fmtPct(dF ? pctOf(m.netCredit - dF.curRest, m.netCredit) : m.pct)}</b></div>
-      ${dF ? `<div class="pill prior pf-pill">${priorFrame(dF)}</div><div class="pill due"><span>إجمالي المستحق</span><b>${money(Math.round((dF.curRest + dF.left) * 100) / 100)}</b></div>` : ''}
+      ${dF && !fac ? `<div class="pill prior pf-pill">${priorFrame(dF)}</div><div class="pill due"><span>إجمالي المستحق</span><b>${money(Math.round((dF.curRest + dF.left) * 100) / 100)}</b></div>` : ''}
       ${!allCredit ? `<div class="pill"><span>الدخل الحقيقي</span><b class="ok">${money(m.real)}</b></div>` : ''}` : '';
   const colHead = b => b.credit ? `<th class="n">${esc(head(b))}${multi ? ' مبيعات' : ' (المبيعات)'}</th><th class="n">${multi ? esc(head(b)) + ' تحصيل' : 'التحصيل'}</th>` : `<th class="n">${esc(head(b))}</th>`;
   const colFoot = b => `<td class="n">${money(branchTotal(b.id))}</td>${b.credit ? `<td class="n col">${money(branchCol(b.id))}</td>` : ''}`;
