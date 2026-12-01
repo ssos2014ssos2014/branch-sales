@@ -487,6 +487,9 @@
   .bk-cell .pin .in.sm { width: 72px; }
   #setPanel-inv .in[data-f="price"], #setPanel-inv .in[data-tp], #setPanel-inv .in[data-cprice] { background: #e8f6ec; border-color: #7cc596; color: #14532d; font-weight: 700; }
   #setPanel-inv .in[data-f="cost"] { background: #fdecec; border-color: #e8a0a0; color: #8a1c1c; font-weight: 700; }
+  .bz-prev { margin-top: 8px; border: 1.5px dashed color-mix(in srgb, var(--caramel) 60%, var(--line)); border-radius: 10px; padding: 6px 9px; background: color-mix(in srgb, var(--caramel) 7%, transparent); }
+  .bz-prev .bz-ph { font-size: 12.5px; font-weight: 800; color: var(--caramel); margin-bottom: 2px; } .bz-prev .bz-ph small { font-weight: 400; color: var(--muted); }
+  .bz-prev .meter i { background: var(--caramel); } .bz-due { margin-top: 6px; } .bz-due b { color: var(--rose); }
   /* ---- ترحيل الأرصدة وفرع التوزيع ---- */
   .prior-box.pf { margin-top: 8px; padding: 8px 10px; } .prior-box h4 small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
   .pf-l { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; } .pf-l.t { border-top: 1px dashed var(--line); margin-top: 3px; padding-top: 5px; font-weight: 700; }
@@ -1306,7 +1309,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-01 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-01 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -4733,18 +4736,27 @@ async function loadBazelAll() {
     S.bzAll = r;
   } catch (e) { console.warn(e); S.bzAll = null; }
 }
-function bazelBox(g) {
-  if (!S.bzAll || g.branches.length !== 1) return '';
-  const rb = S.bzAll[g.branches[0].id]; if (!rb) return '';
-  return Object.keys(rb).sort((a, b) => (S.byId[a] && S.byId[a].invoice_mode ? 1 : 0) - (S.byId[b] && S.byId[b].invoice_mode ? 1 : 0)).map(sid => {
-    const o = rb[sid]; if (!o.inv && !o.paid) return '';
-    const rest = o.net - o.paid, pct = pctOf(o.paid, o.net), bp = o.sales ? o.net / o.sales * 100 : null;
-    return `<div class="bz-box${o.src && o.src.invoice_mode ? ' fz' : ''}"><p class="bz-h">حساب ${esc(o.src ? o.src.name : 'المورد')} <small>حتى اليوم</small></p>
-    <div class="sub"><span>إجمالي المشتريات</span><b>${money(o.net)}</b></div>
-    <div class="sub"><span>إجمالي المسدد</span><b class="ok">${money(o.paid)}</b></div>
-    <div class="sub bz-rest"><span>المتبقي</span><b class="${rest > 0.004 ? 'no' : 'ok'}">${rest < -0.004 ? negMoney(-rest) : money(rest)}</b></div>
-    <div class="meter"><i style="width:${Math.min(100, pct)}%"></i></div>
-    ${bp != null ? `<div class="col-pct bz-pct" title="المشتريات ${money(o.net)} من مبيعات الفرع ${money(o.sales)} منذ ${esc(fmtShort(o.first))}"><span>نسبة المشتريات من المبيعات<br><small class="muted">منذ ${esc(fmtShort(o.first))}</small></span><b dir="ltr">${fmtPct(bp)}</b></div>` : ''}</div>`; }).join('');
+function bazelBox(g) {   // حساب كل مصدر (البازل/المصنع) لهذا الشهر فقط + مربع المديونية السابقة
+  if (g.branches.length !== 1 || g.merge) return '';
+  const b = g.branches[0];
+  return linkedSrcs(b.id).map(sid => {
+    const x = srcPurch(b.id, sid); if (!x) return '';
+    const f = x.f, hasPr = Math.abs(f.prior) > 0.004;
+    if (!x.inv && !x.paid && !hasPr) return '';
+    const pct = pctOf(x.net - f.curRest, x.net), own = branchTotal(b.id), bp = own ? x.net / own * 100 : null;
+    return `<div class="bz-box${x.src && x.src.invoice_mode ? ' fz' : ''}"><p class="bz-h">حساب ${esc(x.src ? x.src.name : 'المورد')} <small>${esc(S.from.endsWith('-01') && ymOf(S.from) === ymOf(S.to) ? 'شهر ' + ymName(ymOf(S.from)) : repPeriod())}</small></p>
+    <div class="sub"><span>إجمالي المشتريات</span><b>${money(x.net)}</b></div>
+    <div class="sub"><span>إجمالي المسدد</span><b class="ok">${money(f.curPaid)}</b></div>
+    <div class="sub bz-rest"><span>المتبقي</span><b class="${f.curRest > 0.004 ? 'no' : 'ok'}">${f.curRest < -0.004 ? negMoney(-f.curRest) : money(f.curRest)}</b></div>
+    <div class="meter"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>
+    ${bp != null && x.net ? `<div class="col-pct bz-pct" title="المشتريات ${money(x.net)} من مبيعات الفرع ${money(own)} خلال الفترة"><span>نسبة المشتريات من المبيعات</span><b dir="ltr">${fmtPct(bp)}</b></div>` : ''}
+    ${hasPr ? (f.credit ? `<div class="bz-prev ok"><p class="bz-ph">رصيد سابق لصالح الفرع</p><div class="sub"><span>الرصيد</span><b class="ok">${money(f.credit)}</b></div><small class="muted">يُخصم من مشتريات هذا الشهر</small></div>`
+      : `<div class="bz-prev"><p class="bz-ph">مديونية سابقة <small>(${esc(priorMonthTxt())})</small></p>
+      <div class="sub"><span>المديونية السابقة</span><b>${money(f.prior)}</b></div>
+      <div class="sub"><span>سُدد منها هذا الشهر</span><b class="ok">${money(f.toP)}</b></div>
+      <div class="sub"><span>المتبقي منها</span><b class="${f.left > 0.004 ? 'no' : 'ok'}">${f.left > 0.004 ? money(f.left) : '✓ صفر'}</b></div>
+      <div class="meter"><i style="width:${Math.min(100, f.prior ? f.toP / f.prior * 100 : 0)}%"></i></div></div>`) : ''}
+    ${hasPr && !f.credit ? `<div class="sub bz-due"><span>إجمالي المستحق</span><b>${money(Math.round((f.curRest + f.left) * 100) / 100)}</b></div>` : ''}</div>`; }).join('');
 }
 function purchShow(b) { return linkedSrcs(b.id).length > 0 || S.purch.some(p => p.branch_id === b.id); }
 function purchPanel(b) {
