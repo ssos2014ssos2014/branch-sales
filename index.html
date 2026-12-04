@@ -1318,7 +1318,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5128,18 +5128,18 @@ function invLinksHtml(b) {
   if (!S.fac.shOk) return '';
   const ls = (S.fac.links || []).filter(l => l.branch_id === b.id);
   return `<div class="set-card"><h3>روابط موظفي المصنع</h3>
-    <p class="muted set-hint"><b>مشرف المصنع</b>: تصدير بضاعة لمخزن المصنع + بيع بضاعة + تحويل مخزني لفرع التوزيع. <b>موظف المبيعات</b>: بيع بضاعة + تحويل مخزني + سند تحصيل + الفواتير. رابط القروب: يُرسل له تقرير الشحنة والبيع.</p>
+    <p class="muted set-hint"><b>مدير المصنع</b>: كل الصلاحيات (تصدير بضاعة، فاتورة مبيعات مع أرصدة العملاء، تحويل مخزني، سند تحصيل، الفواتير). <b>مشرف المصنع</b>: تصدير بضاعة (بدون بوكسات الوزن) + فاتورة مبيعات بدون أرصدة العملاء. <b>موظف المبيعات</b>: فاتورة مبيعات + تحويل مخزني + سند تحصيل + الفواتير. التقارير تُرسل PDF للقروب وفي أسفلها اسم الموظف ومنصبه.</p>
     <div class="cl-row"><div><b>موظف المبيعات (رابط الفرع)</b><br><code dir="ltr" class="cl-url">${esc(base + 'invoice.html?t=' + b.token)}</code></div><div class="cl-acts"><button class="btn btn-ghost btn-sm" data-copy="${esc(base + 'invoice.html?t=' + b.token)}">نسخ</button></div></div>
-    ${ls.map(l => `<div class="cl-row${l.active ? '' : ' off'}"><div style="flex:1"><b>${esc(l.label)}</b> <span class="ct-tag${l.role === 'supervisor' ? '' : ' rep'}">${l.role === 'supervisor' ? 'مشرف المصنع' : 'موظف مبيعات'}</span> ${l.active ? '' : '<small class="muted">(موقوف)</small>'}<br><code dir="ltr" class="cl-url">${esc(base + 'invoice.html?s=' + l.token)}</code>
+    ${ls.map(l => `<div class="cl-row${l.active ? '' : ' off'}"><div style="flex:1"><b>${esc(l.label)}</b> <span class="ct-tag${l.role === 'sales' ? ' rep' : ''}">${{ manager: 'مدير المصنع', supervisor: 'مشرف المصنع', sales: 'موظف مبيعات' }[l.role] || l.role}</span>${l.title ? ` <small class="muted">${esc(l.title)}</small>` : ''} ${l.active ? '' : '<small class="muted">(موقوف)</small>'}<br><code dir="ltr" class="cl-url">${esc(base + 'invoice.html?s=' + l.token)}</code>
         <input class="in" data-ilwa="${l.id}" value="${esc(l.wa_link || '')}" placeholder="رابط قروب الواتساب (اختياري)" dir="ltr" style="margin-top:6px;font-size:13px"></div>
       <div class="cl-acts"><button class="btn btn-ghost btn-sm" data-copy="${esc(base + 'invoice.html?s=' + l.token)}">نسخ</button><button class="btn btn-ghost btn-sm" data-iltog="${l.id}">${l.active ? 'إيقاف' : 'تفعيل'}</button><button class="btn btn-ghost btn-sm" style="color:var(--rose)" data-ildel="${l.id}">حذف</button></div></div>`).join('')}
-    <div class="pay-add" style="margin-top:10px"><input class="in" id="ilName" maxlength="60" placeholder="اسم الموظف (مثال: مشرف المصنع)"><select class="in" id="ilRole"><option value="supervisor">مشرف المصنع</option><option value="sales">موظف مبيعات</option></select>
+    <div class="pay-add" style="margin-top:10px"><input class="in" id="ilName" maxlength="60" placeholder="اسم الموظف (مثال: عبدالله أبو حذيفة)"><select class="in" id="ilRole"><option value="manager">مدير المصنع</option><option value="supervisor">مشرف المصنع</option><option value="sales">موظف مبيعات</option></select><input class="in" id="ilTitle" maxlength="40" placeholder="المنصب (يظهر أسفل التقارير)">
       <input class="in" id="ilWa" placeholder="رابط قروب الواتساب" dir="ltr"><button class="btn btn-primary btn-sm" data-iladd="${b.id}">+ إنشاء رابط</button></div></div>`;
 }
 async function invLinkAction(t) {
   const d = t.dataset; let error;
   if (d.iladd) { const n = $('ilName').value.trim(); if (!n) { $('ilName').focus(); return toast('اكتب اسم الموظف', 'err'); }
-    ({ error } = await sb.from('inv_links').insert({ branch_id: Number(d.iladd), label: n, role: $('ilRole').value, wa_link: $('ilWa').value.trim() || null })); if (!error) toast('تم إنشاء الرابط، انسخه وأرسله للموظف'); }
+    ({ error } = await sb.from('inv_links').insert({ branch_id: Number(d.iladd), label: n, role: $('ilRole').value, wa_link: $('ilWa').value.trim() || null, ...($('ilTitle').value.trim() ? { title: $('ilTitle').value.trim() } : {}) })); if (!error) toast('تم إنشاء الرابط، انسخه وأرسله للموظف'); }
   else if (d.iltog) { const l = S.fac.links.find(x => x.id === Number(d.iltog)); ({ error } = await sb.from('inv_links').update({ active: !l.active }).eq('id', l.id)); }
   else if (d.ildel) { const l = S.fac.links.find(x => x.id === Number(d.ildel)); if (!confirm(`حذف رابط "${l.label}"؟ لن يعمل بعد الحذف.`)) return; ({ error } = await sb.from('inv_links').delete().eq('id', l.id)); }
   else return;

@@ -96,7 +96,7 @@
   .ck-row.dis { opacity: .55; }
   .tabs button { font-size: 13.5px; }
   .hint { font-size: 12.5px; color: var(--muted); margin: 4px 0 10px; }
-  .pcats, .psizes, .pdist { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; } .pcats::-webkit-scrollbar { display: none; }
+  .pcats, .psizes, .pdist { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 4px; } .pcats::-webkit-scrollbar { display: none; }
   .pcat, .psize { flex: none; border: 1.5px solid var(--line); background: var(--bg); border-radius: 99px; padding: 9px 14px; font-weight: 700; font-size: 14px; white-space: nowrap; }
   .pcat.on, .psize.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
   .pcat i, .psize i { font-style: normal; background: var(--accent); color: #fff; border-radius: 99px; padding: 0 7px; font-size: 12px; margin-inline-start: 4px; }
@@ -110,6 +110,26 @@
   .qty button { width: 38px; height: 40px; } .qty input { width: 54px; height: 40px; }
   .btn-wa { background: #1fa855; color: #fff; border-color: #1fa855; }
   .prow { flex-wrap: wrap; } .pr-n { flex: 1 1 140px; }
+  .go-panel { margin-top: 16px; } .go-cnt { font-size: 14px; color: var(--muted); margin-bottom: 6px; text-align: center; } .go-cnt b { color: var(--ink); font-size: 18px; }
+  .plist.grid3 { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid3 .prow { flex-direction: column; align-items: stretch; padding: 8px 6px; gap: 6px; text-align: center; } .grid3 .pr-n { flex: none; justify-content: center; } .grid3 .pr-n b { font-size: 14px; }
+  .grid3 .pr-c { justify-content: center; } .grid3 .qty button { width: 30px; height: 36px; font-size: 19px; } .grid3 .qty input { width: 38px; height: 36px; font-size: 16px; }
+  /* تقرير PDF */
+  .pdfd { position: fixed; left: -10000px; top: 0; width: 794px; background: #fff; color: #1d1712; padding: 30px 34px 26px; direction: rtl; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+  .pdfd .pd-top { display: flex; justify-content: space-between; align-items: center; background: var(--pc); color: #fff; border-radius: 16px; padding: 16px 20px; }
+  .pdfd .pd-brand { display: flex; align-items: center; gap: 12px; } .pdfd .pd-brand img { width: 58px; height: 58px; border-radius: 12px; background: #fff; object-fit: contain; padding: 4px; }
+  .pdfd h1 { font-size: 22px; color: #fff; margin: 0; } .pdfd .pd-brand p { font-size: 13px; opacity: .85; margin: 2px 0 0; }
+  .pdfd .pd-no { text-align: center; background: rgba(255,255,255,.15); border-radius: 12px; padding: 8px 16px; } .pdfd .pd-no b { display: block; font-size: 18px; } .pdfd .pd-no span { font-size: 13px; }
+  .pdfd .pd-meta { display: flex; gap: 10px; margin: 14px 0; } .pdfd .pd-meta div { flex: 1; border: 1px solid #e6e1da; border-radius: 12px; padding: 8px 12px; background: #faf8f5; }
+  .pdfd .pd-meta span { display: block; font-size: 11.5px; color: #7a6f66; } .pdfd .pd-meta b { font-size: 15px; }
+  .pdfd .pd-tbl { width: 100%; border-collapse: collapse; font-size: 14px; } .pdfd .pd-tbl th { background: #f3efe9; color: #5b5149; font-size: 12.5px; padding: 8px; text-align: start; }
+  .pdfd .pd-tbl td { padding: 7px 8px; border-bottom: 1px solid #ece7e0; vertical-align: middle; } .pdfd .n { text-align: center; }
+  .pdfd .pd-it { display: flex; align-items: center; gap: 10px; } .pdfd .pd-it img, .pdfd .pd-it i { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; border: 1px solid #e6e1da; flex: none; background: #f6f2ec; }
+  .pdfd .pd-it small { display: block; color: #7a6f66; font-size: 11.5px; }
+  .pdfd .pd-foot { margin-top: 12px; display: grid; gap: 6px; } .pdfd .pd-foot div { display: flex; justify-content: space-between; padding: 8px 14px; border-radius: 10px; background: #faf8f5; font-size: 14px; }
+  .pdfd .pd-foot .big { background: #1d1712; color: #fff; font-size: 18px; font-weight: 800; }
+  .pdfd .pd-note { margin-top: 10px; font-size: 13px; color: #5b5149; }
+  .pdfd .pd-sign { margin-top: 22px; padding-top: 10px; border-top: 2px dashed #d8d0c5; display: flex; justify-content: space-between; font-size: 13.5px; } .pdfd .muted { color: #8a8077; }
   @media print {
     body * { visibility: hidden; } .receipt, .receipt * { visibility: visible; }
     .receipt { position: absolute; inset: 0 0 auto 0; border: 0; }
@@ -121,7 +141,7 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 أ</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ب</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -132,15 +152,16 @@ const QS = new URLSearchParams(location.search), token = QS.get('s') || QS.get('
 const $ = id => document.getElementById(id);
 let D = null, TAB = null;
 const TABS = {
-  supervisor: [['exp', 'تصدير بضاعة'], ['sale', 'بيع بضاعة'], ['tr', 'تحويل مخزني'], ['log', 'السجل']],
-  sales: [['sale', 'بيع بضاعة'], ['tr', 'تحويل مخزني'], ['col', 'سند تحصيل'], ['list', 'الفواتير']]
+  supervisor: [['exp', 'تصدير بضاعة'], ['sale', 'فاتورة مبيعات'], ['log', 'السجل']],
+  sales: [['sale', 'فاتورة مبيعات'], ['tr', 'تحويل مخزني'], ['col', 'سند تحصيل'], ['list', 'الفواتير']],
+  manager: [['exp', 'تصدير بضاعة'], ['sale', 'فاتورة مبيعات'], ['tr', 'تحويل مخزني'], ['col', 'سند تحصيل'], ['list', 'الفواتير'], ['log', 'السجل']]
 };
 const blankOther = () => ({ name: '', qty: '', unit: 'حبة', price: '' });
 const newPick = () => ({ cat: '', size: '', lines: {}, other: [blankOther()] });
 let EXP = { date: null, note: '', pick: newPick(), done: null, busy: false };
 let SALE = { cust: null, date: null, note: '', disc: '', discT: 'sar', pick: newPick(), done: null, busy: false };
 let TR = { to: null, date: null, note: '', pick: newPick(), done: null, busy: false };
-let COL = { cust: null, date: null, cash: '', bank: '', card: '', note: '', busy: false };
+let COL = { cust: null, date: null, cash: '', bank: '', card: '', note: '', busy: false, done: null };
 let LIST = { cust: '', open: null };
 const num = v => { const n = parseAmount(String(v ?? '')); return isNaN(n) ? NaN : n; };
 const r2 = v => Math.round(v * 100) / 100;
@@ -165,10 +186,10 @@ async function load() {
   if (!token) { $('view').innerHTML = '<p class="empty">الرابط ناقص. افتح الرابط الصحيح.</p>'; return; }
   const { data, error } = await sb.rpc('inv_data', { p_token: token });
   if (error) { $('view').innerHTML = `<p class="empty">${esc(errMsg(error))}</p>`; return; }
-  D = data; D.role = D.role || 'sales'; D.dists = D.dists || []; D.ships = D.ships || [];
+  D = data; D.role = TABS[data.role] ? data.role : 'sales'; if (D.role !== 'manager') D.customers = D.customers.filter(c => !c.dist); D.dists = D.dists || []; D.ships = D.ships || [];
   for (const s of [EXP, SALE, TR, COL]) s.date = s.date || D.today;
-  if (!TAB) TAB = TABS[D.role][0][0];
-  const roleTxt = D.role === 'supervisor' ? `مشرف المصنع · ${esc(D.label || '')}` : 'المبيعات والتحويل';
+  if (!TAB || !TABS[D.role].some(t => t[0] === TAB)) TAB = TABS[D.role][0][0];
+  const roleTxt = `${esc(D.title || '')}${D.label && D.label !== D.title ? ' · ' + esc(D.label) : ''}`;
   $('head').innerHTML = `${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${roleTxt} · ${esc(fmtLong(D.today))}</p></div>`;
   const tb = TABS[D.role];
   $('tabs').style.gridTemplateColumns = `repeat(${tb.length}, 1fr)`;
@@ -189,7 +210,7 @@ function render() {
 
 // =================== اختيار الأصناف (موحّد للتصدير والبيع والتحويل) ===================
 function pickItems() {
-  if (TAB === 'exp') return D.items;
+  if (TAB === 'exp') return D.role === 'manager' ? D.items : D.items.filter(i => catOf(i) !== 'wbox');
   if (TAB === 'tr') return D.items.filter(i => stockOf(i) > 0);
   return SALE.cust ? itemsFor(custOf(SALE.cust)) : [];
 }
@@ -250,7 +271,7 @@ function catBody(P, items) {
     const cnt = s => list.filter(i => (i.variant || 'أخرى') === s && num(lineOf(P, i.id).qty) > 0).length;
     return `<p class="hint">اختر المقاس، ثم اكتب العدد بجانب الحشوة. اللي تتركه فارغ ما يُحسب.</p>
       <div class="psizes">${sizes.map(s => `<button class="psize${s === P.size ? ' on' : ''}" data-psize="${esc(s)}">${esc(s)}${cnt(s) ? ` <i>${cnt(s)}</i>` : ''}</button>`).join('')}</div>
-      <div class="plist">${list.filter(i => (i.variant || 'أخرى') === P.size).map(it => itemRow(P, it, it.grp || it.name)).join('')}</div>`;
+      <div class="plist grid3">${list.filter(i => (i.variant || 'أخرى') === P.size).map(it => itemRow(P, it, it.grp || it.name)).join('')}</div>`;
   }
   const hint = { box: 'اكتب العدد بجانب البوكس. اللي تتركه فارغ ما يُحسب.', kg: 'اكتب الوزن بالكيلو (يقبل الفاصلة: 1.5).', block: 'اكتب العدد بجانب النوع.', wbox: 'اكتب إجمالي الوزن، وعدد البوكسات اختياري. السعر على الوزن.' }[k];
   return `<p class="hint">${hint}</p><div class="plist">${list.map(it => itemRow(P, it, k === 'box' ? it.name : vName(it))).join('')}</div>`;
@@ -270,7 +291,7 @@ function refreshPick() {
   if ($('pkCats')) $('pkCats').innerHTML = catsHtml(P);
   document.querySelectorAll('[data-psize]').forEach(b => { const s = b.dataset.psize, n = pickItems().filter(i => catOf(i) === 'bucket' && (i.variant || 'أخرى') === s && num(lineOf(P, i.id).qty) > 0).length; b.innerHTML = esc(s) + (n ? ` <i>${n}</i>` : ''); });
   if ($('pkSum')) $('pkSum').innerHTML = sumHtml(P);
-  if (TAB === 'sale') refreshSaleBar(); else if ($('goCnt')) { const tq = ls.reduce((a, x) => a + x.q, 0); $('goCnt').textContent = `${ls.length} صنف`; $('goBtn').disabled = !ls.length; }
+  if (TAB === 'sale') refreshSaleBar(); else if ($('goCnt')) { const tq = ls.reduce((a, x) => a + x.q, 0); $('goCnt').textContent = ls.length ? `${ls.length} صنف · إجمالي الكمية ${money(tq)}` : 'اكتب الكميات ثم احفظ'; $('goBtn').disabled = !ls.length; }
 }
 function linesPayload(P, err) {
   const lines = [];
@@ -286,7 +307,7 @@ function linesPayload(P, err) {
   }
   return lines;
 }
-const goBar = (bar, label) => { bar.hidden = false; bar.innerHTML = `<div class="bar-in"><div class="tot"><small>المجموع</small><b id="goCnt" style="font-size:17px"></b></div><button class="btn btn-primary btn-lg" id="goBtn">${label}</button></div><p class="err" id="goErr"></p>`; };
+const goPanel = label => `<div class="panel go-panel"><p class="go-cnt" id="goCnt"></p><p class="err" id="goErr"></p><button class="btn btn-primary btn-block btn-lg" id="goBtn">${label}</button></div>`;
 
 // =================== تصدير بضاعة (مشرف المصنع) ===================
 function renderExp(v, bar) {
@@ -294,8 +315,8 @@ function renderExp(v, bar) {
   v.innerHTML = `<div class="panel"><p class="step">شحنة بضاعة من التصنيع إلى مخزن المصنع</p>
       <div class="row2"><label class="field">التاريخ<input class="in" type="date" id="eDate" value="${EXP.date}" max="${D.today}" min="${addDays(D.today, -30)}"></label>
         <label class="field">ملاحظة (اختياري)<input class="in" id="eNote" maxlength="200" value="${esc(EXP.note)}"></label></div></div>
-    <div class="panel">${pickHtml(EXP.pick)}</div><div class="panel"><p class="step">ملخص الشحنة</p><div id="pkSum"></div></div>`;
-  goBar(bar, 'حفظ وإرسال للواتساب'); $('goBtn').onclick = submitExp; refreshPick();
+    <div class="panel">${pickHtml(EXP.pick)}</div><div class="panel"><p class="step">ملخص الشحنة</p><div id="pkSum"></div></div>${goPanel('حفظ الشحنة وإرسالها للقروب')}`;
+  $('goBtn').onclick = submitExp; refreshPick();
 }
 async function submitExp() {
   const er = m => { $('goErr').textContent = m; }, lines = linesPayload(EXP.pick, er); if (!lines) return;
@@ -305,7 +326,7 @@ async function submitExp() {
   const { data, error } = await sb.rpc('inv_export', { p_token: token, p_date: EXP.date, p_lines: lines, p_note: EXP.note || null });
   EXP.busy = false;
   if (error) { $('goBtn').disabled = false; $('goBtn').textContent = 'حفظ وإرسال للواتساب'; return er(errMsg(error)); }
-  EXP.done = { title: `✓ تم حفظ الشحنة رقم ${data.id} وإضافتها لمخزن المصنع`, text: expText(data.id, EXP.date, EXP.note, ls), rows: ls };
+  EXP.done = { title: `✓ تم حفظ الشحنة رقم ${data.id} وإضافتها لمخزن المصنع`, pdf: qtyDoc('شحنة مصدرة لمخزن المصنع', 'شحنة بضاعة', data.id, EXP.date, ls, [], EXP.note, '#4a2c1d'), name: `شحنة ${data.id}.pdf`, rows: ls };
   EXP.pick = newPick(); EXP.note = '';
   await load(); toast('تم حفظ الشحنة');
 }
@@ -324,8 +345,8 @@ function renderTr(v, bar) {
       <div class="pdist">${D.dists.map(d => `<button class="pcat${d.id === TR.to ? ' on' : ''}" data-tto="${d.id}">${esc(d.name)}</button>`).join('')}</div>
       <div class="row2" style="margin-top:10px"><label class="field">التاريخ<input class="in" type="date" id="tDate" value="${TR.date}" max="${D.today}" min="${addDays(D.today, -30)}"></label>
         <label class="field">ملاحظة (اختياري)<input class="in" id="tNote" maxlength="200" value="${esc(TR.note)}"></label></div></div>
-    <div class="panel">${pickHtml(TR.pick)}</div><div class="panel"><p class="step">ملخص التحويل</p><div id="pkSum"></div></div>`;
-  goBar(bar, 'تحويل'); $('goBtn').onclick = submitTr; refreshPick();
+    <div class="panel">${pickHtml(TR.pick)}</div><div class="panel"><p class="step">ملخص التحويل</p><div id="pkSum"></div></div>${goPanel('حفظ التحويل')}`;
+  $('goBtn').onclick = submitTr; refreshPick();
 }
 async function submitTr() {
   const er = m => { $('goErr').textContent = m; }, lines = linesPayload(TR.pick, er); if (!lines) return;
@@ -336,7 +357,7 @@ async function submitTr() {
   const { error } = await sb.rpc('inv_transfer', { p_token: token, p_to: TR.to, p_date: TR.date, p_lines: lines, p_note: TR.note || null });
   TR.busy = false;
   if (error) { $('goBtn').disabled = false; return er(errMsg(error)); }
-  TR.done = { title: `✓ تم التحويل إلى ${d.name}`, text: [`🚚 *تحويل مخزني إلى ${d.name}*`, `🏭 ${D.branch.name}`, `📅 ${fmtLong(TR.date)}`, `👤 ${D.label || ''}`, '━━━━━━━━━━━━', ...linesTxt(ls), '━━━━━━━━━━━━', `الإجمالي: ${ls.length} صنف · ${money(ls.reduce((a, x) => a + x.q, 0))} وحدة`, ...(TR.note ? [`📝 ${TR.note}`] : [])].join('\n'), rows: ls };
+  TR.done = { title: `✓ تم التحويل إلى ${d.name}`, pdf: qtyDoc('تحويل مخزني (ليس فاتورة بيع)', 'تحويل مخزني', null, TR.date, ls, [['إلى', d.name]], TR.note, '#b45309'), name: `تحويل مخزني ${TR.date}.pdf`, rows: ls };
   TR.pick = newPick(); TR.note = '';
   await load(); toast('تم التحويل');
 }
@@ -355,10 +376,8 @@ function renderSale(v, bar) {
     <div class="panel"><p class="step">4) خصم على الفاتورة (اختياري)</p>
       <div class="disc-r"><input class="in" id="sDisc" inputmode="decimal" value="${esc(SALE.disc)}" placeholder="0" aria-label="الخصم">
         <select class="in" id="sDiscT"><option value="sar"${SALE.discT === 'sar' ? ' selected' : ''}>ريال</option><option value="pct"${SALE.discT === 'pct' ? ' selected' : ''}>%</option></select></div>
-      <p class="muted" style="font-size:12.5px;margin-top:6px">الخصم مشروط: لا يُقبل إذا قلّ هامش الربح بعده عن 10%.</p></div>`;
-  bar.hidden = false;
-  bar.innerHTML = `<div class="bar-in"><div class="tot"><small id="sCnt"></small><b class="num" id="sTot">0</b> <small style="display:inline">ريال</small></div>
-    <button class="btn btn-primary btn-lg" id="goBtn">إصدار الفاتورة</button></div><p class="err" id="goErr"></p>`;
+      <p class="muted" style="font-size:12.5px;margin-top:6px">الخصم مشروط: لا يُقبل إذا قلّ هامش الربح بعده عن 10%.</p></div>
+    <div class="panel go-panel"><p class="go-cnt"><span id="sCnt"></span> · الإجمالي <b class="num" id="sTot">0</b> ريال</p><p class="err" id="goErr"></p><button class="btn btn-primary btn-block btn-lg" id="goBtn">إصدار الفاتورة</button></div>`;
   $('goBtn').onclick = submitSale; refreshPick();
 }
 function saleTotal() { const ls = pickLines(SALE.pick), sub = r2(ls.reduce((a, x) => a + x.amt, 0)), dv = num(SALE.disc), dd = SALE.disc === '' || isNaN(dv) || dv <= 0 ? 0 : r2(SALE.discT === 'pct' ? sub * Math.min(dv, 100) / 100 : dv);
@@ -395,14 +414,14 @@ function renderDone(v, mode) {
   if (mode === 'sale') {
     const inv = D.invoices.find(x => x.id === SALE.done.inv); if (!inv) { SALE.done = null; return render(); }
     v.innerHTML = `<div class="panel"><p class="step" style="color:var(--accent)">✓ تم إصدار الفاتورة</p>${receiptHtml(inv)}
-      <div class="acts"><button class="btn ${D.role === 'supervisor' ? 'btn-wa' : 'btn-ghost'}" data-share="${inv.id}">${D.role === 'supervisor' ? 'إرسال التقرير للقروب' : 'مشاركة واتساب'}</button><button class="btn btn-ghost" data-print="1">طباعة</button></div>
+      <div class="acts"><button class="btn btn-wa" data-share="${inv.id}">إرسال الفاتورة PDF للقروب</button><button class="btn btn-ghost" data-print="1">طباعة</button></div>
       <button class="btn btn-primary btn-block btn-lg" style="margin-top:10px" data-again="sale">فاتورة جديدة</button></div>`;
     return;
   }
   const S = mode === 'exp' ? EXP : TR;
   v.innerHTML = `<div class="panel"><p class="step" style="color:var(--accent)">${esc(S.done.title)}</p>
     <div class="sum-list">${S.done.rows.map(x => `<div class="sum-row"><span>${esc(x.name)}</span><b class="num">${money(x.q)} <small>${esc(unitLbl(x.it))}</small></b><span></span></div>`).join('')}</div>
-    <button class="btn btn-wa btn-block btn-lg" style="margin-top:12px" data-wa="${mode}">إرسال للواتساب${D.wa ? ' (القروب)' : ''}</button>
+    <button class="btn btn-wa btn-block btn-lg" style="margin-top:12px" data-wa="${mode}">إرسال التقرير PDF للقروب</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-again="${mode}">${mode === 'exp' ? 'شحنة جديدة' : 'تحويل جديد'}</button></div>`;
 }
 async function sendWa(t) {
@@ -419,13 +438,13 @@ function invText(v) {
 
 // =================== السجل (مشرف المصنع) ===================
 function renderLog(v) {
-  const mine = D.invoices.filter(x => x.by === 'supervisor');
+  const mine = D.invoices.filter(x => D.role === 'manager' ? true : x.by === 'supervisor');
   v.innerHTML = `<div class="panel"><p class="step">الشحنات المصدرة للمخزن (آخر 30 يوماً)</p>
     <div class="inv-list">${D.ships.map(s => `<div class="inv-row"><span><b>شحنة ${s.id}</b> · ${esc(fmtShort(s.date))}<small>${(s.lines || []).map(l => `${esc(l.name)}: ${money(l.qty)}`).join(' · ')}${s.note ? ' · ' + esc(s.note) : ''}</small></span>
-      <button class="btn btn-ghost btn-sm" data-wship="${s.id}">واتساب</button></div>`).join('') || '<p class="empty">لا توجد شحنات.</p>'}</div></div>
-    <div class="panel"><p class="step">المبيعات المباشرة من هذا الرابط</p>
+      <button class="btn btn-ghost btn-sm" data-wship="${s.id}">PDF</button></div>`).join('') || '<p class="empty">لا توجد شحنات.</p>'}</div></div>
+    <div class="panel"><p class="step">${D.role === 'manager' ? 'فواتير المبيعات' : 'المبيعات المباشرة من هذا الرابط'}</p>
     <div class="inv-list">${mine.map(x => `<div class="inv-row"><span><b>فاتورة ${x.no}</b> · ${esc((custOf(x.account_id) || {}).name || '')}<small>${esc(fmtShort(x.date))} · ${(x.lines || []).length} صنف</small></span><span class="num">${money(x.total)}</span>
-      <button class="btn btn-ghost btn-sm" data-share="${x.id}">واتساب</button></div>`).join('') || '<p class="empty">لا توجد مبيعات.</p>'}</div></div>`;
+      <button class="btn btn-ghost btn-sm" data-share="${x.id}">PDF</button></div>`).join('') || '<p class="empty">لا توجد مبيعات.</p>'}</div></div>`;
 }
 
 function receiptHtml(v) {
@@ -441,6 +460,9 @@ function receiptHtml(v) {
 
 // ---------- سند تحصيل ----------
 function renderCol(v) {
+  if (COL.done) { const x = COL.done; v.innerHTML = `<div class="panel"><p class="step" style="color:var(--accent)">✓ تم حفظ سند التحصيل</p>
+      <div class="sum-list"><div class="sum-row"><span>العميل</span><b>${esc(x.cust)}</b><span></span></div><div class="sum-row"><span>المبلغ</span><b class="num">${money(x.total)} ريال</b><span></span></div>${x.rest != null ? `<div class="sum-row"><span>المتبقي عليه</span><b class="num">${money(x.rest)}</b><span></span></div>` : ''}</div>
+      <button class="btn btn-wa btn-block btn-lg" style="margin-top:12px" data-wcol="1">إرسال السند PDF للقروب</button><button class="btn btn-ghost btn-block" style="margin-top:8px" data-colnew="1">سند جديد</button></div>`; return; }
   const c = COL.cust ? custOf(COL.cust) : null;
   if (!c) { v.innerHTML = `<div class="panel"><p class="step">اختر العميل الذي دفع</p>${custPicker('cpick')}</div>`; return; }
   const t = ['cash', 'bank', 'card'].reduce((a, k) => a + (num(COL[k]) || 0), 0);
@@ -463,10 +485,11 @@ async function submitCol() {
   const t = v.cash + v.bank + v.card; if (!(t > 0)) { err.textContent = 'اكتب المبلغ المستلم'; return; }
   if (!confirm(`تسجيل تحصيل ${money(t)} ريال من ${c.name}؟`)) return;
   if (COL.busy) return; COL.busy = true; $('colGo').disabled = true;
-  const { error } = await sb.rpc('inv_collect', { p_token: token, p_account: c.id, p_date: COL.date, p_cash: v.cash, p_bank: v.bank, p_card: v.card, p_note: COL.note || null });
+  const { data, error } = await sb.rpc('inv_collect', { p_token: token, p_account: c.id, p_date: COL.date, p_cash: v.cash, p_bank: v.bank, p_card: v.card, p_note: COL.note || null });
   COL.busy = false;
   if (error) { $('colGo').disabled = false; err.textContent = errMsg(error); return; }
-  COL = { cust: null, date: COL.date, cash: '', bank: '', card: '', note: '', busy: false };
+  const dn = { id: data && data.id, date: COL.date, cust: c.name, cash: v.cash, bank: v.bank, card: v.card, total: t, note: COL.note, rest: c.balance != null ? Math.round((c.balance - t) * 100) / 100 : null };
+  COL = { cust: null, date: COL.date, cash: '', bank: '', card: '', note: '', busy: false, done: dn };
   await load(); toast(`تم تسجيل تحصيل ${money(t)} ريال من ${c.name}`);
 }
 
@@ -475,9 +498,9 @@ async function submitCol() {
 function renderList(v) {
   if (LIST.open) {
     const inv = D.invoices.find(x => x.id === LIST.open); if (!inv) { LIST.open = null; return render(); }
-    const canDel = inv.by === 'branch' && (Date.now() - new Date(inv.at).getTime()) < 24 * 3600e3;
+    const canDel = (D.role === 'manager' || inv.by === 'branch') && (Date.now() - new Date(inv.at).getTime()) < 24 * 3600e3;
     v.innerHTML = `<div class="panel"><button class="btn btn-ghost btn-sm" data-back="1" style="margin-bottom:10px">→ رجوع للقائمة</button>${receiptHtml(inv)}
-      <div class="acts"><button class="btn btn-ghost" data-print="1">طباعة</button><button class="btn btn-ghost" data-share="${inv.id}">مشاركة واتساب</button>${canDel ? `<button class="btn btn-ghost" style="color:var(--rose)" data-del="${inv.id}">حذف الفاتورة</button>` : ''}</div></div>`;
+      <div class="acts"><button class="btn btn-ghost" data-print="1">طباعة</button><button class="btn btn-wa" data-share="${inv.id}">إرسال PDF للقروب</button>${canDel ? `<button class="btn btn-ghost" style="color:var(--rose)" data-del="${inv.id}">حذف الفاتورة</button>` : ''}</div></div>`;
     return;
   }
   const f = LIST.cust ? Number(LIST.cust) : null;
@@ -508,7 +531,74 @@ function itemsFor(c) {
 function custPicker(sel) {
   if (!D.customers.length) return '<p class="empty">لا يوجد عملاء. اطلب من الإدارة إضافة العملاء.</p>';
   return `<div class="cust-grid">${D.customers.map(c => `<button class="cust" data-${sel}="${c.id}"><b>${esc(c.name)}</b>
-    <small class="${c.balance > 0.004 ? 'due' : ''}">${c.balance > 0.004 ? `عليه ${money(c.balance)} ريال` : 'لا يوجد مبلغ متبقٍ'}</small></button>`).join('')}</div>`;
+    ${c.balance == null ? '' : `<small class="${c.balance > 0.004 ? 'due' : ''}">${c.balance > 0.004 ? `عليه ${money(c.balance)} ريال` : 'لا يوجد مبلغ متبقٍ'}</small>`}</button>`).join('')}</div>`;
+}
+
+// =================== تقارير PDF للقروب ===================
+const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
+const loadScript = src => new Promise((ok, no) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('تعذّر تحميل أداة PDF. تحقق من الاتصال بالإنترنت.')); document.head.appendChild(s); });
+async function htmlToPdf(html, fileName) {
+  for (const s of PDF_LIBS) await loadScript(s);
+  const el = document.createElement('div'); el.className = 'pdfd'; el.innerHTML = html; document.body.appendChild(el);
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    const SCALE = 2, W = 794, PAGE = Math.round(W * 297 / 210), TOP = 40, BOT = 48;
+    const canvas = await window.html2canvas(el, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const t0 = el.getBoundingClientRect().top, cuts = [...el.querySelectorAll('tr, .pb')].map(e => Math.round(e.getBoundingClientRect().bottom - t0)).sort((a, b) => a - b);
+    const H = el.offsetHeight, pages = []; let y = 0;
+    while (y < H - 2) { const lim = y + PAGE - BOT - (pages.length ? TOP : 0); if (lim >= H) { pages.push([y, H]); break; } let c = 0; for (const x of cuts) if (x > y + 80 && x <= lim) c = x; if (!c) c = lim; pages.push([y, c]); y = c; }
+    const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true }), mm = 210 / W;
+    pages.forEach(([a, b], i) => {
+      if (i) pdf.addPage();
+      const p = document.createElement('canvas'); p.width = canvas.width; p.height = Math.ceil((b - a) * SCALE);
+      const ctx = p.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, p.width, p.height); ctx.drawImage(canvas, 0, a * SCALE, canvas.width, p.height, 0, 0, p.width, p.height);
+      pdf.addImage(p.toDataURL('image/jpeg', 0.9), 'JPEG', 0, (i ? TOP : 0) * mm, 210, (b - a) * mm);
+      if (pages.length > 1) { pdf.setFontSize(9); pdf.setTextColor(150); pdf.text(`${i + 1} / ${pages.length}`, 105, 290, { align: 'center' }); }
+    });
+    return new File([pdf.output('blob')], fileName.replace(/[\\/:*?"<>|]/g, '-'), { type: 'application/pdf' });
+  } finally { el.remove(); }
+}
+const imgOf = l => { const it = (l.item_id && itemOf(l.item_id)) || D.items.find(i => i.name === l.name); return it && it.image ? it.image : ''; };
+const nowTxt = () => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
+function pdfDoc({ kind, title, no, date, meta = [], cols, rows, foot = [], note, color = '#4a2c1d' }) {
+  return `<div class="pd-top" style="--pc:${color}"><div class="pd-brand">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${esc(kind)}</p></div></div>
+      <div class="pd-no"><b>${esc(title)}</b>${no != null ? `<span>رقم ${esc(String(no))}</span>` : ''}</div></div>
+    <div class="pd-meta pb">${[['التاريخ', fmtLong(date)], ...meta].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <table class="pd-tbl"><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
+    ${foot.length ? `<div class="pd-foot pb">${foot.map(([k, v, big]) => `<div class="${big ? 'big' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+    ${note ? `<p class="pd-note pb">ملاحظة: ${esc(note)}</p>` : ''}
+    <div class="pd-sign pb"><div>صدرت بواسطة: <b>${esc(D.label || '')}</b> — ${esc(D.title || '')}</div><div class="muted">${esc(nowTxt())}</div></div>`;
+}
+const pRow = (i, l, extra) => `<tr><td class="n">${i + 1}</td><td><div class="pd-it">${imgOf(l) ? `<img src="${esc(imgOf(l))}" alt="">` : '<i></i>'}<span>${esc(l.name)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</span></div></td>${extra}</tr>`;
+function qtyDoc(kind, title, no, date, ls, meta, note, color) {
+  const tq = ls.reduce((a, x) => a + Number(x.q), 0);
+  return pdfDoc({ kind, title, no, date, meta, note, color, cols: [{ t: '#', n: 1 }, { t: 'الصنف' }, { t: 'العدد', n: 1 }, { t: 'الوحدة', n: 1 }],
+    rows: ls.map((x, i) => pRow(i, { item_id: x.it && x.it.id, name: x.name }, `<td class="n"><b>${money(x.q)}</b></td><td class="n">${esc(unitLbl(x.it || {}))}</td>`)),
+    foot: [['عدد الأصناف', String(ls.length)], ['إجمالي الكمية', money(tq), 1]] });
+}
+function invDoc(v) {
+  const c = custOf(v.account_id) || { name: '—' }, ls = v.lines || [];
+  return pdfDoc({ kind: 'فاتورة مبيعات آجلة', title: 'فاتورة مبيعات', no: v.no, date: v.date, meta: [['العميل', c.name]], note: v.note, color: '#1e40af',
+    cols: [{ t: '#', n: 1 }, { t: 'الصنف' }, { t: 'الكمية', n: 1 }, { t: 'السعر', n: 1 }, { t: 'الإجمالي', n: 1 }],
+    rows: ls.map((l, i) => pRow(i, { item_id: l.item_id, name: l.name, sub: [l.weight_g != null ? `شوكولاتة ${money(l.weight_g)} جم` : '', l.boxes ? `${l.boxes} بوكس` : ''].filter(Boolean).join(' · ') },
+      `<td class="n">${money(l.qty)} ${esc(l.unit || '')}</td><td class="n">${money(l.unit_price)}</td><td class="n"><b>${money(l.total)}</b></td>`)),
+    foot: [...(Number(v.discount) ? [['المجموع', money(v.subtotal) + ' ريال'], ['الخصم', money(v.discount) + ' ريال']] : []), ['الإجمالي (آجل)', money(v.total) + ' ريال', 1]] });
+}
+function colDoc(x) {
+  const rows = [['نقدي', x.cash], ['تحويل بنكي', x.bank], ['شبكة', x.card]].filter(r => r[1] > 0);
+  return pdfDoc({ kind: 'سند تحصيل', title: 'سند تحصيل', no: x.id, date: x.date, meta: [['العميل', x.cust]], note: x.note, color: '#15803d',
+    cols: [{ t: '#', n: 1 }, { t: 'طريقة الدفع' }, { t: 'المبلغ', n: 1 }],
+    rows: rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${r[0]}</td><td class="n"><b>${money(r[1])} ريال</b></td></tr>`),
+    foot: [['إجمالي المبلغ المستلم', money(x.total) + ' ريال', 1], ...(x.rest != null ? [['المتبقي على العميل بعد السند', money(x.rest) + ' ريال']] : [])] });
+}
+async function sendPdf(html, name, btn) {
+  const txt = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'جارٍ تجهيز التقرير…'; }
+  let f; try { f = await htmlToPdf(html, name); } catch (e) { toast(errMsg(e), 'err'); }
+  if (btn) { btn.disabled = false; btn.textContent = txt; } if (!f) return;
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: name.replace('.pdf', '') }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (D.wa) { toast('تم تنزيل التقرير، أرفقه في القروب'); window.open(D.wa, '_blank', 'noopener'); } else toast('تم تنزيل التقرير PDF');
 }
 
 // =================== الأحداث ===================
@@ -525,8 +615,10 @@ document.addEventListener('click', async e => {
   if (d.pick) { SALE = { ...SALE, cust: Number(d.pick), pick: newPick(), disc: '' }; return render(); }
   if (d.change) { SALE.cust = null; return render(); }
   if (d.again) { ({ exp: EXP, tr: TR, sale: SALE })[d.again].done = null; return render(); }
-  if (d.wa) return sendWa(({ exp: EXP, tr: TR })[d.wa].done.text);
-  if (d.wship) { const s = D.ships.find(x => x.id === Number(d.wship)); if (s) sendWa(expText(s.id, s.date, s.note, (s.lines || []).map(l => ({ name: l.name, q: Number(l.qty), it: { unit: l.unit } })))); return; }
+  if (d.wa) { const x = ({ exp: EXP, tr: TR })[d.wa].done; return sendPdf(x.pdf, x.name, b); }
+  if (d.wcol) return sendPdf(colDoc(COL.done), `سند تحصيل ${COL.done.id}.pdf`, b);
+  if (d.colnew) { COL.done = null; return render(); }
+  if (d.wship) { const s = D.ships.find(x => x.id === Number(d.wship)); if (s) sendPdf(qtyDoc('شحنة مصدرة لمخزن المصنع', 'شحنة بضاعة', s.id, s.date, (s.lines || []).map(l => ({ name: l.name, q: Number(l.qty), it: itemOf(l.item_id) || { unit: l.unit } })), [], s.note, '#4a2c1d'), `شحنة ${s.id}.pdf`, b); return; }
   if (d.cpick) { COL.cust = Number(d.cpick); return render(); }
   if (d.cchange) { COL.cust = null; return render(); }
   if (d.q) {
@@ -539,7 +631,7 @@ document.addEventListener('click', async e => {
   if (d.open) { LIST.open = Number(d.open); return render(); }
   if (d.back) { LIST.open = null; return render(); }
   if (d.print) return print();
-  if (d.share) { const inv = D.invoices.find(x => x.id === Number(d.share)); if (inv) (D.role === 'supervisor' ? sendWa : sendWa)(invText(inv)); return; }
+  if (d.share) { const inv = D.invoices.find(x => x.id === Number(d.share)); if (inv) sendPdf(invDoc(inv), `فاتورة ${inv.no}.pdf`, b); return; }
   if (d.del) {
     const inv = D.invoices.find(x => x.id === Number(d.del));
     if (!confirm(`حذف الفاتورة رقم ${inv.no} (${money(inv.total)} ريال)؟`)) return;
