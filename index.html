@@ -496,6 +496,7 @@
   .bz-prev { margin-top: 8px; border: 1.5px dashed color-mix(in srgb, var(--caramel) 60%, var(--line)); border-radius: 10px; padding: 6px 9px; background: color-mix(in srgb, var(--caramel) 7%, transparent); }
   .bz-prev .bz-ph { font-size: 12.5px; font-weight: 800; color: var(--caramel); margin-bottom: 2px; } .bz-prev .bz-ph small { font-weight: 400; color: var(--muted); }
   .bz-prev .meter i { background: var(--caramel); } .bz-due { margin-top: 6px; } .bz-due b { color: var(--rose); }
+  .bk-name { min-width: 150px; } .bk-img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); display: block; margin-bottom: 4px; }
   .sh-acts { white-space: nowrap; } .sh-ed { background: #eaf1ff; color: #1d4ed8; border: 1px solid #93b4f5; font-weight: 700; } .sh-del { background: #fdecec; color: #b42318; border: 1px solid #f0a8a8; font-weight: 700; } .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
   .sh-it { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font-size: 13.5px; } .sh-it.on { border-color: var(--ok-c); background: color-mix(in srgb, var(--ok-c) 6%, transparent); }
   .sh-it small { display: block; font-size: 11px; color: var(--muted); } .sh-it .in { width: 80px; flex: none; }
@@ -1321,7 +1322,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 هـ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 و</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5564,6 +5565,9 @@ function openItemDlg(id) {
   $('idPrice').value = it ? Number(it.price) : ''; $('idCost').value = it ? Number(it.cost) : '';
   $('idW').checked = !!(it && it.weighted); $('idWg').value = it && it.weighted ? Number(it.weight_g) : '';
   $('idActive').checked = it ? !!it.active : true; $('idActiveRow').hidden = !it;
+  const nonBox = !!(it && (it.cat || 'box') !== 'box'); IDLG.nonBox = nonBox;
+  $('idName').readOnly = nonBox; $('idName').title = nonBox ? 'غيّر اسم النوع من الجدول' : '';
+  $('idW').closest('label').hidden = nonBox; if (nonBox) $('idW').checked = false;
   $('idStatus').textContent = ''; itemDlgSync(); $('itemDlg').showModal(); setTimeout(() => $('idName').focus(), 50);
 }
 function itemDlgSync() {
@@ -5576,6 +5580,23 @@ function itemDlgSync() {
   $('idCalc').innerHTML = `السعر النهائي: <b class="num">${money(Math.round(fp * 100) / 100)}</b> ريال · الربح <b class="num ${fp - fc >= 0 ? 'ok' : 'no'}">${money(Math.round((fp - fc) * 100) / 100)}</b>${fp ? ` (${fmtPct((fp - fc) / fp * 100)})` : ''}`;
   $('idImg').innerHTML = IDLG.img ? `<img src="${esc(IDLG.img)}" alt="صورة الصنف">` : '<span>لا توجد صورة</span>';
   $('idImgDel').hidden = !IDLG.img;
+}
+async function imgThumb(file) {
+  const u = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(file); });
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('تعذّر قراءة الصورة')); i.src = u; });
+  const k = Math.min(1, 360 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+// صورة الحشوة: تُطبَّق على كل أوزانها
+async function bucketImg(grp, file) {
+  const b = S.byId[S.invBranch], ids = S.inv.items.filter(i => i.branch_id === b.id && icat(i) === 'bucket' && (i.grp || i.name) === grp).map(i => i.id); if (!ids.length) return;
+  let im = null;
+  if (file) { if (!/^image\//.test(file.type)) return toast('اختر صورة', 'err'); try { im = await imgThumb(file); } catch (e) { return toast(errMsg(e), 'err'); } }
+  const { error } = await sb.from('inv_items').update({ image: im }).in('id', ids);
+  if (error) return toast(errMsg(error), 'err');
+  toast(im ? 'تم حفظ صورة الحشوة لكل أوزانها' : 'تمت إزالة الصورة'); await loadInv(); renderSetInv();
 }
 async function itemImgPick(file) {
   if (!file || !/^image\//.test(file.type)) return toast('اختر صورة', 'err');
@@ -5594,6 +5615,7 @@ async function saveItemDlg(e) {
   if (isNaN(p) || isNaN(c) || p < 0 || c < 0) { st.textContent = 'اكتب السعر والتكلفة أرقاماً'; return; }
   if (w && (isNaN(g) || g <= 0)) { st.textContent = 'اكتب وزن الشوكولاتة بالجرام'; return $('idWg').focus(); }
   const row = { name: n, unit: $('idUnit').value.trim() || 'حبة', price: p, cost: c, weighted: w, weight_g: w ? g : 0, image: IDLG.img || null };
+  if (IDLG.nonBox) { delete row.name; row.weighted = false; row.weight_g = 0; }
   $('idSave').disabled = true;
   let { error } = IDLG.id ? await sb.from('inv_items').update({ ...row, active: $('idActive').checked }).eq('id', IDLG.id)
     : await sb.from('inv_items').insert({ ...row, ...(S.inv.catOk ? { cat: 'box' } : {}), branch_id: b.id, active: true, sort_order: S.inv.items.filter(i => i.branch_id === b.id).length + 1 });
@@ -5672,12 +5694,12 @@ function invPriceInputs(it) {
 function invVarCard(b, k, title, per, hint) {
   const list = S.inv.items.filter(i => i.branch_id === b.id && icat(i) === k && i.active);
   return `<div class="set-card"><h3>${title}</h3>
-    <div class="tbl-wrap"><table class="inv-items"><thead><tr><th>النوع</th><th class="n th-sell">سعر البيع ${per}</th><th class="n th-cost">سعر التكلفة ${per}</th><th class="n">الربح</th><th></th></tr></thead><tbody>
-    ${list.map(it => { const p = Number(it.price), c = Number(it.cost); return `<tr><td><input class="in" data-ii="${it.id}" data-f="variant" value="${esc(it.variant || it.name)}" maxlength="40"></td>
+    <div class="tbl-wrap"><table class="inv-items"><thead><tr><th></th><th>النوع</th><th class="n th-sell">سعر البيع ${per}</th><th class="n th-cost">سعر التكلفة ${per}</th><th class="n">الربح</th><th></th></tr></thead><tbody>
+    ${list.map(it => { const p = Number(it.price), c = Number(it.cost); return `<tr><td class="ii-img">${it.image ? `<img src="${esc(it.image)}" alt="">` : '<span class="ii-noimg" aria-hidden="true">🍫</span>'}</td><td><input class="in" data-ii="${it.id}" data-f="variant" value="${esc(it.variant || it.name)}" maxlength="40"></td>
       <td class="n"><input class="in n sm" data-ii="${it.id}" data-f="price" value="${p}" inputmode="decimal" dir="ltr"></td>
       <td class="n"><input class="in n sm" data-ii="${it.id}" data-f="cost" value="${c}" inputmode="decimal" dir="ltr"></td>
       <td class="n num ${p - c >= 0 ? 'ok' : 'no'}">${money(p - c)}${p ? `<br><small>${fmtPct((p - c) / p * 100)}</small>` : ''}</td>
-      <td class="n"><button class="btn btn-ghost btn-sm ii-del" data-iidel="${it.id}">حذف</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">لا توجد أنواع.</td></tr>'}</tbody></table></div>
+      <td class="n ii-acts"><button class="btn btn-ghost btn-sm" data-iiedit="${it.id}">✎ تعديل</button><button class="btn btn-ghost btn-sm ii-del" data-iidel="${it.id}">حذف</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">لا توجد أنواع.</td></tr>'}</tbody></table></div>
     ${hint ? `<p class="muted set-hint">${hint}</p>` : ''}
     <button class="btn btn-ghost btn-sm" data-catadd="${k}" style="margin-top:6px">+ إضافة نوع</button></div>`;
 }
@@ -5688,9 +5710,9 @@ function invBucketCard(b) {
   return `<div class="set-card"><h3>سطول حشوات</h3>
     <p class="muted set-hint">لكل حشوة: سعر البيع والتكلفة لكل وزن (السطر الأعلى السعر، والأسفل التكلفة). الموظف يختار الحشوة ثم الأوزان.</p>
     <div class="tbl-wrap"><table class="inv-items bk-tbl"><thead><tr><th>الحشوة</th>${sizes.map(s => `<th class="n">${esc(s)}</th>`).join('')}<th></th></tr></thead><tbody>
-    ${fills.map(f => `<tr><td><b>${esc(f)}</b></td>${sizes.map(s => { const it = list.find(i => (i.grp || i.name) === f && i.variant === s);
+    ${fills.map(f => { const im = (list.find(i => (i.grp || i.name) === f && i.image) || {}).image; return `<tr><td class="bk-name">${im ? `<img class="bk-img" src="${esc(im)}" alt="">` : ''}<b>${esc(f)}</b><br><button class="btn btn-ghost btn-sm" data-bkimg="${esc(f)}">📷 ${im ? 'تغيير الصورة' : 'إضافة صورة'}</button>${im ? ` <button class="btn btn-ghost btn-sm ii-del" data-bkimgdel="${esc(f)}">إزالة</button>` : ''}</td>${sizes.map(s => { const it = list.find(i => (i.grp || i.name) === f && i.variant === s);
         return `<td class="n bk-cell">${it ? invPriceInputs(it) : `<button class="btn btn-ghost btn-sm" data-bkadd="${esc(f)}" data-bksize="${esc(s)}">+ إضافة</button>`}</td>`; }).join('')}
-      <td class="n"><button class="btn btn-ghost btn-sm ii-del" data-bkdel="${esc(f)}">حذف</button></td></tr>`).join('') || `<tr><td colspan="${sizes.length + 2}" class="muted">لا توجد حشوات بعد.</td></tr>`}</tbody></table></div>
+      <td class="n"><button class="btn btn-ghost btn-sm ii-del" data-bkdel="${esc(f)}">حذف</button></td></tr>`; }).join('') || `<tr><td colspan="${sizes.length + 2}" class="muted">لا توجد حشوات بعد.</td></tr>`}</tbody></table></div>
     <div class="inv-add" style="border:0;padding-top:8px"><input class="in" id="bkName" maxlength="40" placeholder="اسم الحشوة (مثال: نوتيلا)" style="flex:1 1 220px;max-width:320px"><button class="btn btn-primary btn-sm" data-bkfill="1">+ إضافة حشوة</button></div></div>`;
 }
 function renderSetInv() {
@@ -5764,6 +5786,8 @@ function renderSetInv() {
 async function invSetAction(t) {
   const b = S.byId[S.invBranch]; let error;
   if (t.dataset.iladd || t.dataset.iltog || t.dataset.ildel) return invLinkAction(t);
+  if (t.dataset.bkimg) { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.onchange = () => fi.files[0] && bucketImg(t.dataset.bkimg, fi.files[0]); fi.click(); return; }
+  if (t.dataset.bkimgdel) { if (!confirm('إزالة صورة هذه الحشوة؟')) return; return bucketImg(t.dataset.bkimgdel, null); }
   if (t.dataset.iiimp) return openImpDlg();
   if (t.dataset.iinew || t.dataset.iiedit) return openItemDlg(t.dataset.iiedit ? Number(t.dataset.iiedit) : null);
   const nextSort = () => S.inv.items.filter(i => i.branch_id === b.id).length + 1;
