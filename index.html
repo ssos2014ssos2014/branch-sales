@@ -496,6 +496,9 @@
   .bz-prev { margin-top: 8px; border: 1.5px dashed color-mix(in srgb, var(--caramel) 60%, var(--line)); border-radius: 10px; padding: 6px 9px; background: color-mix(in srgb, var(--caramel) 7%, transparent); }
   .bz-prev .bz-ph { font-size: 12.5px; font-weight: 800; color: var(--caramel); margin-bottom: 2px; } .bz-prev .bz-ph small { font-weight: 400; color: var(--muted); }
   .bz-prev .meter i { background: var(--caramel); } .bz-due { margin-top: 6px; } .bz-due b { color: var(--rose); }
+  .fac-tools { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .ships-box .sh-row { cursor: pointer; } .ships-box .sh-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } .ships-box .sh-det > td { background: var(--bg); padding: 4px 10px 10px; }
+  .sh-sep { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: #1d4ed8; font-weight: 800; font-size: 14.5px; } .sh-sep::before, .sh-sep::after { content: ''; flex: 1; border-top: 2px dashed color-mix(in srgb, #1d4ed8 40%, var(--line)); }
   /* ---- ترحيل الأرصدة وفرع التوزيع ---- */
   .prior-box.pf { margin-top: 8px; padding: 8px 10px; } .prior-box h4 small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
   .pf-l { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; } .pf-l.t { border-top: 1px dashed var(--line); margin-top: 3px; padding-top: 5px; font-weight: 700; }
@@ -1315,7 +1318,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-01 ج</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5090,12 +5093,60 @@ async function loadFac() {
       fetchAll(() => sb.from('credit_moves').select('id,branch_id,kind,amount,split').in('branch_id', ids).order('id'))]);
     let st = [], stOk = true;
     try { st = await fetchAll(() => sb.from('inv_stock').select('*').in('branch_id', ids).order('m_date', { ascending: false }).order('id', { ascending: false })); } catch (e) { stOk = false; }
-    S.fac = { ok: true, sales: sl, moves: mv, stock: st, stOk };
+    const [sh, lk] = await Promise.all([sb.from('inv_ships').select('*').in('branch_id', ids).order('id', { ascending: false }), sb.from('inv_links').select('*').in('branch_id', ids).order('id')]);
+    S.fac = { ok: true, sales: sl, moves: mv, stock: st, stOk, ships: sh.data || [], links: lk.data || [], shOk: !sh.error && !lk.error };
   } catch (e) { S.fac = { ok: false, sales: [], moves: [], stock: [], stOk: false }; }
 }
 const isFac = b => !!(b && b.invoice_mode);
 const isRepName = n => /مندوب|التوزيع|طارق/.test(n || '');
-function facStockItems(b) { return S.inv.items.filter(i => i.branch_id === b.id && (i.cat || 'box') === 'box' && (i.active || Number(i.stock))); }
+function facStockItems(b) { return S.inv.items.filter(i => i.branch_id === b.id && ((i.cat || 'box') === 'box' || i.track_stock) && (i.active || Number(i.stock))); }
+// ---------- شحنات المصنع المصدرة + المبيعات المباشرة من رابط مشرف المصنع ----------
+function shipsCard(b) {
+  if (!S.fac.ok) return '';
+  if (!S.fac.shOk) return '<section class="acc-box"><p class="st-note">لتفعيل شحنات المصنع ورابط مشرف المصنع شغّل ملف factory2.sql في Supabase مرة واحدة.</p></section>';
+  const inP = d => d >= S.from && d <= S.to, nm = id => (S.inv.items.find(i => i.id === id) || {}).name || 'صنف محذوف', un = id => (S.inv.items.find(i => i.id === id) || {}).unit || '';
+  const ships = S.fac.ships.filter(s => s.branch_id === b.id && inP(s.ship_date)).map(s => { const ls = S.fac.stock.filter(m => m.ship_id === s.id);
+    return { ...s, ls, n: ls.length, qty: ls.reduce((a, m) => a + Number(m.qty), 0), cost: Math.round(ls.reduce((a, m) => a + Number(m.qty) * Number(m.unit_cost || 0), 0) * 100) / 100 }; });
+  const sales = S.inv.invoices.filter(v => v.branch_id === b.id && v.entered_by === 'supervisor');
+  const T = (a, k) => Math.round(a.reduce((x, r) => x + Number(r[k] || 0), 0) * 100) / 100, acc = id => (S.accounts.find(a => a.id === id) || {}).name || '—';
+  return `<section class="acc-box ships-box">
+    <div class="pay-h"><h3>📦 شحنات المصنع المصدرة</h3><span class="muted">${esc(repPeriod())}</span></div>
+    <div class="cash-flow inv-k"><div><span>عدد الشحنات</span><b class="num">${ships.length}</b></div><div><span>الكمية المصدرة للمخزن</span><b class="num">${money(T(ships, 'qty'))}</b></div><div class="net"><span>التكلفة الإجمالية على المصنع</span><b class="num">${money(T(ships, 'cost'))}</b></div></div>
+    ${ships.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الشحنة</th><th>التاريخ</th><th class="n">عدد الأصناف</th><th class="n">الكمية</th><th class="n">التكلفة على المصنع</th><th>بواسطة</th></tr></thead><tbody>
+      ${ships.map(s => `<tr class="sh-row" data-shtog="${s.id}"><td><b>رقم ${s.id}</b> <small class="muted">▾</small></td><td>${esc(fmtShort(s.ship_date))}</td><td class="n num">${s.n}</td><td class="n num">${money(s.qty)}</td><td class="n num">${money(s.cost)}</td><td class="muted">${esc(s.by_label || '')}${s.note ? ` · ${esc(s.note)}` : ''}</td></tr>
+        <tr class="sh-det" data-shdet="${s.id}"${S.shOpen === s.id ? '' : ' hidden'}><td colspan="6"><table class="ld-tbl"><tbody>${s.ls.map(m => `<tr><td>${esc(nm(m.item_id))}</td><td class="n num">${money(Number(m.qty))} <small class="muted">${esc(un(m.item_id))}</small></td><td class="n num muted">${money(Number(m.unit_cost))}</td><td class="n num">${money(Math.round(Number(m.qty) * Number(m.unit_cost) * 100) / 100)}</td></tr>`).join('')}</tbody></table></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2">المجموع</td><td class="n">${T(ships, 'n')}</td><td class="n">${money(T(ships, 'qty'))}</td><td class="n">${money(T(ships, 'cost'))}</td><td></td></tr></tfoot></table></div>` : '<p class="muted">لا توجد شحنات في هذه الفترة.</p>'}
+    <div class="sh-sep"><span>مبيعات مباشرة من رابط مشرف المصنع</span></div>
+    ${sales.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th class="n">عدد الأصناف</th><th class="n">الكمية</th><th class="n">التكلفة على المصنع</th><th class="n">مبلغ البيع</th></tr></thead><tbody>
+      ${sales.map(v => { const ls = v.invoice_lines || []; return `<tr data-invview="${v.id}" class="sh-row"><td><b>${v.inv_no}</b></td><td>${esc(fmtShort(v.inv_date))}</td><td>${esc(acc(v.account_id))}</td><td class="n num">${ls.length}</td><td class="n num">${money(ls.reduce((a, l) => a + Number(l.qty), 0))}</td><td class="n num">${money(v.cost_total)}</td><td class="n num ok">${money(v.total)}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td colspan="5">المجموع</td><td class="n">${money(T(sales, 'cost_total'))}</td><td class="n ok">${money(T(sales, 'total'))}</td></tr></tfoot></table></div>` : '<p class="muted">لا توجد مبيعات من رابط مشرف المصنع في هذه الفترة.</p>'}
+  </section>`;
+}
+// روابط موظفي المصنع (في الإعدادات ← الفواتير والأصناف)
+function invLinksHtml(b) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  if (!S.fac.shOk) return '';
+  const ls = (S.fac.links || []).filter(l => l.branch_id === b.id);
+  return `<div class="set-card"><h3>روابط موظفي المصنع</h3>
+    <p class="muted set-hint"><b>مشرف المصنع</b>: تصدير بضاعة لمخزن المصنع + بيع بضاعة + تحويل مخزني لفرع التوزيع. <b>موظف المبيعات</b>: بيع بضاعة + تحويل مخزني + سند تحصيل + الفواتير. رابط القروب: يُرسل له تقرير الشحنة والبيع.</p>
+    <div class="cl-row"><div><b>موظف المبيعات (رابط الفرع)</b><br><code dir="ltr" class="cl-url">${esc(base + 'invoice.html?t=' + b.token)}</code></div><div class="cl-acts"><button class="btn btn-ghost btn-sm" data-copy="${esc(base + 'invoice.html?t=' + b.token)}">نسخ</button></div></div>
+    ${ls.map(l => `<div class="cl-row${l.active ? '' : ' off'}"><div style="flex:1"><b>${esc(l.label)}</b> <span class="ct-tag${l.role === 'supervisor' ? '' : ' rep'}">${l.role === 'supervisor' ? 'مشرف المصنع' : 'موظف مبيعات'}</span> ${l.active ? '' : '<small class="muted">(موقوف)</small>'}<br><code dir="ltr" class="cl-url">${esc(base + 'invoice.html?s=' + l.token)}</code>
+        <input class="in" data-ilwa="${l.id}" value="${esc(l.wa_link || '')}" placeholder="رابط قروب الواتساب (اختياري)" dir="ltr" style="margin-top:6px;font-size:13px"></div>
+      <div class="cl-acts"><button class="btn btn-ghost btn-sm" data-copy="${esc(base + 'invoice.html?s=' + l.token)}">نسخ</button><button class="btn btn-ghost btn-sm" data-iltog="${l.id}">${l.active ? 'إيقاف' : 'تفعيل'}</button><button class="btn btn-ghost btn-sm" style="color:var(--rose)" data-ildel="${l.id}">حذف</button></div></div>`).join('')}
+    <div class="pay-add" style="margin-top:10px"><input class="in" id="ilName" maxlength="60" placeholder="اسم الموظف (مثال: مشرف المصنع)"><select class="in" id="ilRole"><option value="supervisor">مشرف المصنع</option><option value="sales">موظف مبيعات</option></select>
+      <input class="in" id="ilWa" placeholder="رابط قروب الواتساب" dir="ltr"><button class="btn btn-primary btn-sm" data-iladd="${b.id}">+ إنشاء رابط</button></div></div>`;
+}
+async function invLinkAction(t) {
+  const d = t.dataset; let error;
+  if (d.iladd) { const n = $('ilName').value.trim(); if (!n) { $('ilName').focus(); return toast('اكتب اسم الموظف', 'err'); }
+    ({ error } = await sb.from('inv_links').insert({ branch_id: Number(d.iladd), label: n, role: $('ilRole').value, wa_link: $('ilWa').value.trim() || null })); if (!error) toast('تم إنشاء الرابط، انسخه وأرسله للموظف'); }
+  else if (d.iltog) { const l = S.fac.links.find(x => x.id === Number(d.iltog)); ({ error } = await sb.from('inv_links').update({ active: !l.active }).eq('id', l.id)); }
+  else if (d.ildel) { const l = S.fac.links.find(x => x.id === Number(d.ildel)); if (!confirm(`حذف رابط "${l.label}"؟ لن يعمل بعد الحذف.`)) return; ({ error } = await sb.from('inv_links').delete().eq('id', l.id)); }
+  else return;
+  if (error) return toast(errMsg(error), 'err');
+  await loadFac(); renderSetInv();
+}
+
 function facStockValue(b) { return facStockItems(b).reduce((a, it) => a + Math.max(0, Number(it.stock) || 0) * invUnitCost(it, null, b), 0); }
 function facDebt(b) { const l = S.fac.ok ? acctStats(b.id, S.fac) : null; return l ? l.reduce((a, r) => a + r.rest, 0) : null; }
 // ---------- تحويل البوكسات من مخزن المصنع إلى فروع التوزيع (المناديب) ----------
@@ -5339,10 +5390,10 @@ function stockCard(b) {
   const items = facStockItems(b), val = facStockValue(b), log = S.fac.stock.filter(m => m.branch_id === b.id).slice(0, S.stkAll ? 300 : 15);
   const nm = id => (S.inv.items.find(i => i.id === id) || {}).name || 'صنف محذوف';
   return `<section class="acc-box stk-box">
-    <div class="pay-h"><h3>مخزون البوكسات</h3><span class="muted">لا يدخل في المبيعات، ويُخصم عند خروجه بفاتورة</span></div>
+    <div class="pay-h"><h3>مخزون المصنع</h3><span class="muted">لا يدخل في المبيعات، ويُخصم عند خروجه بفاتورة أو تحويل</span></div>
     <div class="cash-flow inv-k"><div><span>عدد البوكسات في المخزن</span><b class="num">${money(items.reduce((a, i) => a + Math.max(0, Number(i.stock) || 0), 0))}</b></div>
       <div class="net"><span>قيمة المخزون (بالتكلفة)</span><b class="num">${money(Math.round(val * 100) / 100)}</b></div></div>
-    <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>البوكس</th><th class="n">المتوفر</th><th class="n">تكلفة البوكس</th><th class="n">القيمة</th><th></th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الصنف</th><th class="n">المتوفر</th><th class="n">تكلفة الوحدة</th><th class="n">القيمة</th><th></th></tr></thead><tbody>
       ${items.map(it => { const s = Number(it.stock) || 0, uc = invUnitCost(it, null, b); return `<tr><td><b>${esc(it.name)}</b>${it.track_stock ? '' : ' <small class="muted">(بدون مخزون: لا يُقيَّد)</small>'}</td>
         <td class="n num${s <= 0 && it.track_stock ? ' no' : ''}">${money(s)}</td><td class="n num muted">${money(uc)}</td><td class="n num">${money(Math.round(Math.max(0, s) * uc * 100) / 100)}</td>
         <td class="n stk-acts">${VIEW ? '' : `<button class="btn btn-primary btn-sm" data-stkadd="${it.id}">+ إضافة</button> <button class="btn btn-ghost btn-sm" data-stkset="${it.id}" title="تعديل العدد الفعلي بعد الجرد">جرد</button>`}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">لا توجد بوكسات. أضفها من الإعدادات ← الفواتير والأصناف.</td></tr>'}</tbody></table></div>
@@ -5603,7 +5654,7 @@ function renderSetInv() {
   const asCount = c => S.inv.cust.filter(x => x.account_id === c.id && items.some(i => i.id === x.item_id && icat(i) !== 'wbox')).length;
   const wb = items.filter(i => i.active && icat(i) === 'wbox');
   const grpName = { box: 'بوكس شوكولاتة', kg: 'شوكولاتة بالكيلو', block: 'شوكولاتة بلوك 2ك', bucket: 'سطول حشوات' };
-  el.innerHTML = head + `
+  el.innerHTML = head + invLinksHtml(b) + `
   <div class="set-card"><div class="mv-row"><label class="field" style="flex:1;max-width:340px"><span>الفرع</span><select class="in" id="invBranch">${ib.map(x => `<option value="${x.id}"${x.id === b.id ? ' selected' : ''}>${esc(label(x))}</option>`).join('')}</select></label></div>
     <h3 style="margin-top:10px">سعر الشوكولاتة للبوكسات الموزونة</h3>
     <div class="sp2" style="max-width:420px"><label class="field"><span>سعر البيع للكيلو</span><input class="in" id="chocP" value="${Number(b.choc_price ?? 23)}" inputmode="decimal" dir="ltr"></label>
@@ -5643,6 +5694,7 @@ function renderSetInv() {
 }
 async function invSetAction(t) {
   const b = S.byId[S.invBranch]; let error;
+  if (t.dataset.iladd || t.dataset.iltog || t.dataset.ildel) return invLinkAction(t);
   if (t.dataset.iiimp) return openImpDlg();
   if (t.dataset.iinew || t.dataset.iiedit) return openItemDlg(t.dataset.iiedit ? Number(t.dataset.iiedit) : null);
   const nextSort = () => S.inv.items.filter(i => i.branch_id === b.id).length + 1;
@@ -5723,6 +5775,7 @@ async function invSetChange(t) {
     ({ error } = await sb.from('branches').update({ [f]: v }).eq('id', b.id));
     if (error) return toast(errMsg(error), 'err'); b[f] = v; toast('تم الحفظ'); return renderSetInv();
   }
+  if (t.dataset.ilwa) { const { error: e2 } = await sb.from('inv_links').update({ wa_link: t.value.trim() || null }).eq('id', Number(t.dataset.ilwa)); if (e2) return toast(errMsg(e2), 'err'); const l = S.fac.links.find(x => x.id === Number(t.dataset.ilwa)); if (l) l.wa_link = t.value.trim(); return toast('تم حفظ رابط القروب'); }
   if (t.dataset.tp) {
     const id = Number(t.dataset.ti), it = S.inv.items.find(i => i.id === id), raw = t.value.trim(), v = raw === '' ? null : parseAmount(raw);
     if (!it) return; if (v !== null && (isNaN(v) || v < 0)) return toast('اكتب السعر رقماً', 'err');
@@ -6121,6 +6174,7 @@ function renderDetail() {
     </div>
     ${fac ? custCard(brs[0]) : ''}
     ${!multi ? invCard(brs[0]) : ''}
+    ${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة</button></div>${S.shipsOn ? shipsCard(brs[0]) : ''}` : ''}
     ${fac ? stockCard(brs[0]) : ''}
     ${fac ? facSumCard(true) : ''}
     ${!multi && !fac ? distCard(brs[0]) : ''}
@@ -6137,7 +6191,9 @@ function renderDetail() {
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
   $('detail').onchange = e => distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel]'); if (!t) return; if (t.dataset.stktr) return openTrDlg(); if (t.dataset.dsadd || t.dataset.difadd || t.dataset.difdel || t.dataset.dsdel) return distAction(t); stockAction(t); };
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog]'); if (!t) return;
+    if (t.dataset.shipson) { S.shipsOn = !S.shipsOn; renderDetail(); if (S.shipsOn) document.querySelector('.ships-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (t.dataset.shtog) { S.shOpen = S.shOpen === Number(t.dataset.shtog) ? null : Number(t.dataset.shtog); document.querySelectorAll('[data-shdet]').forEach(r => r.hidden = Number(r.dataset.shdet) !== S.shOpen); return; } if (t.dataset.stktr) return openTrDlg(); if (t.dataset.dsadd || t.dataset.difadd || t.dataset.difdel || t.dataset.dsdel) return distAction(t); stockAction(t); };
 }
 // =====================================================================
 //  صافي النقد المسلم لكل الفروع يومياً (للإدارة + رابط اطلاع فقط لموظف ?cash=TOKEN)
