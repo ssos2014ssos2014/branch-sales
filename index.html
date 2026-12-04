@@ -39,6 +39,14 @@
   .brand-logos[hidden] { display: none; }
   .blogo { flex: none; width: 42px; height: 42px; border-radius: 12px; background: #fff; border: 1px solid #ECE7E1; display: grid; place-items: center; overflow: hidden; transition: transform .15s, box-shadow .15s; }
   .blogo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; display: block; }
+  button.blogo { padding: 0; cursor: pointer; position: relative; font: inherit; }
+  .blogo .bl-bdg { position: absolute; inset: auto 0 0 auto; width: 55%; height: 45%; padding: 0; object-fit: cover; border-radius: 6px 0 0 0; border-top: 1px solid #ECE7E1; border-left: 1px solid #ECE7E1; background: #fff; }
+  .blogo:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .blogo-menu { position: absolute; z-index: 60; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.16); padding: 6px; min-width: 200px; display: flex; flex-direction: column; }
+  .blogo-menu button { border: 0; background: none; text-align: start; padding: 9px 10px; border-radius: 8px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .blogo-menu button:hover { background: var(--bg); }
+  .g-bdg { height: 22px; width: auto; border-radius: 5px; vertical-align: middle; margin-inline-start: 6px; border: 1px solid var(--line); background: #fff; flex: none; }
+  .d-bdg { height: 30px; width: auto; border-radius: 6px; vertical-align: middle; margin-inline-start: 8px; border: 1px solid var(--line); background: #fff; }
   .blogo:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.12); }
   .br-row input[data-brname] { flex: 1; min-width: 200px; }
   .br-type { max-width: 150px; }
@@ -1197,7 +1205,7 @@
   /* ---- التفاصيل ---- */
   .detail-head { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
   .detail-head h2 { font-size: 24px; }
-  .detail-sum { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  .detail-sum { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; align-items: flex-start; }
   .pill { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 14px; }
   .pill span { display: block; font-size: 13px; color: var(--muted); }
   .pill b { font-family: var(--font-head); font-size: 20px; font-weight: 600; }
@@ -1335,7 +1343,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 ح</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 ط</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1595,7 +1603,8 @@ async function loadSalesRows() {
 }
 async function loadBranches() {
   const cols = 'id,name,group_name,sort_order,token,active,credit,waste,logo,is_rep,whatsapp,track_from,late_exempt,monthly_target,profit_margin,sales_wa_link,waste_wa_link';
-  let { data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode,invoice_mode,choc_price,choc_cost,inv_tiers').order('sort_order').order('id');
+  let { data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode,invoice_mode,choc_price,choc_cost,inv_tiers,badge').order('sort_order').order('id');
+  if (error && /badge/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode,invoice_mode,choc_price,choc_cost,inv_tiers').order('sort_order').order('id'));
   if (error && /inv_tiers/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode,invoice_mode,choc_price,choc_cost').order('sort_order').order('id'));
   if (error && /invoice_mode|choc_/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode').order('sort_order').order('id'));
   if (error && /split_mode/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay').order('sort_order').order('id'));
@@ -5316,7 +5325,7 @@ function facOutBox(b) {   // في كرت المصنع: بضاعة صادرة ل�
   const by = {}; for (const m of rows) (by[m.to_branch_id] = by[m.to_branch_id] || []).push(m);
   return Object.keys(by).map(id => { const t = trSum(by[id]), d = S.byId[id]; return `<div class="sub out"><span>تكلفة بضاعة صادرة للتوزيع لدى ${esc(d ? label(d) : 'فرع')}</span><b class="num">${money(t.cost)}</b></div>`; }).join('');
 }
-const recOpenBtn = b => `<button class="btn btn-ghost btn-sm rec-open" data-recopen="1">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : '📋'} مطابقة مخزون فرع التوزيع</button>`;
+const recOpenBtn = b => `<button class="btn btn-ghost btn-sm rec-open" data-recopen="1">${b.badge || b.logo ? `<img src="${esc(b.badge || b.logo)}" alt="">` : '📋'} مطابقة مخزون فرع التوزيع</button>`;
 function distCard(b) {  // في صفحة فرع التوزيع
   if (!distBranches().some(d => d.id === b.id)) return '';
   const rows = S.fac.stOk ? transfersTo(b.id) : [];
@@ -6182,13 +6191,30 @@ function nameHtml(n) {
   const [a, b] = nameParts(n);
   return b ? `<span class="nm2"><span class="nm-main">${esc(a)}</span><span class="nm-sub">(${esc(b)})</span></span>` : esc(a);
 }
+// شعارات الفروع في الأعلى: الضغط ينقل لصفحة الفرع (والشعار المشترك بين أكثر من فرع يفتح قائمة صغيرة)
 function renderBrandLogos() {
   const seen = new Map();
-  for (const b of activeBranches()) if (b.logo) { if (!seen.has(b.logo)) seen.set(b.logo, []); seen.get(b.logo).push(b.name); }
+  for (const b of activeBranches()) if (b.logo) { const k = b.logo + '|' + (b.badge || ''); if (!seen.has(k)) seen.set(k, { src: b.logo, badge: b.badge, brs: [] }); seen.get(k).brs.push(b); }
   const box = $('brandLogos');
   box.hidden = !seen.size;
-  box.innerHTML = [...seen].map(([src, names]) => `<span class="blogo" title="${esc(names.join('، '))}"><img src="${esc(src)}" alt="${esc(names.join('، '))}"></span>`).join('');
+  S.blogos = [...seen.values()];
+  box.innerHTML = S.blogos.map((x, i) => { const names = x.brs.map(b => b.name).join('، ');
+    return `<button type="button" class="blogo" data-blogo="${i}" title="${esc(names)}" aria-label="فتح ${esc(names)}"><img src="${esc(x.src)}" alt="">${x.badge ? `<img class="bl-bdg" src="${esc(x.badge)}" alt="">` : ''}</button>`; }).join('');
 }
+function blogoClick(btn) {
+  const x = (S.blogos || [])[Number(btn.dataset.blogo)]; if (!x) return;
+  const old = document.getElementById('blogoMenu'); if (old) { const same = old.dataset.i === btn.dataset.blogo; old.remove(); if (same) return; }
+  const go = b => { document.getElementById('blogoMenu')?.remove(); openDetail(b.group_name || b.name); scrollTo({ top: 0 }); };
+  if (x.brs.length === 1) return go(x.brs[0]);
+  const m = document.createElement('div'); m.id = 'blogoMenu'; m.className = 'blogo-menu'; m.dataset.i = btn.dataset.blogo; m.setAttribute('role', 'menu');
+  m.innerHTML = x.brs.map((b, k) => `<button type="button" role="menuitem" data-k="${k}">${esc(label(b))}</button>`).join('');
+  const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + scrollY + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left + scrollX, innerWidth - 230)) + 'px';
+  m.onclick = e => { const k = e.target.closest('[data-k]'); if (k) go(x.brs[Number(k.dataset.k)]); };
+  document.body.appendChild(m);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-blogo]'); if (b) return blogoClick(b); if (!e.target.closest('#blogoMenu')) document.getElementById('blogoMenu')?.remove(); });
+const badgeOf = brs => (brs.find(b => b.badge) || {}).badge;
+const badgeImg = (src, cls = 'g-bdg') => src ? `<img class="${cls}" src="${esc(src)}" alt="">` : '';
 
 function renderAll() {
   renderBrandLogos();
@@ -6333,7 +6359,7 @@ function renderGroups() {
     const wasteLine = isWaste ? `<div class="sub"><span>البضائع التالفة</span><b class="no">${money(wasteTotal(S.waste.filter(r => g.branches.some(b => b.id === r.branch_id))))}</b></div>` : '';
 
     return `<div class="gcard${g.merge ? ' merged' : ''}" role="button" tabindex="0" data-detail="${esc(key)}">
-      <div class="g-top"><h3>${logo && !g.merge ? `<img class="g-logo" src="${esc(logo)}" alt="">` : ''}${g.merge ? '<span class="merge-tag">مدمج</span>' : ''}${nameHtml(g.name)}${isCredit ? '<span class="credit-tag">آجل</span>' : ''}</h3>
+      <div class="g-top"><h3>${logo && !g.merge ? `<img class="g-logo" src="${esc(logo)}" alt="">` : ''}${g.merge ? '<span class="merge-tag">مدمج</span>' : ''}${nameHtml(g.name)}${g.merge ? '' : badgeImg(badgeOf(g.branches))}${isCredit ? '<span class="credit-tag">آجل</span>' : ''}</h3>
         ${g.merge && !VIEW ? `<button class="icon-x sm" data-unmerge="${g.id}" title="حذف الدمج" aria-label="حذف الدمج">×</button>` : `<span class="share">${share.toFixed(1)}%</span>`}</div>
       <div class="g-total-row"><p class="g-total num">${money(gt)}<span class="cur">ريال</span></p>
         ${hasMargin(g.branches) ? `<button class="pf-btn${S.showProfit.has(key) ? ' on' : ''}" data-profit="${esc(key)}" type="button" title="الربح التقريبي" aria-label="عرض الربح التقريبي" aria-expanded="${S.showProfit.has(key)}">%</button>` : ''}</div>
@@ -6499,7 +6525,7 @@ function renderDetail() {
   const colFoot = b => `<td class="n">${money(branchTotal(b.id))}</td>${b.credit ? `<td class="n col">${money(branchCol(b.id))}</td>` : ''}`;
 
   $('detail').innerHTML = `
-    <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name)}</h2></div>
+    <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name) + (g.merge ? '' : badgeImg(badgeOf(g.branches), 'd-bdg'))}</h2></div>
     ${detailFinance(brs)}
     <div class="detail-sum">
       <div class="pill main"><span>${anyCredit && allCredit ? 'إجمالي المبيعات (آجل)' : 'الإجمالي'}</span><b>${money(total)}${R}</b></div>

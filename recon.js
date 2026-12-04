@@ -19,9 +19,11 @@
   .rc-go { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #1d4ed8; color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
   .rc-go:disabled { opacity: .6; }
   .rc-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-  .rc-kpi div { background: var(--bg, #f6f3ef); border-radius: 12px; padding: 10px; }
-  .rc-kpi span { display: block; font-size: 12px; color: var(--muted, #6d645c); } .rc-kpi b { font-size: 19px; }
-  .rc-kpi .bl { background: #1d4ed8; color: #fff; } .rc-kpi .bl span { color: rgba(255,255,255,.85); }
+  .rc-kpi > div { background: var(--bg, #f6f3ef); border-radius: 12px; padding: 10px 12px; }
+  .rc-kpi > div > span, .rc-kpi small { display: block; font-size: 12px; color: var(--muted, #6d645c); } .rc-kpi > div > b { display: block; font-size: 17px; margin: 2px 0; }
+  .rc-kpi .wide { grid-column: 1 / -1; }
+  .rc-kpi .fz { box-shadow: inset 0 0 0 1.5px #1d4ed8; } .rc-kpi .bz { box-shadow: inset 0 0 0 1.5px #b45309; }
+  .rc-kpi .bl { background: #1d4ed8; color: #fff; } .rc-kpi .bl span, .rc-kpi .bl small { color: rgba(255,255,255,.85); }
   .rc-sec { border-radius: 14px; overflow: hidden; border: 1.5px solid var(--sc); }
   .rc-sec h4 { margin: 0; padding: 10px 12px; background: var(--sc); color: #fff; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
   .rc-sec h4 small { font-weight: 500; opacity: .9; }
@@ -30,8 +32,25 @@
   .rc-t td { padding: 7px 8px; border-bottom: 1px solid var(--line, #eee); vertical-align: middle; }
   .rc-t .n { text-align: center; white-space: nowrap; }
   .rc-it { display: flex; align-items: center; gap: 8px; } .rc-it img, .rc-it i { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; background: var(--bg, #f3f0ec); border: 1px solid var(--line, #e6e1da); }
-  .rc-t input { width: 70px; padding: 7px 4px; text-align: center; border: 2px solid #f59e0b; border-radius: 9px; background: #fffbeb; color: #1d1a17; font: inherit; font-weight: 700; }
-  .rc-sold.ok { color: #15803d; font-weight: 700; } .rc-sold.bad { color: #b91c1c; font-weight: 700; }
+  .rc-tw { overflow-x: auto; }
+  .rc-t input { width: 72px; padding: 7px 4px; text-align: center; border: 2px solid #f59e0b; border-radius: 9px; background: #fffbeb; color: #1d1a17; font: inherit; font-weight: 700; }
+  .rc-t input.bus { border-color: #1d4ed8; background: #eff6ff; }
+  .rc-t input.note { width: 100%; min-width: 110px; text-align: start; font-weight: 400; border: 1px solid var(--line, #ddd); background: var(--surface, #fff); color: inherit; }
+  .rc-st { font-weight: 700; white-space: nowrap; } .rc-st.ok { color: #15803d; } .rc-st.no { color: #b91c1c; } .rc-st small { font-weight: 500; }
+  .rc-hint { font-size: 13px; color: var(--muted, #6d645c); margin: 0; }
+  .rc-head img.rc-badge { height: 26px; width: auto; padding: 0; border-radius: 6px; vertical-align: middle; margin-inline-start: 6px; }
+  .rc-head h3 { line-height: 1.4; }
+  @media (max-width: 640px) {
+    .rc-ctl { grid-template-columns: 1fr 1fr; }
+    .rc-kpi { grid-template-columns: 1fr 1fr; }
+    .rc-t.it thead { display: none; }
+    .rc-t.it tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 10px; border-bottom: 1px solid var(--line, #eee); }
+    .rc-t.it td { display: flex; flex-direction: column; gap: 3px; padding: 0; border: 0; text-align: start; }
+    .rc-t.it td.n { align-items: flex-start; }
+    .rc-t.it td[data-l]::before { content: attr(data-l); font-size: 11.5px; color: var(--muted, #6d645c); font-weight: 600; }
+    .rc-t.it td:first-child { grid-column: 1 / -1; } .rc-t.it td:last-child { grid-column: 1 / -1; }
+    .rc-t.it input { width: 100%; }
+  }
   .rc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .rc-act button { padding: 12px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--line, #ddd); background: var(--surface, #fff); color: inherit; }
   .rc-act .wa { background: #128c4b; color: #fff; border: 0; }
@@ -46,7 +65,15 @@
   .rcp .ph .t { color: #1d4ed8; font-weight: 700; font-size: 16px; }
   .rcp .ph .m { margin-inline-start: auto; text-align: left; font-size: 11.5px; color: #6d645c; }
   .rcp .per { display: flex; gap: 10px; margin: 12px 0; }
-  .rcp .per div { flex: 1; background: #f4f1ee; border-radius: 10px; padding: 8px 12px; } .rcp .per span { display: block; font-size: 11px; color: #6d645c; } .rcp .per b { font-size: 15px; font-family: 'Readex Pro', sans-serif; }
+  .rcp .per { flex-wrap: wrap; } .rcp .per div { flex: 1 1 22%; background: #f4f1ee; border-radius: 10px; padding: 8px 12px; } .rcp .per .wide { flex: 1 1 100%; }
+  .rcp .per span { display: block; font-size: 11px; color: #6d645c; } .rcp .per b { font-size: 15px; font-family: 'Readex Pro', sans-serif; }
+  .rcp .per .fz { border: 1.5px solid #1d4ed8; background: #fff; } .rcp .per .bz { border: 1.5px solid #b45309; background: #fff; }
+  .rcp .ph img.bdg { height: 30px; width: auto; padding: 0; border: 0; vertical-align: middle; border-radius: 6px; margin-inline-start: 6px; }
+  .rcp th.n { white-space: normal; }
+  .rcp table { table-layout: fixed; } .rcp th { line-height: 1.3; }
+  .rcp .stp { font-weight: 700; font-size: 11.5px; } .rcp .stp.ok { color: #15803d; } .rcp .stp.no { color: #b91c1c; }
+  .rcp .chk { display: flex; align-items: center; gap: 4px; font-size: 11px; margin: 2px auto; width: 82px; white-space: nowrap; } .rcp .chk i { width: 11px; height: 11px; border: 1.5px solid #64748b; border-radius: 3px; display: inline-block; }
+  .rcp td.nt { font-size: 11.5px; }
   .rcp .per .bl { background: #1d4ed8; color: #fff; } .rcp .per .bl span { color: rgba(255,255,255,.85); }
   .rcp h2 { font-family: 'Readex Pro', sans-serif; font-size: 15px; margin: 16px 0 0; padding: 8px 12px; color: #fff; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; }
   .rcp h2 small { font-weight: 500; font-size: 12px; }
@@ -55,7 +82,7 @@
   .rcp td { padding: 5px 6px; border: 1px solid #e3e6ea; }
   .rcp .n { text-align: center; white-space: nowrap; font-family: 'Readex Pro', sans-serif; }
   .rcp .pi { display: flex; align-items: center; gap: 8px; } .rcp .pi img, .rcp .pi i { width: 38px; height: 38px; border-radius: 7px; object-fit: cover; border: 1px solid #e3e0dc; flex: none; background: #f6f3ef; }
-  .rcp .box { display: inline-block; min-width: 62px; height: 26px; line-height: 24px; border: 1.5px solid #94a3b8; border-radius: 6px; background: #fff; font-weight: 700; }
+  .rcp .box { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; height: 26px; border: 1.5px solid #94a3b8; border-radius: 6px; background: #fff; font-weight: 700; }
   .rcp .box.f { border-color: #f59e0b; background: #fffbeb; }
   .rcp tr.tt td { background: #f8fafc; font-weight: 700; }
   .rcp .sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; text-align: center; font-size: 12.5px; }
@@ -77,15 +104,29 @@
   const key = l => l.src + '|' + l.name;
   function inject() { if (document.getElementById('rc-css')) return; const st = document.createElement('style'); st.id = 'rc-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  const R = { el: null, opt: null, from: null, to: null, bid: null, data: null, rem: {}, busy: false, err: '' };
+  const R = { el: null, opt: null, from: null, to: null, bid: null, data: null, acc: {}, bus: {}, note: {}, busy: false, err: '' };
+  // لكل صنف: العدد المتبقي في برنامج المحاسبة + المطابقة مع الباص (العدد الفعلي) ← مطابق / غير مطابق + ملاحظة
   function lineCalc(l) {
-    const r = pn(R.rem[key(l)]), q = Number(l.qty) || 0, up = q ? (Number(l.price) || 0) / q : 0;
-    return { q, r, sold: r == null || isNaN(r) ? null : Math.round((q - r) * 1000) / 1000, up };
+    const k = key(l), a = pn(R.acc[k]), b = pn(R.bus[k]), q = Number(l.qty) || 0;
+    const bad = (a != null && isNaN(a)) || (b != null && isNaN(b));
+    const st = bad ? 'err' : a == null || b == null ? null : Math.abs(a - b) < 0.0005 ? 'ok' : 'no';
+    return { q, a, b, st, diff: st === 'no' ? Math.round((b - a) * 1000) / 1000 : 0, note: R.note[k] || '' };
   }
   function totals(ls) {
-    const t = { q: 0, cost: 0, price: 0, rem: 0, sold: 0, soldV: 0, typed: 0 };
-    for (const l of ls) { const c = lineCalc(l); t.q += c.q; t.cost += Number(l.cost) || 0; t.price += Number(l.price) || 0; if (c.sold != null) { t.typed++; t.rem += c.r; t.sold += c.sold; t.soldV += c.sold * c.up; } }
+    const t = { n: ls.length, q: 0, price: 0, ok: 0, no: 0 };
+    for (const l of ls) { const c = lineCalc(l); t.q += c.q; t.price += Number(l.price) || 0; if (c.st === 'ok') t.ok++; if (c.st === 'no') t.no++; }
     return t;
+  }
+  const stHtml = c => c.st === 'ok' ? '<span class="rc-st ok">✓ مطابق</span>' : c.st === 'no' ? `<span class="rc-st no">✗ غير مطابق <small>(${c.diff > 0 ? '+' : ''}${m(c.diff)})</small></span>` : c.st === 'err' ? '<span class="rc-st no">اكتب رقماً</span>' : '<span class="rc-st">—</span>';
+  const nameBadge = (br, cls) => `${esc(br.name)}${br.badge ? ` <img class="${cls}" src="${esc(br.badge)}" alt="">` : ''}`;
+  function kpis(D) {
+    const ls = D.lines || [], f = totals(ls.filter(l => l.src === 'factory')), z = totals(ls.filter(l => l.src === 'bazel')), T = totals(ls);
+    return { f, z, T, html: `<div class="rc-kpi">
+      <div class="wide"><span>الفترة</span><b>${esc(gre(D.from))} — ${esc(gre(D.to))}</b><small>${esc(hij(D.from))} — ${esc(hij(D.to))}</small></div>
+      <div class="fz"><span>${SRC.factory[0]}</span><b>${f.n} صنف · ${m(f.q)}</b><small>عدد الأصناف · الكمية</small></div>
+      <div class="bz"><span>${SRC.bazel[0]}</span><b>${z.n} صنف · ${m(z.q)}</b><small>عدد الأصناف · الكمية</small></div>
+      <div class="bl"><span>قيمة الكمية بسعر البيع</span><b>${m(T.price)}</b><small>${T.n} صنف · ${m(T.q)}</small></div>
+      ${T.ok || T.no ? `<div class="rc-x"><span>نتيجة المطابقة</span><b><span class="rc-st ok">مطابق ${T.ok}</span> · <span class="rc-st no">غير مطابق ${T.no}</span></b><small>${T.ok + T.no} صنف تمت مطابقته</small></div>` : ''}</div>` };
   }
   function render() {
     const D = R.data, el = R.el;
@@ -100,22 +141,21 @@
       <button class="rc-go" data-rcgo="1"${R.busy ? ' disabled' : ''}>${R.busy ? 'جارٍ التحميل…' : 'عرض تقرير المطابقة'}</button>
       <p class="rc-err" role="alert">${esc(R.err)}</p>`;
     if (D && !R.busy) {
-      const ls = D.lines || [], T = totals(ls);
-      h += `<div class="rc-head">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h3>${esc(D.branch.name)}</h3><p>البضاعة المضافة من ${esc(gre(D.from))} إلى ${esc(gre(D.to))}</p></div></div>`;
+      const ls = D.lines || [];
+      h += `<div class="rc-head">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h3>${nameBadge(D.branch, 'rc-badge')}</h3><p>البضاعة المضافة خلال الفترة</p></div></div>`;
       if (!ls.length) h += '<p class="rc-empty">لا توجد بضاعة مضافة لفرع التوزيع خلال هذه الفترة.</p>';
       else {
-        h += `<div class="rc-kpi"><div><span>إجمالي الكمية المضافة</span><b>${m(T.q)}</b></div>
-          ${['factory', 'bazel'].map(s => { const x = totals(ls.filter(l => l.src === s)); return x.q ? `<div><span>${SRC[s][0]}</span><b>${m(x.q)}</b></div>` : ''; }).join('')}
-          <div class="bl"><span>قيمة البضاعة بسعر البيع</span><b>${m(T.price)}</b></div>
-          ${T.typed ? `<div class="rc-x"><span>المتبقي المكتوب (${T.typed} صنف)</span><b>${m(T.rem)}</b></div><div class="rc-x"><span>المباع حسب المطابقة</span><b>${m(T.sold)}</b></div><div class="rc-x"><span>قيمة المباع</span><b>${m(T.soldV)}</b></div>` : ''}</div>
-          <p style="font-size:13px;color:var(--muted,#6d645c);margin:0">اكتب <b>الكمية المتبقية</b> لكل صنف وقت الجرد (اختياري) ليُحسب المباع، أو اترك الخانات فارغة لتُطبع مربعات فارغة في التقرير.</p>`;
+        h += kpis(D).html + `<p class="rc-hint">اكتب لكل صنف <b>العدد المتبقي في برنامج المحاسبة</b> و<b>العدد الفعلي في الباص</b> ليظهر مطابق أو غير مطابق (اختياري). الخانات الفارغة تُطبع مربعات فارغة في التقرير.</p>`;
         for (const s of ['factory', 'bazel']) {
           const arr = ls.filter(l => l.src === s); if (!arr.length) continue; const x = totals(arr);
-          h += `<div class="rc-sec" style="--sc:${SRC[s][1]}"><h4>${SRC[s][0]}<small>${arr.length} صنف · ${m(x.q)}</small></h4>
-            <table class="rc-t"><thead><tr><th>الصنف</th><th class="n">المضاف</th><th class="n">المتبقي</th><th class="n">المباع</th></tr></thead><tbody>
-            ${arr.map(l => { const c = lineCalc(l); return `<tr><td><div class="rc-it">${l.image ? `<img src="${esc(l.image)}" alt="">` : '<i></i>'}<span>${esc(l.name)}</span></div></td>
-              <td class="n"><b>${m(c.q)}</b></td><td class="n"><input inputmode="decimal" dir="ltr" data-rck="${esc(key(l))}" value="${esc(R.rem[key(l)] || '')}" placeholder="—" aria-label="المتبقي من ${esc(l.name)}"></td>
-              <td class="n rc-sold ${c.sold == null ? '' : c.sold < 0 || (c.r != null && isNaN(c.r)) ? 'bad' : 'ok'}" data-rcs="${esc(key(l))}">${c.sold == null ? '—' : m(c.sold)}</td></tr>`; }).join('')}</tbody></table></div>`;
+          h += `<div class="rc-sec" style="--sc:${SRC[s][1]}"><h4>${SRC[s][0]}<small>${arr.length} صنف · ${m(x.q)}</small></h4><div class="rc-tw">
+            <table class="rc-t it"><thead><tr><th>الصنف</th><th class="n">الكمية المضافة</th><th class="n">المتبقي في برنامج المحاسبة</th><th class="n">المطابقة مع الباص</th><th class="n">مطابق / غير مطابق</th><th>الملاحظات</th></tr></thead><tbody>
+            ${arr.map(l => { const k = key(l), c = lineCalc(l); return `<tr><td><div class="rc-it">${l.image ? `<img src="${esc(l.image)}" alt="">` : '<i></i>'}<span>${esc(l.name)}</span></div></td>
+              <td class="n" data-l="الكمية المضافة"><b>${m(c.q)}</b></td>
+              <td class="n" data-l="المتبقي في برنامج المحاسبة"><input inputmode="decimal" dir="ltr" data-rca="${esc(k)}" value="${esc(R.acc[k] || '')}" placeholder="—" aria-label="المتبقي في برنامج المحاسبة: ${esc(l.name)}"></td>
+              <td class="n" data-l="المطابقة مع الباص"><input class="bus" inputmode="decimal" dir="ltr" data-rcb="${esc(k)}" value="${esc(R.bus[k] || '')}" placeholder="—" aria-label="العدد في الباص: ${esc(l.name)}"></td>
+              <td class="n" data-l="مطابق / غير مطابق" data-rcs="${esc(k)}">${stHtml(c)}</td>
+              <td data-l="الملاحظات"><input class="note" data-rcn="${esc(k)}" value="${esc(R.note[k] || '')}" maxlength="80" aria-label="ملاحظة: ${esc(l.name)}"></td></tr>`; }).join('')}</tbody></table></div></div>`;
         }
         h += `<div class="rc-act"><button class="wa" data-rcpdf="send">إرسال PDF</button><button data-rcpdf="dl">تنزيل PDF</button></div>
           ${(D.moves || []).length ? `<details class="rc-moves"><summary>حركات الإضافة خلال الفترة (${D.moves.length})</summary><table class="rc-t"><tbody>
@@ -126,11 +166,8 @@
   }
   function refreshCalc() {
     const D = R.data; if (!D) return; const ls = D.lines || [];
-    for (const l of ls) { const c = lineCalc(l), td = [...R.el.querySelectorAll('[data-rcs]')].find(x => x.dataset.rcs === key(l)); if (!td) continue;
-      td.textContent = c.sold == null ? (c.r != null && isNaN(c.r) ? '؟' : '—') : m(c.sold); td.className = 'n rc-sold ' + (c.sold == null ? (c.r != null && isNaN(c.r) ? 'bad' : '') : c.sold < 0 ? 'bad' : 'ok'); }
-    const T = totals(ls), k = R.el.querySelector('.rc-kpi'); if (!k) return;
-    const old = k.querySelectorAll('.rc-x'); old.forEach(x => x.remove());
-    if (T.typed) k.insertAdjacentHTML('beforeend', `<div class="rc-x"><span>المتبقي المكتوب (${T.typed} صنف)</span><b>${m(T.rem)}</b></div><div class="rc-x"><span>المباع حسب المطابقة</span><b>${m(T.sold)}</b></div><div class="rc-x"><span>قيمة المباع</span><b>${m(T.soldV)}</b></div>`);
+    for (const l of ls) { const td = [...R.el.querySelectorAll('[data-rcs]')].find(x => x.dataset.rcs === key(l)); if (td) td.innerHTML = stHtml(lineCalc(l)); }
+    const k = R.el.querySelector('.rc-kpi'); if (k) k.outerHTML = kpis(D).html;
   }
   async function go() {
     if (R.busy) return;
@@ -142,22 +179,26 @@
   }
   // ---------- PDF ----------
   function pdfHtml() {
-    const D = R.data, ls = D.lines || [], T = totals(ls), by = D.by || '', ti = D.title || '';
+    const D = R.data, ls = D.lines || [], K = kpis(D), by = D.by || '', ti = D.title || '';
     let n = 0;
     const box = v => v == null ? '<span class="box"></span>' : `<span class="box f">${isNaN(v) ? '' : m(v)}</span>`;
-    let h = `<div class="ph">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p class="t">مطابقة مخزون فرع التوزيع</p><p>البضاعة المضافة خلال الفترة: تحويل مخزني من المصنع ومشتريات من البازل</p></div>
+    const stP = c => c.st === 'ok' ? '<span class="stp ok">✓ مطابق</span>' : c.st === 'no' ? `<span class="stp no">✗ غير مطابق (${c.diff > 0 ? '+' : ''}${m(c.diff)})</span>` : '<span class="chk"><i></i> مطابق</span><span class="chk"><i></i> غير مطابق</span>';
+    let h = `<div class="ph">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${nameBadge(D.branch, 'bdg')}</h1><p class="t">مطابقة مخزون فرع التوزيع</p><p>البضاعة المضافة خلال الفترة: تحويل مخزني من المصنع ومشتريات من البازل</p></div>
         <div class="m">تاريخ الإصدار<br>${esc(nowTxt())}</div></div>
-      <div class="per"><div><span>من تاريخ</span><b>${esc(gre(D.from))}</b><span>${esc(hij(D.from))}</span></div><div><span>إلى تاريخ</span><b>${esc(gre(D.to))}</b><span>${esc(hij(D.to))}</span></div>
-        <div><span>عدد الأصناف · الكمية</span><b>${ls.length} · ${m(T.q)}</b></div><div class="bl"><span>القيمة بسعر البيع</span><b>${m(T.price)}</b></div></div>`;
+      <div class="per">
+        <div class="wide"><span>الفترة</span><b>${esc(gre(D.from))} — ${esc(gre(D.to))}</b><span>${esc(hij(D.from))} — ${esc(hij(D.to))}</span></div>
+        <div class="fz"><span>${SRC.factory[0]}</span><b>${K.f.n} صنف · ${m(K.f.q)}</b><span>عدد الأصناف · الكمية</span></div>
+        <div class="bz"><span>${SRC.bazel[0]}</span><b>${K.z.n} صنف · ${m(K.z.q)}</b><span>عدد الأصناف · الكمية</span></div>
+        <div class="bl"><span>قيمة الكمية بسعر البيع</span><b>${m(K.T.price)}</b><span>${K.T.n} صنف · ${m(K.T.q)}</span></div></div>`;
     for (const s of ['factory', 'bazel']) {
       const arr = ls.filter(l => l.src === s); if (!arr.length) continue; const x = totals(arr);
-      h += `<h2 style="background:${SRC[s][1]}">${SRC[s][0]}<small>${arr.length} صنف · الكمية ${m(x.q)} · القيمة ${m(x.price)}</small></h2>
-        <table><thead><tr><th class="n">#</th><th>الصنف</th><th class="n">الكمية المضافة</th><th class="n">سعر البيع</th><th class="n">الكمية المتبقية</th><th class="n">المباع</th><th class="n">ملاحظة</th></tr></thead><tbody>
+      h += `<h2 style="background:${SRC[s][1]}">${SRC[s][0]}<small>${arr.length} صنف · الكمية ${m(x.q)}</small></h2>
+        <table><colgroup><col style="width:28px"><col><col style="width:64px"><col style="width:84px"><col style="width:84px"><col style="width:120px"><col style="width:112px"></colgroup>
+        <thead><tr><th class="n">#</th><th>الصنف</th><th class="n">الكمية المضافة</th><th class="n">العدد المتبقي في برنامج المحاسبة</th><th class="n">المطابقة مع الباص</th><th class="n">مطابق / غير مطابق</th><th>الملاحظات</th></tr></thead><tbody>
         ${arr.map(l => { const c = lineCalc(l); return `<tr><td class="n">${++n}</td><td><div class="pi">${l.image ? `<img src="${esc(l.image)}" alt="">` : '<i></i>'}<span>${esc(l.name)}</span></div></td>
-          <td class="n"><b>${m(c.q)}</b></td><td class="n">${m(c.up)}</td><td class="n">${box(c.r)}</td><td class="n">${c.sold == null ? '<span class="box"></span>' : `<span class="box f">${m(c.sold)}</span>`}</td><td style="min-width:80px"></td></tr>`; }).join('')}
-        <tr class="tt"><td></td><td>المجموع</td><td class="n">${m(x.q)}</td><td></td><td class="n">${x.typed ? m(x.rem) : ''}</td><td class="n">${x.typed ? m(x.sold) : ''}</td><td></td></tr></tbody></table>`;
+          <td class="n"><b>${m(c.q)}</b></td><td class="n">${box(c.a)}</td><td class="n">${box(c.b)}</td><td class="n">${stP(c)}</td><td class="nt">${esc(c.note)}</td></tr>`; }).join('')}
+        <tr class="tt"><td></td><td>المجموع</td><td class="n">${m(x.q)}</td><td></td><td></td><td class="n">${x.ok || x.no ? `<span style="font-size:11px">مطابق ${x.ok}<br>غير مطابق ${x.no}</span>` : ''}</td><td></td></tr></tbody></table>`;
     }
-    if (T.typed) h += `<div class="per"><div><span>المتبقي المكتوب</span><b>${m(T.rem)}</b></div><div><span>المباع حسب المطابقة</span><b>${m(T.sold)}</b></div><div class="bl"><span>قيمة المباع بسعر البيع</span><b>${m(T.soldV)}</b></div></div>`;
     if ((D.moves || []).length) h += `<h2 style="background:#475569">حركات الإضافة خلال الفترة<small>${D.moves.length} حركة</small></h2><table class="mv"><thead><tr><th>التاريخ</th><th>الهجري</th><th>المصدر</th><th class="n">الكمية</th></tr></thead><tbody>
       ${D.moves.map(x => `<tr><td>${esc(gre(x.d))}</td><td>${esc(hij(x.d))}</td><td>${x.src === 'factory' ? 'تحويل مخزني من المصنع' : esc(x.ref || 'مشتريات من البازل')}</td><td class="n">${m(x.qty)}</td></tr>`).join('')}</tbody></table>`;
     h += `<div class="sign"><div>مدير المصنع</div><div>المندوب</div><div>المحاسب</div></div>
@@ -205,10 +246,12 @@
     });
     R.el.addEventListener('input', e => {
       const t = e.target;
-      if (t.dataset.rck != null) { R.rem[t.dataset.rck] = t.value; return refreshCalc(); }
+      if (t.dataset.rca != null) { R.acc[t.dataset.rca] = t.value; return refreshCalc(); }
+      if (t.dataset.rcb != null) { R.bus[t.dataset.rcb] = t.value; return refreshCalc(); }
+      if (t.dataset.rcn != null) { R.note[t.dataset.rcn] = t.value; return; }
       if (t.dataset.rc === 'from') R.from = t.value; if (t.dataset.rc === 'to') R.to = t.value;
     });
-    R.el.addEventListener('change', e => { if (e.target.dataset.rc === 'bid') { R.bid = Number(e.target.value); R.rem = {}; go(); } });
+    R.el.addEventListener('change', e => { if (e.target.dataset.rc === 'bid') { R.bid = Number(e.target.value); R.acc = {}; R.bus = {}; R.note = {}; go(); } });
   }
   window.Recon = {
     mount(el, opt) {

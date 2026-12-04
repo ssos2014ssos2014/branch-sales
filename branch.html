@@ -330,6 +330,8 @@
   .bi-rep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; font-weight: 600; font-size: 14px; line-height: 1.35; text-align: center; }
   .bi-rep img, .bi-rep .ph { width: 46px; height: 46px; border-radius: 12px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
   .bi-rep .ph { display: grid; place-items: center; font-size: 22px; background: var(--surface); }
+  .bi-bdg, .bi-rep img.bi-bdg { display: block; height: 24px; width: auto; margin: 4px auto 0; border-radius: 5px; background: #fff; border: 0; object-fit: contain; }
+  .pdf .bi-bdg { display: inline-block; height: 24px; margin: 0 4px; vertical-align: middle; }
   .bi-rep[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
   .bi-search { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font: inherit; margin: 10px 0 4px; }
   .bi-it { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
@@ -1640,7 +1642,7 @@ function renderBInv() {
   const minD = addDays(BZ.today, -30), f = BI.find.trim(), items = BZ.items.filter(i => !f || i.name.includes(f));
   el.innerHTML = `<h2>فاتورة مبيعات للمناديب</h2>
     <p class="muted" style="font-size:13px;margin:2px 0 10px">مستقلة عن تقرير المبيعات اليومي: أصدرها في أي وقت وأكثر من مرة في اليوم. تُضاف لمبيعات البازل وعلى حساب المندوب.</p>
-    <div class="bi-reps">${BZ.reps.map(r => `<button class="bi-rep" data-birep="${r.id}" aria-pressed="${BI.rep === r.id}">${repIcon(r)}<span>${nameHtml(r.name)}</span></button>`).join('')}</div>
+    <div class="bi-reps">${BZ.reps.map(r => `<button class="bi-rep" data-birep="${r.id}" aria-pressed="${BI.rep === r.id}">${repIcon(r)}<span>${nameHtml(r.name)}${r.badge ? `<img class="bi-bdg" src="${esc(r.badge)}" alt="">` : ''}</span></button>`).join('')}</div>
     ${!rep ? '<p class="muted" style="text-align:center;margin:14px 0 4px">اختر المندوب لإصدار الفاتورة</p>' : `
     <label class="amt-lbl" for="biDate">تاريخ الفاتورة</label>
     <input class="bi-search" type="date" id="biDate" min="${minD}" max="${BZ.today}" value="${esc(BI.date)}" style="margin-top:0">
@@ -1710,7 +1712,7 @@ function biPdf(v) {
   const html = `<div class="pdf-head pdf-block">${info.logo ? `<img src="${esc(info.logo)}" alt="">` : ''}
       <div><h1>${esc(branchLabel())}</h1><p class="t">فاتورة مبيعات رقم ${esc(String(v.no))}</p><p>${esc(fmtLong(v.date))} — ${esc(hijriD(v.date))}</p></div>
       <div class="meta">تاريخ الإصدار<br>${esc(now)}</div></div>
-    <div class="pdf-tot pdf-block"><div><span>المندوب</span><b style="font-size:16px">${esc(r.name)}</b></div><div><span>عدد الأصناف · الكمية</span><b>${ls.length} · ${money(tq)}</b></div>
+    <div class="pdf-tot pdf-block"><div><span>المندوب</span><b style="font-size:16px">${esc(r.name)}${r.badge ? ` <img class="bi-bdg" src="${esc(r.badge)}" alt="">` : ''}</b></div><div><span>عدد الأصناف · الكمية</span><b>${ls.length} · ${money(tq)}</b></div>
       <div class="main"><span>إجمالي الفاتورة (آجل)</span><b>${money(v.total)} ريال</b></div></div>
     <table><thead><tr><th class="n">#</th><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>
       ${ls.map((l, i) => `<tr><td class="n">${i + 1}</td><td><div class="bi-pi">${img(l)}<span>${esc(l.name)}</span></div></td><td class="n">${money(l.qty)}</td><td class="n">${money(l.price)}</td><td class="n"><b>${money(l.total)}</b></td></tr>`).join('')}
@@ -1734,6 +1736,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-04 أ</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-04 ب</p>
 </body>
 </html>

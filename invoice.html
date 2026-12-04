@@ -149,10 +149,13 @@
   .pdfd .pc-q { min-width: 62px; text-align: center; background: var(--cc); color: #fff; border-radius: 8px; padding: 5px 6px; font-size: 19px; font-weight: 800; line-height: 1.1; } .pdfd .pc-q small { display: block; font-size: 10.5px; font-weight: 600; opacity: .9; }
   .dist-b { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; } .dist-b img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
   .done-h { display: flex; align-items: center; gap: 10px; } .done-h img { width: 48px; height: 48px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
-  .rec-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 14px; border: 1.5px solid #1d4ed8; background: rgba(29,78,216,.07); color: #1d4ed8; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
-  .rec-btn[aria-pressed="true"] { background: #1d4ed8; color: #fff; }
-  .rec-btn img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; background: #fff; }
-  .pdfd .pd-meta p { margin: 0; } .pdfd .pd-meta .wi { display: flex; align-items: center; gap: 10px; } .pdfd .pd-meta .wi img { width: 52px; height: 52px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e6e1da; }
+  .tabs button[data-tab="rec"] { color: #1d4ed8; }
+  .pdist .dist-b { max-width: 100%; min-width: 0; white-space: normal; text-align: start; line-height: 1.35; } .pdist .dist-b .bdg { flex: none; } .pdist .dist-b span { min-width: 0; }
+  .done-h { flex-wrap: wrap; }
+  .tabs button[data-tab="rec"][aria-pressed="true"] { background: #1d4ed8; color: #fff; }
+  .bdg { height: 24px; width: auto; border-radius: 6px; vertical-align: middle; margin-inline-start: 6px; background: #fff; }
+  .pdfd .pd-meta p { margin: 0; } .pdfd .pd-meta .wi img.pd-bdg { width: auto; height: 26px; border-radius: 6px; padding: 0; border: 0; vertical-align: middle; }
+  @media (max-width: 560px) { .tabs.many { grid-template-columns: repeat(4, 1fr) !important; } .tabs.many button { font-size: 13px; padding: 9px 2px; } } .pdfd .pd-meta .wi { display: flex; align-items: center; gap: 10px; } .pdfd .pd-meta .wi img { width: 52px; height: 52px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e6e1da; }
   @media print {
     body * { visibility: hidden; } .receipt, .receipt * { visibility: visible; }
     .receipt { position: absolute; inset: 0 0 auto 0; border: 0; }
@@ -163,9 +166,8 @@
 <main class="wrap">
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
-  <div id="recBar"></div>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ز</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ح</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -179,7 +181,7 @@ let D = null, TAB = null;
 const TABS = {
   supervisor: [['exp', 'تصدير بضاعة'], ['sale', 'فاتورة مبيعات'], ['log', 'السجل']],
   sales: [['sale', 'فاتورة مبيعات'], ['tr', 'تحويل مخزني'], ['col', 'سند تحصيل'], ['list', 'الفواتير']],
-  manager: [['exp', 'تصدير بضاعة'], ['sale', 'فاتورة مبيعات'], ['tr', 'تحويل مخزني'], ['col', 'سند تحصيل'], ['list', 'الفواتير'], ['log', 'السجل']]
+  manager: [['exp', 'تصدير بضاعة'], ['sale', 'فاتورة مبيعات'], ['tr', 'تحويل مخزني'], ['col', 'سند تحصيل'], ['list', 'الفواتير'], ['log', 'السجل'], ['rec', 'مطابقة المخزون']]
 };
 const blankOther = () => ({ name: '', qty: '', unit: 'حبة', price: '' });
 const newPick = () => ({ cat: '', size: '', lines: {}, other: [blankOther()] });
@@ -220,21 +222,17 @@ async function load() {
   D = data; D.role = TABS[data.role] ? data.role : 'sales'; D.customers = D.customers.filter(c => !c.dist);   // فرع التوزيع بالتحويل المخزني فقط
   D.dists = D.dists || []; D.ships = D.ships || [];
   for (const s of [EXP, SALE, TR, COL]) s.date = s.date || D.today;
-  if (!TAB || !(TABS[D.role].some(t => t[0] === TAB) || (TAB === 'rec' && D.role === 'manager'))) TAB = TABS[D.role][0][0];
+  if (!TAB || !TABS[D.role].some(t => t[0] === TAB)) TAB = TABS[D.role][0][0];
   const roleTxt = `${esc(D.title || '')}${D.label && D.label !== D.title ? ' · ' + esc(D.label) : ''}`;
   $('head').innerHTML = `${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${roleTxt} · ${esc(fmtLong(D.today))}</p></div>`;
   const tb = TABS[D.role];
-  $('tabs').style.gridTemplateColumns = `repeat(${tb.length}, 1fr)`;
+  $('tabs').style.gridTemplateColumns = `repeat(${tb.length}, 1fr)`; $('tabs').classList.toggle('many', tb.length > 5);
   $('tabs').innerHTML = tb.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === TAB}">${n}</button>`).join('');
-  recBar();
   render();
 }
-function setTab(t) { TAB = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t))); recBar(); render(); scrollTo({ top: 0 }); }
+function setTab(t) { TAB = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t))); render(); scrollTo({ top: 0 }); }
+const badgeImg = d => d && d.badge ? `<img class="bdg" src="${esc(d.badge)}" alt="">` : '';
 // مطابقة مخزون فرع التوزيع (مدير المصنع فقط)
-function recBar() {
-  const d = (D.dists || []).find(x => /صادق/.test(x.name)) || (D.dists || [])[0];
-  $('recBar').innerHTML = D.role === 'manager' && window.Recon ? `<button class="rec-btn" data-tab="rec" aria-pressed="${TAB === 'rec'}">${d && d.logo ? `<img src="${esc(d.logo)}" alt="">` : '📋'} مطابقة مخزون فرع التوزيع صادق النهاري</button>` : '';
-}
 function renderRec(v) {
   v.innerHTML = '<div class="panel"><p class="step">مطابقة مخزون فرع التوزيع: كل البضاعة المضافة خلال الفترة (تحويل من المصنع + مشتريات من البازل)</p><div id="recBox"></div></div>';
   Recon.mount($('recBox'), { today: D.today, wa: D.wa, fetch: async (from, to, bid) => { const { data, error } = await sb.rpc('dist_recon', { p_token: token, p_from: from, p_to: to, p_branch: bid || null }); if (error) throw new Error(errMsg(error)); return data; } });
@@ -247,7 +245,7 @@ function render() {
   if (TAB === 'tr') return renderTr(v, bar);
   if (TAB === 'col') return renderCol(v);
   if (TAB === 'log') return renderLog(v);
-  if (TAB === 'rec') return D.role === 'manager' ? renderRec(v) : setTab(TABS[D.role][0][0]);
+  if (TAB === 'rec') return renderRec(v);
   return renderList(v);
 }
 
@@ -389,7 +387,7 @@ function renderTr(v, bar) {
   if (!D.dists.length) { v.innerHTML = '<p class="empty">لا يوجد فرع توزيع.</p>'; return; }
   if (!TR.to || !D.dists.some(d => d.id === TR.to)) TR.to = (D.dists.find(d => /صادق/.test(d.name)) || D.dists[0]).id;
   v.innerHTML = `<div class="panel"><p class="step">تحويل من مخزن المصنع إلى فرع التوزيع (لا يُحسب فاتورة بيع)</p>
-      <div class="pdist">${D.dists.map(d => `<button class="pcat dist-b${d.id === TR.to ? ' on' : ''}" style="--cc:#b45309" data-tto="${d.id}">${d.logo ? `<img src="${esc(d.logo)}" alt="">` : ''}<span>${esc(d.name)}</span></button>`).join('')}</div>
+      <div class="pdist">${D.dists.map(d => `<button class="pcat dist-b${d.id === TR.to ? ' on' : ''}" style="--cc:#b45309" data-tto="${d.id}">${d.logo ? `<img src="${esc(d.logo)}" alt="">` : ''}<span>${esc(d.name)}</span>${badgeImg(d)}</button>`).join('')}</div>
       <div class="row2" style="margin-top:10px"><label class="field">التاريخ<input class="in" type="date" id="tDate" value="${TR.date}" max="${D.today}" min="${addDays(D.today, -30)}"></label>
         <label class="field">ملاحظة (اختياري)<input class="in" id="tNote" maxlength="200" value="${esc(TR.note)}"></label></div></div>
     <div class="panel">${pickHtml(TR.pick)}</div><div class="panel"><p class="step">ملخص التحويل</p><div id="pkSum"></div></div>${goPanel('حفظ التحويل')}`;
@@ -404,7 +402,7 @@ async function submitTr() {
   const { error } = await sb.rpc('inv_transfer', { p_token: token, p_to: TR.to, p_date: TR.date, p_lines: lines, p_note: TR.note || null });
   TR.busy = false;
   if (error) { $('goBtn').disabled = false; return er(errMsg(error)); }
-  TR.done = { logo: d.logo, title: `✓ تم التحويل إلى ${d.name}`, pdf: qtyDoc('تحويل مخزني (ليس فاتورة بيع)', 'تحويل مخزني', null, TR.date, ls, [['إلى', d.name, d.logo]], TR.note, '#b45309'), name: `تحويل مخزني ${TR.date}.pdf`, rows: ls };
+  TR.done = { logo: d.logo, badge: d.badge, title: `✓ تم التحويل إلى ${d.name}`, pdf: qtyDoc('تحويل مخزني (ليس فاتورة بيع)', 'تحويل مخزني', null, TR.date, ls, [['إلى', d.name, d.logo, d.badge]], TR.note, '#b45309'), name: `تحويل مخزني ${TR.date}.pdf`, rows: ls };
   TR.pick = newPick(); TR.note = '';
   await load(); toast('تم التحويل');
 }
@@ -466,7 +464,7 @@ function renderDone(v, mode) {
     return;
   }
   const S = mode === 'exp' ? EXP : TR;
-  v.innerHTML = `<div class="panel"><p class="step done-h" style="color:var(--accent)">${S.done.logo ? `<img src="${esc(S.done.logo)}" alt="">` : ''}${esc(S.done.title)}</p>
+  v.innerHTML = `<div class="panel"><p class="step done-h" style="color:var(--accent)">${S.done.logo ? `<img src="${esc(S.done.logo)}" alt="">` : ''}${esc(S.done.title)}${badgeImg(S.done)}</p>
     <div class="sum-list">${S.done.rows.map(x => `<div class="sum-row"><span>${esc(x.name)}</span><b class="num">${money(x.q)} <small>${esc(unitLbl(x.it))}</small></b><span></span></div>`).join('')}</div>
     <button class="btn btn-wa btn-block btn-lg" style="margin-top:12px" data-wa="${mode}">إرسال التقرير PDF للقروب</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-again="${mode}">${mode === 'exp' ? 'شحنة جديدة' : 'تحويل جديد'}</button></div>`;
@@ -611,7 +609,7 @@ const nowTxt = () => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { tim
 function pdfDoc({ kind, title, no, date, meta = [], cols, rows, body, foot = [], note, color = '#4a2c1d' }) {
   return `<div class="pd-top" style="--pc:${color}"><div class="pd-brand">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${esc(kind)}</p></div></div>
       <div class="pd-no"><b>${esc(title)}</b>${no != null ? `<span>رقم ${esc(String(no))}</span>` : ''}</div></div>
-    <div class="pd-meta pb">${[['التاريخ', fmtLong(date)], ...meta].map(([k, v, im]) => `<div${im ? ' class="wi"' : ''}>${im ? `<img src="${esc(im)}" alt="">` : ''}<p><span>${esc(k)}</span><b>${esc(v)}</b></p></div>`).join('')}</div>
+    <div class="pd-meta pb">${[['التاريخ', fmtLong(date)], ...meta].map(([k, v, im, bd]) => `<div${im ? ' class="wi"' : ''}>${im ? `<img src="${esc(im)}" alt="">` : ''}<p><span>${esc(k)}</span><b>${esc(v)}${bd ? ` <img class="pd-bdg" src="${esc(bd)}" alt="">` : ''}</b></p></div>`).join('')}</div>
     ${body || `<table class="pd-tbl"><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`}
     ${foot.length ? `<div class="pd-foot pb">${foot.map(([k, v, big]) => `<div class="${big ? 'big' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     ${note ? `<p class="pd-note pb">ملاحظة: ${esc(note)}</p>` : ''}
