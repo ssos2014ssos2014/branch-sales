@@ -158,7 +158,7 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 د</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 هـ</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -209,7 +209,7 @@ async function load() {
   if (!token) { $('view').innerHTML = '<p class="empty">الرابط ناقص. افتح الرابط الصحيح.</p>'; return; }
   const { data, error } = await sb.rpc('inv_data', { p_token: token });
   if (error) { $('view').innerHTML = `<p class="empty">${esc(errMsg(error))}</p>`; return; }
-  D = data; D.role = TABS[data.role] ? data.role : 'sales'; if (D.role !== 'manager') D.customers = D.customers.filter(c => !c.dist); D.dists = D.dists || []; D.ships = D.ships || [];
+  D = data; D.role = TABS[data.role] ? data.role : 'sales'; D.customers = D.customers.filter(c => !c.dist);   // فرع التوزيع بالتحويل المخزني فقط D.dists = D.dists || []; D.ships = D.ships || [];
   for (const s of [EXP, SALE, TR, COL]) s.date = s.date || D.today;
   if (!TAB || !TABS[D.role].some(t => t[0] === TAB)) TAB = TABS[D.role][0][0];
   const roleTxt = `${esc(D.title || '')}${D.label && D.label !== D.title ? ' · ' + esc(D.label) : ''}`;
