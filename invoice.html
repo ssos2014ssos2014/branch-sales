@@ -147,6 +147,9 @@
   .pdfd .pc-i { font-size: 11px; color: #8a8077; min-width: 16px; text-align: center; } .pdfd .pc img, .pdfd .pc .noimg { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; border: 1px solid #e6e1da; background: #f3efe9; display: block; }
   .pdfd .pc-n { flex: 1; min-width: 0; } .pdfd .pc-n b { font-size: 13.5px; display: block; } .pdfd .pc-n small { display: block; font-size: 11px; color: #7a6f66; } .pdfd .pc-n em { display: block; font-style: normal; font-size: 11.5px; color: #5b5149; }
   .pdfd .pc-q { min-width: 62px; text-align: center; background: var(--cc); color: #fff; border-radius: 8px; padding: 5px 6px; font-size: 19px; font-weight: 800; line-height: 1.1; } .pdfd .pc-q small { display: block; font-size: 10.5px; font-weight: 600; opacity: .9; }
+  .dist-b { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; } .dist-b img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
+  .done-h { display: flex; align-items: center; gap: 10px; } .done-h img { width: 48px; height: 48px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
+  .pdfd .pd-meta p { margin: 0; } .pdfd .pd-meta .wi { display: flex; align-items: center; gap: 10px; } .pdfd .pd-meta .wi img { width: 52px; height: 52px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e6e1da; }
   @media print {
     body * { visibility: hidden; } .receipt, .receipt * { visibility: visible; }
     .receipt { position: absolute; inset: 0 0 auto 0; border: 0; }
@@ -158,7 +161,7 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 هـ</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 و</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -369,7 +372,7 @@ function renderTr(v, bar) {
   if (!D.dists.length) { v.innerHTML = '<p class="empty">لا يوجد فرع توزيع.</p>'; return; }
   if (!TR.to || !D.dists.some(d => d.id === TR.to)) TR.to = (D.dists.find(d => /صادق/.test(d.name)) || D.dists[0]).id;
   v.innerHTML = `<div class="panel"><p class="step">تحويل من مخزن المصنع إلى فرع التوزيع (لا يُحسب فاتورة بيع)</p>
-      <div class="pdist">${D.dists.map(d => `<button class="pcat${d.id === TR.to ? ' on' : ''}" data-tto="${d.id}">${esc(d.name)}</button>`).join('')}</div>
+      <div class="pdist">${D.dists.map(d => `<button class="pcat dist-b${d.id === TR.to ? ' on' : ''}" style="--cc:#b45309" data-tto="${d.id}">${d.logo ? `<img src="${esc(d.logo)}" alt="">` : ''}<span>${esc(d.name)}</span></button>`).join('')}</div>
       <div class="row2" style="margin-top:10px"><label class="field">التاريخ<input class="in" type="date" id="tDate" value="${TR.date}" max="${D.today}" min="${addDays(D.today, -30)}"></label>
         <label class="field">ملاحظة (اختياري)<input class="in" id="tNote" maxlength="200" value="${esc(TR.note)}"></label></div></div>
     <div class="panel">${pickHtml(TR.pick)}</div><div class="panel"><p class="step">ملخص التحويل</p><div id="pkSum"></div></div>${goPanel('حفظ التحويل')}`;
@@ -384,7 +387,7 @@ async function submitTr() {
   const { error } = await sb.rpc('inv_transfer', { p_token: token, p_to: TR.to, p_date: TR.date, p_lines: lines, p_note: TR.note || null });
   TR.busy = false;
   if (error) { $('goBtn').disabled = false; return er(errMsg(error)); }
-  TR.done = { title: `✓ تم التحويل إلى ${d.name}`, pdf: qtyDoc('تحويل مخزني (ليس فاتورة بيع)', 'تحويل مخزني', null, TR.date, ls, [['إلى', d.name]], TR.note, '#b45309'), name: `تحويل مخزني ${TR.date}.pdf`, rows: ls };
+  TR.done = { logo: d.logo, title: `✓ تم التحويل إلى ${d.name}`, pdf: qtyDoc('تحويل مخزني (ليس فاتورة بيع)', 'تحويل مخزني', null, TR.date, ls, [['إلى', d.name, d.logo]], TR.note, '#b45309'), name: `تحويل مخزني ${TR.date}.pdf`, rows: ls };
   TR.pick = newPick(); TR.note = '';
   await load(); toast('تم التحويل');
 }
@@ -446,7 +449,7 @@ function renderDone(v, mode) {
     return;
   }
   const S = mode === 'exp' ? EXP : TR;
-  v.innerHTML = `<div class="panel"><p class="step" style="color:var(--accent)">${esc(S.done.title)}</p>
+  v.innerHTML = `<div class="panel"><p class="step done-h" style="color:var(--accent)">${S.done.logo ? `<img src="${esc(S.done.logo)}" alt="">` : ''}${esc(S.done.title)}</p>
     <div class="sum-list">${S.done.rows.map(x => `<div class="sum-row"><span>${esc(x.name)}</span><b class="num">${money(x.q)} <small>${esc(unitLbl(x.it))}</small></b><span></span></div>`).join('')}</div>
     <button class="btn btn-wa btn-block btn-lg" style="margin-top:12px" data-wa="${mode}">إرسال التقرير PDF للقروب</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-again="${mode}">${mode === 'exp' ? 'شحنة جديدة' : 'تحويل جديد'}</button></div>`;
@@ -591,7 +594,7 @@ const nowTxt = () => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { tim
 function pdfDoc({ kind, title, no, date, meta = [], cols, rows, body, foot = [], note, color = '#4a2c1d' }) {
   return `<div class="pd-top" style="--pc:${color}"><div class="pd-brand">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${esc(kind)}</p></div></div>
       <div class="pd-no"><b>${esc(title)}</b>${no != null ? `<span>رقم ${esc(String(no))}</span>` : ''}</div></div>
-    <div class="pd-meta pb">${[['التاريخ', fmtLong(date)], ...meta].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="pd-meta pb">${[['التاريخ', fmtLong(date)], ...meta].map(([k, v, im]) => `<div${im ? ' class="wi"' : ''}>${im ? `<img src="${esc(im)}" alt="">` : ''}<p><span>${esc(k)}</span><b>${esc(v)}</b></p></div>`).join('')}</div>
     ${body || `<table class="pd-tbl"><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`}
     ${foot.length ? `<div class="pd-foot pb">${foot.map(([k, v, big]) => `<div class="${big ? 'big' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     ${note ? `<p class="pd-note pb">ملاحظة: ${esc(note)}</p>` : ''}
