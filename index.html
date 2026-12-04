@@ -496,6 +496,9 @@
   .bz-prev { margin-top: 8px; border: 1.5px dashed color-mix(in srgb, var(--caramel) 60%, var(--line)); border-radius: 10px; padding: 6px 9px; background: color-mix(in srgb, var(--caramel) 7%, transparent); }
   .bz-prev .bz-ph { font-size: 12.5px; font-weight: 800; color: var(--caramel); margin-bottom: 2px; } .bz-prev .bz-ph small { font-weight: 400; color: var(--muted); }
   .bz-prev .meter i { background: var(--caramel); } .bz-due { margin-top: 6px; } .bz-due b { color: var(--rose); }
+  .sh-acts { white-space: nowrap; } .sh-ed { background: #eaf1ff; color: #1d4ed8; border: 1px solid #93b4f5; font-weight: 700; } .sh-del { background: #fdecec; color: #b42318; border: 1px solid #f0a8a8; font-weight: 700; } .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+  .sh-it { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font-size: 13.5px; } .sh-it.on { border-color: var(--ok-c); background: color-mix(in srgb, var(--ok-c) 6%, transparent); }
+  .sh-it small { display: block; font-size: 11px; color: var(--muted); } .sh-it .in { width: 80px; flex: none; }
   .fac-tools { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
   .ships-box .sh-row { cursor: pointer; } .ships-box .sh-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } .ships-box .sh-det > td { background: var(--bg); padding: 4px 10px 10px; }
   .sh-sep { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: #1d4ed8; font-weight: 800; font-size: 14.5px; } .sh-sep::before, .sh-sep::after { content: ''; flex: 1; border-top: 2px dashed color-mix(in srgb, #1d4ed8 40%, var(--line)); }
@@ -1318,7 +1321,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 ج</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 هـ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1369,6 +1372,14 @@
   <div id="impList" class="imp-list"></div>
   <p class="entry-status bad" id="impStatus" role="status"></p>
   <div class="dlg-actions"><button class="btn btn-primary" type="button" id="impGo">استيراد المحدد</button><button class="btn btn-ghost" type="button" id="impCancel">إلغاء</button></div>
+</dialog>
+<dialog id="shDlg" class="entry-dlg tr-dlg">
+  <form id="shForm" method="dialog">
+    <h2 style="font-size:18px" id="shTitle">تعديل الشحنة</h2>
+    <div id="shBody"></div>
+    <p class="entry-status bad" id="shStatus" role="status"></p>
+    <div class="dlg-actions"><button class="btn btn-primary" type="submit" id="shSave">حفظ التعديل</button><button class="btn btn-ghost" type="button" id="shCancel">إلغاء</button></div>
+  </form>
 </dialog>
 <dialog id="dsDlg" class="entry-dlg tr-dlg">
   <form id="dsForm" method="dialog">
@@ -5100,6 +5111,63 @@ async function loadFac() {
 const isFac = b => !!(b && b.invoice_mode);
 const isRepName = n => /مندوب|التوزيع|طارق/.test(n || '');
 function facStockItems(b) { return S.inv.items.filter(i => i.branch_id === b.id && ((i.cat || 'box') === 'box' || i.track_stock) && (i.active || Number(i.stock))); }
+// اسم الشحنة = تاريخ يوم الشحن هجري وميلادي
+const hijriD = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+const gregD2 = d => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+function shipName(s) { const same = S.fac.ships.filter(x => x.branch_id === s.branch_id && x.ship_date === s.ship_date).sort((a, b) => a.id - b.id), i = same.findIndex(x => x.id === s.id);
+  return `شحنة ${hijriD(s.ship_date)} — ${gregD2(s.ship_date)}${same.length > 1 && i >= 0 ? ` (${i + 1})` : ''}`; }
+// تعديل/حذف الشحنة (للإدارة فقط): ينعكس مباشرة على المخزن وكل السجلات
+let SHE = null;
+function openShipEdit(id) {
+  const s = S.fac.ships.find(x => x.id === id); if (!s) return; const b = S.byId[s.branch_id];
+  const rows = S.fac.stock.filter(m => m.ship_id === id), cur = {}; for (const m of rows) cur[m.item_id] = (cur[m.item_id] || 0) + Number(m.qty);
+  SHE = { s, rows };
+  const items = S.inv.items.filter(i => i.branch_id === s.branch_id && (i.active || cur[i.id]));
+  const cats = [['box', 'بوكس شوكولاتة'], ['kg', 'شوكولاتة بالكيلو'], ['block', 'شوكولاتو كومباوند (بلوك)'], ['bucket', 'سطول حشوات'], ['wbox', 'بوكسات بالوزن']];
+  $('shTitle').textContent = 'تعديل ' + shipName(s);
+  $('shBody').innerHTML = `<div class="sp2"><label class="field"><span>تاريخ الشحن</span><input class="in" type="date" id="shDate" max="${S.today}" value="${s.ship_date}"></label>
+      <label class="field"><span>ملاحظة</span><input class="in" id="shNote" maxlength="200" value="${esc(s.note || '')}"></label></div>
+    <p class="muted set-hint">عدّل الكميات (صفر = حذف الصنف من الشحنة). الفرق ينعكس مباشرة على مخزن المصنع.</p>
+    ${cats.map(([k, t]) => { const l = items.filter(i => (i.cat || 'box') === k); return l.length ? `<h4 class="inv-sub">${t}</h4><div class="sh-grid">${l.map(i => `<label class="sh-it${cur[i.id] ? ' on' : ''}"><span>${esc(i.name)}<small>في المخزن ${money(Number(i.stock) || 0)}</small></span><input class="in n sm" data-shq="${i.id}" value="${cur[i.id] != null ? cur[i.id] : ''}" placeholder="0" inputmode="decimal" dir="ltr"></label>`).join('')}</div>` : ''; }).join('')}`;
+  $('shStatus').textContent = ''; $('shDlg').showModal();
+}
+async function saveShipEdit(e) {
+  e.preventDefault(); const { s, rows } = SHE, b = S.byId[s.branch_id], st = $('shStatus'), d = $('shDate').value, note = $('shNote').value.trim() || null;
+  if (!d || d > S.today) { st.textContent = 'اختر تاريخاً صحيحاً'; return; }
+  const want = {};
+  for (const x of document.querySelectorAll('[data-shq]')) { const v = x.value.trim() === '' ? 0 : parseAmount(x.value); const it = S.inv.items.find(i => i.id === Number(x.dataset.shq));
+    if (isNaN(v) || v < 0) { st.textContent = `اكتب الكمية رقماً لـ "${it.name}"`; return; }
+    if (['box', 'block', 'bucket'].includes(it.cat || 'box') && v % 1) { st.textContent = `عدد "${it.name}" يجب أن يكون رقماً صحيحاً`; return; } want[it.id] = v; }
+  if (!Object.values(want).some(v => v > 0)) { st.textContent = 'الشحنة بدون أصناف. لحذفها استخدم زر حذف الشحنة'; return; }
+  $('shSave').disabled = true; let error;
+  try {
+    ({ error } = await sb.from('inv_ships').update({ ship_date: d, note }).eq('id', s.id)); if (error) throw error;
+    const byItem = {}; for (const m of rows) (byItem[m.item_id] = byItem[m.item_id] || []).push(m);
+    for (const id in want) {
+      const q = want[id], ex = byItem[id] || [];
+      if (ex.length) {
+        const [first, ...rest] = ex;
+        if (rest.length) { ({ error } = await sb.from('inv_stock').delete().in('id', rest.map(m => m.id))); if (error) throw error; }
+        if (q > 0) ({ error } = await sb.from('inv_stock').update({ qty: q, m_date: d }).eq('id', first.id));
+        else ({ error } = await sb.from('inv_stock').delete().eq('id', first.id));
+        if (error) throw error;
+      } else if (q > 0) {
+        const it = S.inv.items.find(i => i.id === Number(id));
+        ({ error } = await sb.from('inv_stock').insert({ branch_id: s.branch_id, item_id: it.id, m_date: d, qty: q, kind: 'add', unit_cost: Math.round(invUnitCost(it, null, b) * 100) / 100, note: 'شحنة', ship_id: s.id })); if (error) throw error;
+      }
+    }
+  } catch (x) { $('shSave').disabled = false; st.textContent = errMsg(x); await loadInv(); return; }
+  $('shSave').disabled = false; $('shDlg').close(); toast('تم تعديل الشحنة وتحديث المخزن'); await loadInv(); renderDetail(); renderGroups();
+}
+async function deleteShip(id) {
+  const s = S.fac.ships.find(x => x.id === id); if (!s) return;
+  const n = S.fac.stock.filter(m => m.ship_id === id).length;
+  if (!confirm(`حذف ${shipName(s)}؟\nتُحذف أصنافها (${n}) من المخزن ومن كل السجلات.`)) return;
+  const { error } = await sb.from('inv_ships').delete().eq('id', id);
+  if (error) return toast(errMsg(error), 'err');
+  toast('تم حذف الشحنة وتحديث المخزن'); await loadInv(); renderDetail(); renderGroups();
+}
+
 // ---------- شحنات المصنع المصدرة + المبيعات المباشرة من رابط مشرف المصنع ----------
 function shipsCard(b) {
   if (!S.fac.ok) return '';
@@ -5112,10 +5180,11 @@ function shipsCard(b) {
   return `<section class="acc-box ships-box">
     <div class="pay-h"><h3>📦 شحنات المصنع المصدرة</h3><span class="muted">${esc(repPeriod())}</span></div>
     <div class="cash-flow inv-k"><div><span>عدد الشحنات</span><b class="num">${ships.length}</b></div><div><span>الكمية المصدرة للمخزن</span><b class="num">${money(T(ships, 'qty'))}</b></div><div class="net"><span>التكلفة الإجمالية على المصنع</span><b class="num">${money(T(ships, 'cost'))}</b></div></div>
-    ${ships.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الشحنة</th><th>التاريخ</th><th class="n">عدد الأصناف</th><th class="n">الكمية</th><th class="n">التكلفة على المصنع</th><th>بواسطة</th></tr></thead><tbody>
-      ${ships.map(s => `<tr class="sh-row" data-shtog="${s.id}"><td><b>رقم ${s.id}</b> <small class="muted">▾</small></td><td>${esc(fmtShort(s.ship_date))}</td><td class="n num">${s.n}</td><td class="n num">${money(s.qty)}</td><td class="n num">${money(s.cost)}</td><td class="muted">${esc(s.by_label || '')}${s.note ? ` · ${esc(s.note)}` : ''}</td></tr>
-        <tr class="sh-det" data-shdet="${s.id}"${S.shOpen === s.id ? '' : ' hidden'}><td colspan="6"><table class="ld-tbl"><tbody>${s.ls.map(m => `<tr><td>${esc(nm(m.item_id))}</td><td class="n num">${money(Number(m.qty))} <small class="muted">${esc(un(m.item_id))}</small></td><td class="n num muted">${money(Number(m.unit_cost))}</td><td class="n num">${money(Math.round(Number(m.qty) * Number(m.unit_cost) * 100) / 100)}</td></tr>`).join('')}</tbody></table></td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="2">المجموع</td><td class="n">${T(ships, 'n')}</td><td class="n">${money(T(ships, 'qty'))}</td><td class="n">${money(T(ships, 'cost'))}</td><td></td></tr></tfoot></table></div>` : '<p class="muted">لا توجد شحنات في هذه الفترة.</p>'}
+    ${ships.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الشحنة</th><th class="n">عدد الأصناف</th><th class="n">الكمية</th><th class="n">التكلفة على المصنع</th><th>بواسطة</th>${VIEW ? '' : '<th></th>'}</tr></thead><tbody>
+      ${ships.map(s => `<tr class="sh-row" data-shtog="${s.id}"><td><b>${esc(shipName(s))}</b> <small class="muted">▾</small></td><td class="n num">${s.n}</td><td class="n num">${money(s.qty)}</td><td class="n num">${money(s.cost)}</td><td class="muted">${esc(s.by_label || '')}${s.note ? ` · ${esc(s.note)}` : ''}</td>${VIEW ? '' : `<td class="n sh-acts"><button class="btn btn-sm sh-ed" data-shedit="${s.id}">✎ تعديل</button> <button class="btn btn-sm sh-del" data-shdel="${s.id}">🗑 حذف</button></td>`}</tr>
+        <tr class="sh-det" data-shdet="${s.id}"${S.shOpen === s.id ? '' : ' hidden'}><td colspan="${VIEW ? 5 : 6}"><table class="ld-tbl"><tbody>${s.ls.map(m => `<tr><td>${esc(nm(m.item_id))}</td><td class="n num">${money(Number(m.qty))} <small class="muted">${esc(un(m.item_id))}</small></td><td class="n num muted">${money(Number(m.unit_cost))}</td><td class="n num">${money(Math.round(Number(m.qty) * Number(m.unit_cost) * 100) / 100)}</td></tr>`).join('')}</tbody></table></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>المجموع</td><td class="n">${T(ships, 'n')}</td><td class="n">${money(T(ships, 'qty'))}</td><td class="n">${money(T(ships, 'cost'))}</td><td></td>${VIEW ? '' : '<td></td>'}</tr></tfoot></table></div>
+      <p class="muted set-hint">تعديل الشحنة أو حذفها للإدارة فقط، وينعكس مباشرة على كميات مخزن المصنع وعلى كل السجلات.</p>` : '<p class="muted">لا توجد شحنات في هذه الفترة.</p>'}
     <div class="sh-sep"><span>مبيعات مباشرة من رابط مشرف المصنع</span></div>
     ${sales.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>العميل</th><th class="n">عدد الأصناف</th><th class="n">الكمية</th><th class="n">التكلفة على المصنع</th><th class="n">مبلغ البيع</th></tr></thead><tbody>
       ${sales.map(v => { const ls = v.invoice_lines || []; return `<tr data-invview="${v.id}" class="sh-row"><td><b>${v.inv_no}</b></td><td>${esc(fmtShort(v.inv_date))}</td><td>${esc(acc(v.account_id))}</td><td class="n num">${ls.length}</td><td class="n num">${money(ls.reduce((a, l) => a + Number(l.qty), 0))}</td><td class="n num">${money(v.cost_total)}</td><td class="n num ok">${money(v.total)}</td></tr>`; }).join('')}</tbody>
@@ -5400,8 +5469,8 @@ function stockCard(b) {
     ${VIEW ? '' : '<button class="btn btn-primary btn-sm tr-btn" data-stktr="1">⇄ تحويل مخزني إلى فرع التوزيع</button>'}
     <p class="muted set-hint">البوكس الذي له مخزون لا يقدر الموظف يبيع منه أكثر من المتوفر. حذف الفاتورة يرجع العدد للمخزن. التحويل لفرع التوزيع ينقص المخزن ولا يُحسب فاتورة بيع.</p>
     ${log.length ? `<h4 class="inv-sub">حركات المخزون</h4><table class="ld-tbl stk-log"><thead><tr><th>التاريخ</th><th>البوكس</th><th>الحركة</th><th class="n">العدد</th><th></th></tr></thead><tbody>
-      ${log.map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(nm(m.item_id))}</td><td>${m.kind === 'add' ? 'إضافة' : m.kind === 'adjust' ? 'جرد' : m.kind === 'transfer' ? `تحويل إلى ${esc(S.byId[m.to_branch_id] ? label(S.byId[m.to_branch_id]) : 'فرع')}` : esc(m.note || 'فاتورة')}${m.note && m.kind !== 'invoice' ? ` <small class="muted">${esc(m.note)}</small>` : ''}</td>
-        <td class="n num ${Number(m.qty) > 0 ? 'ok' : 'no'}">${Number(m.qty) > 0 ? '+' : '−'}${money(Math.abs(Number(m.qty)))}</td><td class="n">${!VIEW && m.kind !== 'invoice' ? `<button class="icon-x sm" data-stkdel="${m.id}" aria-label="حذف الحركة">×</button>` : ''}</td></tr>`).join('')}</tbody></table>
+      ${log.map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(nm(m.item_id))}</td><td>${m.kind === 'add' && m.ship_id && S.fac.ships.find(x => x.id === m.ship_id) ? esc(shipName(S.fac.ships.find(x => x.id === m.ship_id))) : m.kind === 'add' ? 'إضافة' : m.kind === 'adjust' ? 'جرد' : m.kind === 'transfer' ? `تحويل إلى ${esc(S.byId[m.to_branch_id] ? label(S.byId[m.to_branch_id]) : 'فرع')}` : esc(m.note || 'فاتورة')}${m.note && m.kind !== 'invoice' ? ` <small class="muted">${esc(m.note)}</small>` : ''}</td>
+        <td class="n num ${Number(m.qty) > 0 ? 'ok' : 'no'}">${Number(m.qty) > 0 ? '+' : '−'}${money(Math.abs(Number(m.qty)))}</td><td class="n sh-acts">${VIEW ? '' : m.ship_id ? `<button class="btn btn-sm sh-ed" data-shedit="${m.ship_id}">✎ تعديل</button> <button class="btn btn-sm sh-del" data-shdel="${m.ship_id}">🗑 حذف</button>` : m.kind !== 'invoice' ? `<button class="icon-x sm" data-stkdel="${m.id}" aria-label="حذف الحركة">×</button>` : ''}</td></tr>`).join('')}</tbody></table>
       ${S.fac.stock.filter(m => m.branch_id === b.id).length > 15 ? `<button class="btn btn-ghost btn-sm" data-stkall="1" style="margin-top:6px">${S.stkAll ? 'عرض أقل' : 'عرض كل الحركات'}</button>` : ''}` : ''}
   </section>`;
 }
@@ -6174,7 +6243,7 @@ function renderDetail() {
     </div>
     ${fac ? custCard(brs[0]) : ''}
     ${!multi ? invCard(brs[0]) : ''}
-    ${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة</button></div>${S.shipsOn ? shipsCard(brs[0]) : ''}` : ''}
+    ${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn !== false ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة ${S.shipsOn !== false ? '▴' : '▾'}</button></div>${S.shipsOn !== false ? shipsCard(brs[0]) : ''}` : ''}
     ${fac ? stockCard(brs[0]) : ''}
     ${fac ? facSumCard(true) : ''}
     ${!multi && !fac ? distCard(brs[0]) : ''}
@@ -6191,8 +6260,10 @@ function renderDetail() {
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
   $('detail').onchange = e => distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog]'); if (!t) return;
-    if (t.dataset.shipson) { S.shipsOn = !S.shipsOn; renderDetail(); if (S.shipsOn) document.querySelector('.ships-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel]'); if (!t) return;
+    if (t.dataset.shedit) { e.stopPropagation(); return VIEW ? null : openShipEdit(Number(t.dataset.shedit)); }
+    if (t.dataset.shdel) { e.stopPropagation(); return VIEW ? null : deleteShip(Number(t.dataset.shdel)); }
+    if (t.dataset.shipson) { S.shipsOn = S.shipsOn === false; renderDetail(); if (S.shipsOn) document.querySelector('.ships-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (t.dataset.shtog) { S.shOpen = S.shOpen === Number(t.dataset.shtog) ? null : Number(t.dataset.shtog); document.querySelectorAll('[data-shdet]').forEach(r => r.hidden = Number(r.dataset.shdet) !== S.shOpen); return; } if (t.dataset.stktr) return openTrDlg(); if (t.dataset.dsadd || t.dataset.difadd || t.dataset.difdel || t.dataset.dsdel) return distAction(t); stockAction(t); };
 }
 // =====================================================================
@@ -7427,6 +7498,7 @@ $('payBtn').onclick = () => S.view === 'pay' ? closeDetail() : openPay();
 $('payView').addEventListener('click', payClick); $('payView').addEventListener('change', payChange); $('payView').addEventListener('input', payInput);
 $('cashView').addEventListener('click', cashClick); $('cashView').addEventListener('change', cashChange);
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
+$('shForm').addEventListener('submit', saveShipEdit); $('shCancel').onclick = () => $('shDlg').close();
 $('dsForm').addEventListener('submit', saveDs); $('dsCancel').onclick = () => $('dsDlg').close(); $('dsBody').addEventListener('input', dsCalc); $('dsBody').addEventListener('change', e => { if (e.target.id === 'dsD') { $('dsD2').hidden = !!e.target.value; } dsCalc(); });
 $('trForm').addEventListener('submit', saveTr); $('trCancel').onclick = () => $('trDlg').close(); $('trBody').addEventListener('input', trCalc);
 $('mvEForm').addEventListener('submit', saveMvEdit); $('mvECancel').onclick = () => $('mvEDlg').close();

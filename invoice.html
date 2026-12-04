@@ -158,7 +158,7 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ج</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 د</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -187,6 +187,11 @@ const itemOf = id => D.items.find(i => i.id === Number(id));
 const CATS = { box: 'بوكس شوكولاتة', kg: 'شوكولاتة بالكيلو', block: 'شوكولاتو كومباوند (بلوك)', bucket: 'سطول حشوات', wbox: 'بوكسات بالوزن', other: 'أخرى (اكتب)' };
 const CAT_CLR = { box: '#4a2c1d', kg: '#b45309', block: '#0f766e', bucket: '#1d4ed8', wbox: '#be185d', other: '#475569' };
 const CAT_ORDER = ['box', 'kg', 'block', 'bucket', 'wbox'];
+// اسم الشحنة = تاريخ يوم الشحن هجري وميلادي (ورقم ترتيبها إن تعددت في نفس اليوم)
+const hijri = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+const gregD = d => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+function shipName(s) { const same = (D.ships || []).filter(x => x.date === s.date).sort((a, b) => a.id - b.id), i = same.findIndex(x => x.id === s.id); return `شحنة ${hijri(s.date)} — ${gregD(s.date)}${same.length > 1 && i >= 0 ? ` (${i + 1})` : ''}`; }
+const shipDoc = (s, ls) => qtyDoc(shipName(s), 'شحنة بضاعة', null, s.date, ls, [['التاريخ الهجري', hijri(s.date)]], s.note, '#4a2c1d');
 const SIZE_ORDER = ['500 جم', '1 كيلو', '5 كيلو'];
 const catOf = it => it.cat || 'box';
 const isInt = it => ['box', 'block', 'bucket'].includes(catOf(it));
@@ -345,9 +350,12 @@ async function submitExp() {
   const { data, error } = await sb.rpc('inv_export', { p_token: token, p_date: EXP.date, p_lines: lines, p_note: EXP.note || null });
   EXP.busy = false;
   if (error) { $('goBtn').disabled = false; $('goBtn').textContent = 'حفظ وإرسال للواتساب'; return er(errMsg(error)); }
-  EXP.done = { title: `✓ تم حفظ الشحنة رقم ${data.id} وإضافتها لمخزن المصنع`, pdf: qtyDoc('شحنة مصدرة لمخزن المصنع', 'شحنة بضاعة', data.id, EXP.date, ls, [], EXP.note, '#4a2c1d'), name: `شحنة ${data.id}.pdf`, rows: ls };
+  const sh = { id: data.id, date: EXP.date, note: EXP.note };
   EXP.pick = newPick(); EXP.note = '';
-  await load(); toast('تم حفظ الشحنة');
+  await load();
+  const nm = shipName(sh);
+  EXP.done = { title: `✓ تم حفظ ${nm} وإضافتها لمخزن المصنع`, pdf: shipDoc(sh, ls), name: `${nm}.pdf`, rows: ls };
+  render(); toast('تم حفظ الشحنة');
 }
 const linesTxt = ls => ls.map(x => `• ${x.name}: ${money(x.q)} ${unitLbl(x.it)}`);
 function expText(no, date, note, ls) {
@@ -459,7 +467,7 @@ function invText(v) {
 function renderLog(v) {
   const mine = D.invoices.filter(x => D.role === 'manager' ? true : x.by === 'supervisor');
   v.innerHTML = `<div class="panel"><p class="step">الشحنات المصدرة للمخزن (آخر 30 يوماً)</p>
-    <div class="inv-list">${D.ships.map(s => `<div class="inv-row"><span><b>شحنة ${s.id}</b> · ${esc(fmtShort(s.date))}<small>${(s.lines || []).map(l => `${esc(l.name)}: ${money(l.qty)}`).join(' · ')}${s.note ? ' · ' + esc(s.note) : ''}</small></span>
+    <div class="inv-list">${D.ships.map(s => `<div class="inv-row"><span><b>${esc(shipName(s))}</b><small>${(s.lines || []).map(l => `${esc(l.name)}: ${money(l.qty)}`).join(' · ')}${s.note ? ' · ' + esc(s.note) : ''}</small></span>
       <button class="btn btn-ghost btn-sm" data-wship="${s.id}">PDF</button></div>`).join('') || '<p class="empty">لا توجد شحنات.</p>'}</div></div>
     <div class="panel"><p class="step">${D.role === 'manager' ? 'فواتير المبيعات' : 'المبيعات المباشرة من هذا الرابط'}</p>
     <div class="inv-list">${mine.map(x => `<div class="inv-row"><span><b>فاتورة ${x.no}</b> · ${esc((custOf(x.account_id) || {}).name || '')}<small>${esc(fmtShort(x.date))} · ${(x.lines || []).length} صنف</small></span><span class="num">${money(x.total)}</span>
@@ -654,7 +662,7 @@ document.addEventListener('click', async e => {
   if (d.wa) { const x = ({ exp: EXP, tr: TR })[d.wa].done; return sendPdf(x.pdf, x.name, b); }
   if (d.wcol) return sendPdf(colDoc(COL.done), `سند تحصيل ${COL.done.id}.pdf`, b);
   if (d.colnew) { COL.done = null; return render(); }
-  if (d.wship) { const s = D.ships.find(x => x.id === Number(d.wship)); if (s) sendPdf(qtyDoc('شحنة مصدرة لمخزن المصنع', 'شحنة بضاعة', s.id, s.date, (s.lines || []).map(l => ({ name: l.name, q: Number(l.qty), it: itemOf(l.item_id) || { unit: l.unit } })), [], s.note, '#4a2c1d'), `شحنة ${s.id}.pdf`, b); return; }
+  if (d.wship) { const s = D.ships.find(x => x.id === Number(d.wship)); if (s) sendPdf(shipDoc(s, (s.lines || []).map(l => ({ name: l.name, q: Number(l.qty), it: itemOf(l.item_id) || { unit: l.unit } }))), `${shipName(s)}.pdf`, b); return; }
   if (d.cpick) { COL.cust = Number(d.cpick); return render(); }
   if (d.cchange) { COL.cust = null; return render(); }
   if (d.q) {
