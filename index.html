@@ -497,6 +497,7 @@
   .bz-prev .bz-ph { font-size: 12.5px; font-weight: 800; color: var(--caramel); margin-bottom: 2px; } .bz-prev .bz-ph small { font-weight: 400; color: var(--muted); }
   .bz-prev .meter i { background: var(--caramel); } .bz-due { margin-top: 6px; } .bz-due b { color: var(--rose); }
   .bk-name { min-width: 150px; } .bk-img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); display: block; margin-bottom: 4px; }
+  .ob-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .ob-form .in { width: auto; flex: 1 1 140px; padding: 7px 9px; } .ob-box { border-color: color-mix(in srgb, var(--caramel) 40%, var(--line)); }
   .sh-acts { white-space: nowrap; } .sh-ed { background: #eaf1ff; color: #1d4ed8; border: 1px solid #93b4f5; font-weight: 700; } .sh-del { background: #fdecec; color: #b42318; border: 1px solid #f0a8a8; font-weight: 700; } .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
   .sh-it { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font-size: 13.5px; } .sh-it.on { border-color: var(--ok-c); background: color-mix(in srgb, var(--ok-c) 6%, transparent); }
   .sh-it small { display: block; font-size: 11px; color: var(--muted); } .sh-it .in { width: 80px; flex: none; }
@@ -1322,7 +1323,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 و</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 ز</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -4572,15 +4573,15 @@ function acctCard(b) {
     <p class="muted set-hint">"أخرى" = ما لم يُوزَّع على الفروع (ومنه المبيعات القديمة قبل التوزيع). عدّل أي يوم بزر ✎ في الجدول بالأسفل. السداد من التحصيل اليومي وتحصيل الإدارة، والمردود يُخصم من فواتير الفرع.</p>
   </section>`;
 }
-// رصيد متبقي من الشهر السابق لكل فرع فرعي (البازل)
+// المديونية السابقة لكل فرع فرعي (البازل)
 function acctPriorHtml(b, list) {
   const rows = list.filter(r => r.f && Math.abs(r.f.prior) > 0.004); if (!rows.length) return '';
   const T = k => rows.reduce((a, r) => a + r.f[k], 0), mm = v => money(Math.round(v * 100) / 100);
-  return `<div class="prior-box"><h4>رصيد متبقي من الشهر السابق <small>(${esc(priorMonthTxt())})</small></h4>
-    <table class="ld-tbl"><thead><tr><th>الفرع</th><th class="n">الرصيد السابق</th><th class="n">خُصم من تحصيل هذا الشهر</th><th class="n">المتبقي من السابق</th><th class="n">متبقي هذا الشهر</th><th class="n">إجمالي المستحق</th></tr></thead><tbody>
+  return `<div class="prior-box"><h4>المديونية السابقة <small>(${esc(priorMonthTxt())})</small></h4>
+    <table class="ld-tbl"><thead><tr><th>الفرع</th><th class="n">الرصيد السابق</th><th class="n">سُدد منه (الزائد)</th><th class="n">المتبقي من السابق</th><th class="n">متبقي هذا الشهر</th><th class="n">إجمالي المستحق</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n num pr">${r.f.prior < 0 ? 'لهم ' + mm(-r.f.prior) : mm(r.f.prior)}</td><td class="n num ok">${mm(r.f.toP)}</td><td class="n num">${r.f.left > 0.004 ? mm(r.f.left) : r.f.prior > 0 ? '✓' : '—'}</td><td class="n num">${r.rest < -0.004 ? negMoney(-r.rest) : mm(r.rest)}</td><td class="n num"><b>${mm(r.f.left + r.rest)}</b></td></tr>`).join('')}</tbody>
     <tfoot><tr><td>المجموع</td><td class="n pr">${mm(T('prior'))}</td><td class="n ok">${mm(T('toP'))}</td><td class="n">${mm(T('left'))}</td><td class="n">${mm(rows.reduce((a, r) => a + r.rest, 0))}</td><td class="n">${mm(T('left') + rows.reduce((a, r) => a + r.rest, 0))}</td></tr></tfoot></table>
-    <p class="muted pf-n">التحصيل الموزع على كل فرع يُخصم من رصيده السابق أولاً حتى ينتهي، ثم من فواتير هذا الشهر.</p></div>`;
+    <p class="muted pf-n">التحصيل يُحسب لفواتير هذا الشهر أولاً، وما زاد عنها يُخصم من الرصيد السابق. المتبقي آخر الشهر يُضاف للمديونية السابقة في الشهر التالي.</p></div>`;
 }
 // تعديل الإدارة لأي يوم سابق (المبيعات، التحصيل، والتوزيع)
 let seRow = null;
@@ -4774,7 +4775,7 @@ function bazelBox(g) {   // حساب كل مصدر (البازل/المصنع) �
     ${hasPr ? (f.credit ? `<div class="bz-prev ok"><p class="bz-ph">رصيد سابق لصالح الفرع</p><div class="sub"><span>الرصيد</span><b class="ok">${money(f.credit)}</b></div><small class="muted">يُخصم من مشتريات هذا الشهر</small></div>`
       : `<div class="bz-prev"><p class="bz-ph">مديونية سابقة <small>(${esc(priorMonthTxt())})</small></p>
       <div class="sub"><span>المديونية السابقة</span><b>${money(f.prior)}</b></div>
-      <div class="sub"><span>سُدد منها هذا الشهر</span><b class="ok">${money(f.toP)}</b></div>
+      <div class="sub"><span>سُدد منها (من الزائد)</span><b class="ok">${money(f.toP)}</b></div>
       <div class="sub"><span>المتبقي منها</span><b class="${f.left > 0.004 ? 'no' : 'ok'}">${f.left > 0.004 ? money(f.left) : '✓ صفر'}</b></div>
       <div class="meter"><i style="width:${Math.min(100, f.prior ? f.toP / f.prior * 100 : 0)}%"></i></div></div>`) : ''}
     ${hasPr && !f.credit ? `<div class="sub bz-due"><span>إجمالي المستحق</span><b>${money(Math.round((f.curRest + f.left) * 100) / 100)}</b></div>` : ''}</div>`; }).join('');
@@ -4793,7 +4794,7 @@ function purchPanel(b) {
   let body = '';
   if (tab.startsWith('src:')) {
     const x = srcs.find(z => 'src:' + z.sid === tab), nm = x.src ? x.src.name : 'المورد';
-    body = `<p class="muted set-hint" style="margin-top:0">تُسجَّل تلقائياً من ${x.src && x.src.invoice_mode ? 'فواتير' : 'إدخال'} ${esc(nm)} لهذا الفرع (${x.accs.map(a => esc(a.name)).join('، ')})، وأي تحصيل من ${esc(nm)} يُخصم من المتبقي${Math.abs(x.pr) > 0.004 ? ' (من رصيد الشهر السابق أولاً)' : ''}.</p>
+    body = `<p class="muted set-hint" style="margin-top:0">تُسجَّل تلقائياً من ${x.src && x.src.invoice_mode ? 'فواتير' : 'إدخال'} ${esc(nm)} لهذا الفرع (${x.accs.map(a => esc(a.name)).join('، ')})، وأي تحصيل من ${esc(nm)} يُخصم من المتبقي${Math.abs(x.pr) > 0.004 ? ' (لهذا الشهر أولاً، والزائد من الرصيد السابق)' : ''}.</p>
         <div class="pur-kpis sm">${kpi('المشتريات', x.inv)}${x.ret ? kpi('المردود', x.ret) : ''}${kpi('المسدد للشهر الحالي', x.f.curPaid, ' ok')}${kpi('المتبقي من الشهر', x.f.curRest, x.f.curRest > 0.004 ? ' due' : ' ok')}</div>
         ${priorFrame(x.f, 'pur')}
         ${x.list.length ? `<div class="pur-list"><div class="pur-r hd"><span>التاريخ</span><span class="n">الفاتورة</span><span class="n">السداد</span></div>
@@ -4809,7 +4810,7 @@ function purchPanel(b) {
         <input class="in" id="puN" maxlength="120" placeholder="ملاحظة (اختياري)"></div>
         <datalist id="puSups">${sups.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
         <button class="btn btn-primary btn-sm" data-puadd="${isPay ? 'payment' : 'purchase'}">${isPay ? '+ إضافة سداد' : '+ إضافة مشتريات'}</button></div>`}
-      ${isPay ? `<p class="muted set-hint">سدادات للموردين بدون شراء جديد (سداد البازل والمصنع يُحسب تلقائياً من تحصيلهما).${Math.abs(pOt) > 0.004 ? ' تُخصم أولاً من رصيد الموردين المتبقي من الشهر السابق.' : ''}</p>` : ''}
+      ${isPay ? `<p class="muted set-hint">سدادات للموردين بدون شراء جديد (سداد البازل والمصنع يُحسب تلقائياً من تحصيلهما).${Math.abs(pOt) > 0.004 ? ' تُحسب لمشتريات هذا الشهر أولاً، والزائد يُخصم من رصيد الموردين السابق.' : ''}</p>` : ''}
       ${!isPay ? priorFrame(fo, 'pur', 'رصيد الموردين الآخرين') : ''}
       ${rows.length ? `<div class="pur-list">${rows.slice().reverse().map(p => `<div class="pur-r e"><span>${esc(fmtShort(p.p_date))}</span>
           <span>${esc(p.supplier || '—')}${p.method ? ` <small class="muted">· ${PM_LBL[p.method]}</small>` : ''}${p.note ? `<small class="muted d">${esc(p.note)}</small>` : ''}</span>
@@ -4817,8 +4818,8 @@ function purchPanel(b) {
         <div class="pur-r ft"><span>المجموع</span><span></span><b class="n num">${money(isPay ? sPay : sOth)}</b></div></div>`
         : `<p class="muted">${isPay ? 'لا توجد سدادات' : 'لا توجد مشتريات أخرى'} في هذه الفترة.</p>`}`;
   }
-  const pfAll = hasPrior ? `<div class="prior-box pur-prior"><h4>رصيد متبقي من الشهر السابق <small>(${esc(priorMonthTxt())})</small></h4>
-      <table class="ld-tbl"><thead><tr><th>المورد</th><th class="n">الرصيد السابق</th><th class="n">خُصم من سداد هذا الشهر</th><th class="n">المتبقي منه</th></tr></thead><tbody>
+  const pfAll = hasPrior ? `<div class="prior-box pur-prior"><h4>المديونية السابقة <small>(${esc(priorMonthTxt())})</small></h4>
+      <table class="ld-tbl"><thead><tr><th>المورد</th><th class="n">الرصيد السابق</th><th class="n">سُدد منه (الزائد)</th><th class="n">المتبقي منه</th></tr></thead><tbody>
       ${[...srcs.map(x => [x.src ? x.src.name : 'المورد', x.f]), ...(Math.abs(pOt) > 0.004 ? [['موردين آخرين', fo]] : [])].filter(([, f]) => Math.abs(f.prior) > 0.004).map(([n, f]) => `<tr><td>${esc(n)}</td><td class="n num pr">${f.prior < 0 ? 'لهم ' + money(-f.prior) : money(f.prior)}</td><td class="n num ok">${money(f.toP)}</td><td class="n num"><b>${f.left > 0.004 ? money(f.left) : f.prior > 0 ? '✓ تم سداده' : '—'}</b></td></tr>`).join('')}</tbody></table>
       <p class="pf-due">إجمالي المستحق (السابق + الشهر الحالي): <b class="num">${money(Math.round((tRest + srcs.reduce((a, x) => a + x.f.left, 0) + fo.left) * 100) / 100)}</b></p></div>` : '';
   return `<section class="pur-box" id="purBox">
@@ -5169,6 +5170,43 @@ async function deleteShip(id) {
   toast('تم حذف الشحنة وتحديث المخزن'); await loadInv(); renderDetail(); renderGroups();
 }
 
+// ---------- الرصيد الافتتاحي لمديونية السوق (للإدارة) ----------
+function openingCard(b) {
+  if (VIEW) return '';
+  if (S.opening == null) return '<section class="acc-box"><p class="st-note">لإضافة رصيد افتتاحي لمديونية السوق شغّل ملف opening.sql في Supabase مرة واحدة.</p></section>';
+  const rows = S.opening.filter(o => o.branch_id === b.id), accs = accOf(b.id), an = id => id ? ((S.accounts.find(a => a.id === id) || {}).name || 'عميل محذوف') : 'على الفرع (غير موزع)';
+  const tot = rows.reduce((a, o) => a + Number(o.amount), 0);
+  return `<section class="acc-box ob-box">
+    <div class="pay-h"><h3>الرصيد الافتتاحي لمديونية السوق</h3><span class="muted">يُضاف للمديونية السابقة ويُبنى عليه كل شهر</span></div>
+    ${rows.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>على</th><th class="n">المبلغ</th><th>بتاريخ</th><th>ملاحظة</th><th></th></tr></thead><tbody>
+      ${rows.map(o => `<tr><td><b>${esc(an(o.account_id))}</b></td><td class="n num ${Number(o.amount) < 0 ? 'ok' : 'no'}">${Number(o.amount) < 0 ? 'لهم ' + money(-o.amount) : money(o.amount)}</td><td>${esc(fmtShort(o.as_of))}</td><td class="muted">${esc(o.note || '')}</td><td><button class="icon-x sm" data-obdel="${o.id}" aria-label="حذف">×</button></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>المجموع</td><td class="n">${tot < 0 ? 'لهم ' + money(-tot) : money(tot)}</td><td colspan="3"></td></tr></tfoot></table></div>` : '<p class="muted set-hint">لا يوجد رصيد افتتاحي.</p>'}
+    <div class="ob-form">
+      ${accs.length ? `<select class="in" id="obAcc"><option value="">على الفرع ككل (غير موزع)</option>${accs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>` : ''}
+      <select class="in" id="obType"><option value="1">مديونية عليه</option><option value="-1">رصيد له</option></select>
+      <input class="in" id="obAmt" inputmode="decimal" dir="ltr" placeholder="المبلغ">
+      <input class="in" type="date" id="obDate" value="${addDays(S.from, -1)}" max="${S.today}" title="تاريخ الرصيد">
+      <input class="in" id="obNote" maxlength="120" placeholder="ملاحظة (اختياري)">
+      <button class="btn btn-primary btn-sm" data-obadd="${b.id}">+ إضافة رصيد افتتاحي</button></div>
+    <p class="muted set-hint">مثال: مديونية السوق على البازل قبل بداية البرنامج. اختر العميل/الفرع إن كانت عليه بالتحديد، أو "على الفرع ككل". يظهر الرصيد ضمن "المديونية السابقة" في الكروت، والتحصيل الزائد عن فواتير الشهر يُخصم منه.</p>
+  </section>`;
+}
+async function openingAction(t) {
+  let error;
+  if (t.dataset.obadd) {
+    const v = parseAmount($('obAmt').value || ''), d = $('obDate').value;
+    if (isNaN(v) || v <= 0) { $('obAmt').focus(); return toast('اكتب المبلغ', 'err'); }
+    if (!d) return toast('اختر التاريخ', 'err');
+    ({ error } = await sb.from('opening_balances').insert({ branch_id: Number(t.dataset.obadd), account_id: $('obAcc') && $('obAcc').value ? Number($('obAcc').value) : null, amount: v * Number($('obType').value), as_of: d, note: $('obNote').value.trim() || null }));
+    if (!error) toast('تمت إضافة الرصيد الافتتاحي');
+  } else if (t.dataset.obdel) {
+    if (!confirm('حذف هذا الرصيد الافتتاحي؟')) return;
+    ({ error } = await sb.from('opening_balances').delete().eq('id', Number(t.dataset.obdel)));
+  } else return;
+  if (error) return toast(/opening_balances|schema cache/i.test(error.message || '') ? 'شغّل ملف opening.sql أولاً' : errMsg(error), 'err');
+  await reload();
+}
+
 // ---------- شحنات المصنع المصدرة + المبيعات المباشرة من رابط مشرف المصنع ----------
 function shipsCard(b) {
   if (!S.fac.ok) return '';
@@ -5430,7 +5468,7 @@ function facBox(g) {
       <tfoot><tr><td>المجموع</td><td class="num">${mm2(tInv)}</td><td class="num ok">${mm2(T('curPaid'))}</td><td class="num">${mm2(T('curRest'))}</td></tr></tfoot></table>
     ${tPr > 0.004 ? `<div class="bz-prev fc-prev"><p class="bz-ph">رصيد مستحق على العملاء من الفترات السابقة</p>
       <div class="sub"><span>المتبقي من ${esc(priorMonthTxt())} وما قبله</span><b>${mm2(tPr)}</b></div>
-      <div class="sub"><span>سُدد منه هذا الشهر</span><b class="ok">${mm2(tToP)}</b></div>
+      <div class="sub"><span>سُدد منه (من الزائد)</span><b class="ok">${mm2(tToP)}</b></div>
       <div class="sub"><span>المتبقي منه</span><b class="${tLeft > 0.004 ? 'no' : 'ok'}">${tLeft > 0.004 ? mm2(tLeft) : '✓ صفر'}</b></div>
       <div class="meter"><i style="width:${Math.min(100, tToP / tPr * 100)}%"></i></div>
       ${tLeft > 0.004 ? `<div class="fc-pl">${pr.filter(r => r.f.left > 0.004).map(r => `<span>${esc(facCName(r))} <b class="num">${mm2(r.f.left)}</b></span>`).join('')}</div>` : ''}</div>
@@ -5452,7 +5490,7 @@ function custCard(b) {
         ${hasPr ? `<td class="n num pr">${Math.abs(r.f.prior) > 0.004 ? (r.f.prior < 0 ? 'له ' + mm2(-r.f.prior) : mm2(r.f.prior)) : '—'}</td><td class="n num ok">${r.f.toP ? mm2(r.f.toP) : '—'}</td><td class="n num">${r.f.prior > 0.004 ? (r.f.left > 0.004 ? mm2(r.f.left) : '✓') : '—'}</td>` : ''}
         <td class="n num"><b>${mm2(r.f.curRest + r.f.left)}</b></td></tr>`).join('') || `<tr><td colspan="${hasPr ? 8 : 5}" class="muted">لا يوجد عملاء.</td></tr>`}</tbody>
       <tfoot><tr><td>المجموع</td><td class="n">${mm2(tInv)}</td><td class="n ok">${mm2(T('curPaid'))}</td><td class="n">${mm2(T('curRest'))}</td>${hasPr ? `<td class="n pr">${mm2(T('prior'))}</td><td class="n ok">${mm2(T('toP'))}</td><td class="n">${mm2(T('left'))}</td>` : ''}<td class="n">${mm2(T('curRest') + T('left'))}</td></tr></tfoot></table></div>
-    <p class="muted set-hint">الفواتير بعد الخصم والمردود. أي تحصيل من العميل يُخصم أولاً من رصيده المستحق من الفترات السابقة حتى يصل صفر، ثم من فواتير الفترة الحالية.</p></section>`;
+    <p class="muted set-hint">الفواتير بعد الخصم والمردود. التحصيل يُحسب لفواتير الفترة الحالية أولاً، وما زاد عنها يُخصم من رصيد العميل المستحق من الفترات السابقة حتى يصل صفر.</p></section>`;
 }
 function stockCard(b) {
   if (!S.inv.ok) return '';
@@ -6280,11 +6318,13 @@ function renderDetail() {
       <tbody>${rows}</tbody>
       <tfoot><tr><td colspan="2">المجموع</td>${brs.map(colFoot).join('')}${multi ? `<td class="n">${money(total)}</td>` : ''}${multi && anyCredit ? `<td class="n col">${money(m.collected)}</td>` : ''}${anyCredit ? `<td class="n ret-neg">${negMoney(m.returns)}</td>` : ''}<td class="n">${money(total)}</td>${anyCredit ? `<td class="n">${money(m.rest)}</td>` : ''}</tr></tfoot>
     </table></div>` : `<p class="muted">لا توجد أيام في هذه الفترة بعد.</p>`}
+    ${!multi && brs[0].credit ? openingCard(brs[0]) : ''}
     ${anyCredit ? colPayTable(creditBrs) : ''}
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
   $('detail').onchange = e => distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel]'); if (!t) return;
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel]'); if (!t) return;
+    if (t.dataset.obadd || t.dataset.obdel) return openingAction(t);
     if (t.dataset.shedit) { e.stopPropagation(); return VIEW ? null : openShipEdit(Number(t.dataset.shedit)); }
     if (t.dataset.shdel) { e.stopPropagation(); return VIEW ? null : deleteShip(Number(t.dataset.shdel)); }
     if (t.dataset.shipson) { S.shipsOn = S.shipsOn === false; renderDetail(); if (S.shipsOn) document.querySelector('.ships-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -6624,6 +6664,10 @@ async function loadPrior() {
       cr.length ? fetchAll(() => sb.from('sales').select('branch_id,amount,collected,sales_split,col_split').in('branch_id', cr).lt('sale_date', from).order('id')) : [],
       cr.length ? fetchAll(() => sb.from('credit_moves').select('branch_id,kind,amount,split').in('branch_id', cr).lt('move_date', from).order('id')) : []]);
     let pu = []; try { pu = await fetchAll(() => sb.from('branch_purchases').select('branch_id,kind,amount').lt('p_date', from).order('id')); } catch (e) { }
+    // الرصيد الافتتاحي لمديونية السوق يدخل ضمن المديونية السابقة
+    const ob = await sb.from('opening_balances').select('*').lte('as_of', S.to).order('id');
+    S.opening = ob.error ? null : ob.data || [];
+    for (const o of S.opening || []) sl.push({ branch_id: o.branch_id, amount: Number(o.amount), collected: 0, sales_split: o.account_id ? { [o.account_id]: Number(o.amount) } : {}, col_split: {}, opening: true });
     S.prior = { from, sales: sl, moves: mv, purch: pu };
   } catch (e) { S.prior = null; }
 }
@@ -6644,21 +6688,23 @@ function priorSrcOf(bid, sid) {
   return Math.round(v * 100) / 100;
 }
 function priorOtherOf(bid) { const P = S.prior; if (!P) return 0; let v = 0; for (const p of P.purch) if (p.branch_id === bid) v += p.kind === 'payment' ? -Number(p.amount) : Number(p.amount); return Math.round(v * 100) / 100; }
-// أي تحصيل يُخصم أولاً من رصيد الشهر السابق حتى ينتهي، ثم من رصيد الشهر الحالي. الرصيد السالب = رصيد لهم يُخصم من مستحقات الشهر
+// التحصيل يُحسب أولاً لفواتير الشهر الحالي، والزائد عنه يُخصم من المديونية السابقة حتى تنتهي.
+// الرصيد السابق السالب = رصيد لهم يُخصم من مستحقات الشهر الحالي. المتبقي آخر الشهر يصير مديونية سابقة للشهر التالي
 function fifo(prior, net, paid) {
   const r = v => Math.round(v * 100) / 100; prior = r(prior || 0); net = r(net || 0); paid = r(paid || 0);
-  if (prior > 0.004) { const toP = Math.min(Math.max(paid, 0), prior); return { prior, toP: r(toP), left: r(prior - toP), curPaid: r(paid - toP), curRest: r(net - paid + toP), credit: 0 }; }
-  const cr = r(-Math.min(prior, 0)); return { prior, toP: 0, left: 0, curPaid: paid, curRest: r(net - paid - cr), credit: cr };
+  const credit = prior < 0 ? -prior : 0, pr = Math.max(prior, 0), avail = paid + credit;
+  const curPaid = Math.min(Math.max(avail, 0), Math.max(net, 0)), excess = avail - curPaid, toP = Math.min(Math.max(excess, 0), pr);
+  return { prior, toP: r(toP), left: r(pr - toP), curPaid: r(Math.min(paid, curPaid)), curRest: r(net - curPaid - (excess - toP)), credit: r(credit) };
 }
-// إطار "رصيد متبقي من الشهر السابق"
+// إطار "المديونية السابقة"
 function priorFrame(f, cls = '', title = '') {
   if (!f || Math.abs(f.prior) < 0.005) return '';
-  const h = `${title || 'رصيد متبقي من الشهر السابق'} <small>(${esc(priorMonthTxt())})</small>`;
+  const h = `${title || 'المديونية السابقة'} <small>(${esc(priorMonthTxt())})</small>`;
   if (f.credit) return `<div class="prior-box pf ${cls}"><h4>${title ? h : `رصيد لهم من الشهر السابق <small>(${esc(priorMonthTxt())})</small>`}</h4><div class="pf-l"><span>رصيد لصالح الفرع</span><b class="num ok">${money(f.credit)}</b></div><p class="muted pf-n">يُخصم تلقائياً من مستحقات الشهر الحالي.</p></div>`;
   return `<div class="prior-box pf ${cls}"><h4>${h}</h4>
-    <div class="pf-l"><span>الرصيد المتبقي من الشهر السابق</span><b class="num pr">${money(f.prior)}</b></div>
-    <div class="pf-l"><span>خُصم من تحصيل هذا الشهر</span><b class="num ok">${money(f.toP)}</b></div>
-    <div class="pf-l t"><span>المتبقي من الرصيد السابق</span><b class="num${f.left > 0.004 ? ' no' : ' ok'}">${f.left > 0.004 ? money(f.left) : cls.includes('crd-pf') ? '✓ مسدد' : '✓ تم سداده بالكامل'}</b></div></div>`;
+    <div class="pf-l"><span>إجمالي المديونية السابقة</span><b class="num pr">${money(f.prior)}</b></div>
+    <div class="pf-l"><span>سُدد منه (الزائد عن فواتير الشهر)</span><b class="num ok">${money(f.toP)}</b></div>
+    <div class="pf-l t"><span>المتبقي من المديونية السابقة</span><b class="num${f.left > 0.004 ? ' no' : ' ok'}">${f.left > 0.004 ? money(f.left) : cls.includes('crd-pf') ? '✓ مسدد' : '✓ تم سداده بالكامل'}</b></div></div>`;
 }
 
 // الصفحات: اللوحة، تفاصيل فرع، التوالف، حساب التمويلات، الإعدادات
