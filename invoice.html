@@ -130,6 +130,23 @@
   .pdfd .pd-foot .big { background: #1d1712; color: #fff; font-size: 18px; font-weight: 800; }
   .pdfd .pd-note { margin-top: 10px; font-size: 13px; color: #5b5149; }
   .pdfd .pd-sign { margin-top: 22px; padding-top: 10px; border-top: 2px dashed #d8d0c5; display: flex; justify-content: space-between; font-size: 13.5px; } .pdfd .muted { color: #8a8077; }
+  .plist.grid2 { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .grid2 .prow { flex-direction: column; align-items: stretch; padding: 8px 6px; gap: 6px; text-align: center; } .grid2 .pr-n { flex: none; justify-content: center; flex-direction: column; } .grid2 .pr-n b { font-size: 14px; }
+  .grid2 .pr-c { justify-content: center; } .grid2 .pr-n .it-img { width: 56px; height: 56px; }
+  .pcat { border-color: color-mix(in srgb, var(--cc) 45%, var(--line)); color: var(--cc); background: color-mix(in srgb, var(--cc) 8%, var(--surface)); font-size: 15px; font-weight: 800; padding: 10px 16px; }
+  .pcat.on { background: var(--cc); border-color: var(--cc); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--cc) 35%, transparent); }
+  .pcat i { background: #fff; color: var(--cc); } .pcat:not(.on) i { background: var(--cc); color: #fff; }
+  .psize { font-weight: 600; font-size: 14px; border-style: dashed; } .psize.on { background: #475569; border-color: #475569; border-style: solid; }
+  .cat-h { font-size: 18px; font-weight: 800; color: var(--cc); border-inline-start: 5px solid var(--cc); padding: 6px 10px; margin: 12px 0 6px; background: color-mix(in srgb, var(--cc) 7%, transparent); border-radius: 8px; }
+  .pdfd .pd-sec { margin: 16px 0 6px; } .pdfd .pd-sec h3 { display: flex; justify-content: space-between; align-items: center; background: var(--cc); color: #fff; font-size: 17px; padding: 8px 14px; border-radius: 10px; margin: 0; }
+  .pdfd .pd-sec h3 span { font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 99px; }
+  .pdfd .pd-sub { margin: 8px 0 4px; font-weight: 800; font-size: 14px; color: var(--cc); border-bottom: 2px solid var(--cc); padding-bottom: 3px; display: flex; justify-content: space-between; } .pdfd .pd-sub span { font-size: 12px; font-weight: 600; color: #7a6f66; }
+  .pdfd .pd-g { width: 100%; border-collapse: separate; border-spacing: 6px; table-layout: fixed; } .pdfd .pd-g td { padding: 0; vertical-align: top; } .pdfd .pd-g td.emp { background: none; }
+  .pdfd .pd-g tr:nth-child(odd) .pc { background: var(--cl); } .pdfd .pd-g tr:nth-child(even) .pc { background: #faf8f5; }
+  .pdfd .pc { display: flex; align-items: center; gap: 8px; border: 1px solid var(--cb); border-inline-start: 4px solid var(--cc); border-radius: 10px; padding: 6px 8px; min-height: 58px; }
+  .pdfd .pc-i { font-size: 11px; color: #8a8077; min-width: 16px; text-align: center; } .pdfd .pc img, .pdfd .pc .noimg { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; border: 1px solid #e6e1da; background: #f3efe9; display: block; }
+  .pdfd .pc-n { flex: 1; min-width: 0; } .pdfd .pc-n b { font-size: 13.5px; display: block; } .pdfd .pc-n small { display: block; font-size: 11px; color: #7a6f66; } .pdfd .pc-n em { display: block; font-style: normal; font-size: 11.5px; color: #5b5149; }
+  .pdfd .pc-q { min-width: 62px; text-align: center; background: var(--cc); color: #fff; border-radius: 8px; padding: 5px 6px; font-size: 19px; font-weight: 800; line-height: 1.1; } .pdfd .pc-q small { display: block; font-size: 10.5px; font-weight: 600; opacity: .9; }
   @media print {
     body * { visibility: hidden; } .receipt, .receipt * { visibility: visible; }
     .receipt { position: absolute; inset: 0 0 auto 0; border: 0; }
@@ -141,7 +158,7 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ب</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ج</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -167,7 +184,8 @@ const num = v => { const n = parseAmount(String(v ?? '')); return isNaN(n) ? NaN
 const r2 = v => Math.round(v * 100) / 100;
 const custOf = id => D.customers.find(c => c.id === Number(id));
 const itemOf = id => D.items.find(i => i.id === Number(id));
-const CATS = { box: 'بوكس شوكولاتة', kg: 'شوكولاتة بالكيلو', block: 'بلوك 2ك', bucket: 'سطول حشوات', wbox: 'بوكسات بالوزن', other: 'أخرى (اكتب)' };
+const CATS = { box: 'بوكس شوكولاتة', kg: 'شوكولاتة بالكيلو', block: 'شوكولاتو كومباوند (بلوك)', bucket: 'سطول حشوات', wbox: 'بوكسات بالوزن', other: 'أخرى (اكتب)' };
+const CAT_CLR = { box: '#4a2c1d', kg: '#b45309', block: '#0f766e', bucket: '#1d4ed8', wbox: '#be185d', other: '#475569' };
 const CAT_ORDER = ['box', 'kg', 'block', 'bucket', 'wbox'];
 const SIZE_ORDER = ['500 جم', '1 كيلو', '5 كيلو'];
 const catOf = it => it.cat || 'box';
@@ -253,9 +271,10 @@ function pickHtml(P) {
 }
 function catsHtml(P, cats) {
   const ls = pickLines(P); cats = cats || pickCats(pickItems());
-  return cats.map(k => { const n = ls.filter(x => x.cat === k).length; return `<button class="pcat${k === P.cat ? ' on' : ''}" data-pcat="${k}">${CATS[k]}${n ? ` <i>${n}</i>` : ''}</button>`; }).join('');
+  return cats.map(k => { const n = ls.filter(x => x.cat === k).length; return `<button class="pcat${k === P.cat ? ' on' : ''}" style="--cc:${CAT_CLR[k]}" data-pcat="${k}">${CATS[k]}${n ? ` <i>${n}</i>` : ''}</button>`; }).join('');
 }
-function catBody(P, items) {
+function catBody(P, items) { return `<h3 class="cat-h" style="--cc:${CAT_CLR[P.cat]}">${esc(CATS[P.cat] || '')}</h3>` + catBody0(P, items); }
+function catBody0(P, items) {
   const k = P.cat;
   if (k === 'other') return `<p class="hint">اكتب اسم الصنف والكمية وسعر الوحدة.</p><div class="oth-list">${P.other.map((o, i) => `<div class="oth" data-k="o${i}">
       <input class="in" data-f="name" value="${esc(o.name)}" placeholder="اسم الصنف" maxlength="80">
@@ -271,10 +290,10 @@ function catBody(P, items) {
     const cnt = s => list.filter(i => (i.variant || 'أخرى') === s && num(lineOf(P, i.id).qty) > 0).length;
     return `<p class="hint">اختر المقاس، ثم اكتب العدد بجانب الحشوة. اللي تتركه فارغ ما يُحسب.</p>
       <div class="psizes">${sizes.map(s => `<button class="psize${s === P.size ? ' on' : ''}" data-psize="${esc(s)}">${esc(s)}${cnt(s) ? ` <i>${cnt(s)}</i>` : ''}</button>`).join('')}</div>
-      <div class="plist grid3">${list.filter(i => (i.variant || 'أخرى') === P.size).map(it => itemRow(P, it, it.grp || it.name)).join('')}</div>`;
+      <div class="plist grid2">${list.filter(i => (i.variant || 'أخرى') === P.size).map(it => itemRow(P, it, it.grp || it.name)).join('')}</div>`;
   }
   const hint = { box: 'اكتب العدد بجانب البوكس. اللي تتركه فارغ ما يُحسب.', kg: 'اكتب الوزن بالكيلو (يقبل الفاصلة: 1.5).', block: 'اكتب العدد بجانب النوع.', wbox: 'اكتب إجمالي الوزن، وعدد البوكسات اختياري. السعر على الوزن.' }[k];
-  return `<p class="hint">${hint}</p><div class="plist">${list.map(it => itemRow(P, it, k === 'box' ? it.name : vName(it))).join('')}</div>`;
+  return `<p class="hint">${hint}</p><div class="plist${k === 'box' ? ' grid2' : ''}">${list.map(it => itemRow(P, it, k === 'box' ? it.name : vName(it))).join('')}</div>`;
 }
 function sumHtml(P) {
   const ls = pickLines(P), sale = TAB === 'sale';
@@ -561,28 +580,45 @@ async function htmlToPdf(html, fileName) {
 }
 const imgOf = l => { const it = (l.item_id && itemOf(l.item_id)) || D.items.find(i => i.name === l.name); return it && it.image ? it.image : ''; };
 const nowTxt = () => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
-function pdfDoc({ kind, title, no, date, meta = [], cols, rows, foot = [], note, color = '#4a2c1d' }) {
+function pdfDoc({ kind, title, no, date, meta = [], cols, rows, body, foot = [], note, color = '#4a2c1d' }) {
   return `<div class="pd-top" style="--pc:${color}"><div class="pd-brand">${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${esc(kind)}</p></div></div>
       <div class="pd-no"><b>${esc(title)}</b>${no != null ? `<span>رقم ${esc(String(no))}</span>` : ''}</div></div>
     <div class="pd-meta pb">${[['التاريخ', fmtLong(date)], ...meta].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
-    <table class="pd-tbl"><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>
+    ${body || `<table class="pd-tbl"><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`}
     ${foot.length ? `<div class="pd-foot pb">${foot.map(([k, v, big]) => `<div class="${big ? 'big' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     ${note ? `<p class="pd-note pb">ملاحظة: ${esc(note)}</p>` : ''}
     <div class="pd-sign pb"><div>صدرت بواسطة: <b>${esc(D.label || '')}</b> — ${esc(D.title || '')}</div><div class="muted">${esc(nowTxt())}</div></div>`;
 }
 const pRow = (i, l, extra) => `<tr><td class="n">${i + 1}</td><td><div class="pd-it">${imgOf(l) ? `<img src="${esc(imgOf(l))}" alt="">` : '<i></i>'}<span>${esc(l.name)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</span></div></td>${extra}</tr>`;
+const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+const cvars = c => `--cc:${c};--cl:${rgba(c, .06)};--cb:${rgba(c, .3)}`;
+// أقسام التقرير: كل قسم بعنوانه ولونه، وأصنافه 2 في كل سطر (والسطول مجمّعة حسب المقاس)
+function pdfSections(ls, cell) {
+  const order = [...CAT_ORDER, 'other'], g = {};
+  for (const l of ls) (g[l.cat || 'other'] = g[l.cat || 'other'] || []).push(l);
+  let n = 0;
+  return order.filter(k => g[k]).map(k => {
+    const items = g[k], clr = CAT_CLR[k], tq = items.reduce((a, l) => a + Number(l.q), 0);
+    const subs = k === 'bucket' ? [...new Set(items.map(l => l.size || ''))].sort((a, b) => (SIZE_ORDER.indexOf(a) + 1 || 99) - (SIZE_ORDER.indexOf(b) + 1 || 99)).map(z => [z, items.filter(l => (l.size || '') === z)]) : [['', items]];
+    return `<div class="pd-sec pb" style="${cvars(clr)}"><h3>${esc(CATS[k] || k)}<span>${items.length} صنف · إجمالي ${money(tq)}</span></h3></div>
+      ${subs.map(([z, arr]) => `${z ? `<div class="pd-sub pb" style="${cvars(clr)}">مقاس ${esc(z)} <span>${arr.length} صنف · ${money(arr.reduce((a, l) => a + Number(l.q), 0))}</span></div>` : ''}
+      <table class="pd-g" style="${cvars(clr)}"><tbody>${Array.from({ length: Math.ceil(arr.length / 2) }, (_, r) => `<tr>${[arr[r * 2], arr[r * 2 + 1]].map(l => l ? `<td>${cell(l, ++n)}</td>` : '<td class="emp"></td>').join('')}</tr>`).join('')}</tbody></table>`).join('')}`;
+  }).join('');
+}
+const pdfCell = (l, i, extra) => `<div class="pc"><span class="pc-i">${i}</span>${imgOf(l) ? `<img src="${esc(imgOf(l))}" alt="">` : '<i class="noimg"></i>'}<div class="pc-n"><b>${esc(l.short || l.name)}</b>${l.sub ? `<small>${esc(l.sub)}</small>` : ''}${extra || ''}</div><div class="pc-q">${money(l.q)}<small>${esc(l.unit || '')}</small></div></div>`;
+const lineInfo = (itemId, name) => { const it = itemOf(itemId) || D.items.find(i => i.name === name) || {}; const k = it.id ? (it.cat || 'box') : null;
+  return { cat: k || 'other', size: k === 'bucket' ? (it.variant || '') : '', short: k === 'bucket' ? (it.grp || name) : k && k !== 'box' && it.variant ? it.variant : name }; };
 function qtyDoc(kind, title, no, date, ls, meta, note, color) {
   const tq = ls.reduce((a, x) => a + Number(x.q), 0);
-  return pdfDoc({ kind, title, no, date, meta, note, color, cols: [{ t: '#', n: 1 }, { t: 'الصنف' }, { t: 'العدد', n: 1 }, { t: 'الوحدة', n: 1 }],
-    rows: ls.map((x, i) => pRow(i, { item_id: x.it && x.it.id, name: x.name }, `<td class="n"><b>${money(x.q)}</b></td><td class="n">${esc(unitLbl(x.it || {}))}</td>`)),
+  const rows = ls.map(x => ({ item_id: x.it && x.it.id, name: x.name, q: x.q, unit: unitLbl(x.it || {}), ...lineInfo(x.it && x.it.id, x.name) }));
+  return pdfDoc({ kind, title, no, date, meta, note, color, body: pdfSections(rows, (l, i) => pdfCell(l, i)),
     foot: [['عدد الأصناف', String(ls.length)], ['إجمالي الكمية', money(tq), 1]] });
 }
 function invDoc(v) {
-  const c = custOf(v.account_id) || { name: '—' }, ls = v.lines || [];
+  const c = custOf(v.account_id) || { name: '—' };
+  const rows = (v.lines || []).map(l => ({ ...l, q: Number(l.qty), unit: l.unit, sub: [l.weight_g != null ? `شوكولاتة ${money(l.weight_g)} جم` : '', l.boxes ? `${l.boxes} بوكس` : ''].filter(Boolean).join(' · '), ...lineInfo(l.item_id, l.name), ...(l.cat ? { cat: l.cat } : {}) }));
   return pdfDoc({ kind: 'فاتورة مبيعات آجلة', title: 'فاتورة مبيعات', no: v.no, date: v.date, meta: [['العميل', c.name]], note: v.note, color: '#1e40af',
-    cols: [{ t: '#', n: 1 }, { t: 'الصنف' }, { t: 'الكمية', n: 1 }, { t: 'السعر', n: 1 }, { t: 'الإجمالي', n: 1 }],
-    rows: ls.map((l, i) => pRow(i, { item_id: l.item_id, name: l.name, sub: [l.weight_g != null ? `شوكولاتة ${money(l.weight_g)} جم` : '', l.boxes ? `${l.boxes} بوكس` : ''].filter(Boolean).join(' · ') },
-      `<td class="n">${money(l.qty)} ${esc(l.unit || '')}</td><td class="n">${money(l.unit_price)}</td><td class="n"><b>${money(l.total)}</b></td>`)),
+    body: pdfSections(rows, (l, i) => pdfCell(l, i, `<em>${money(l.unit_price)} × ${money(l.q)} = <b>${money(l.total)}</b></em>`)),
     foot: [...(Number(v.discount) ? [['المجموع', money(v.subtotal) + ' ريال'], ['الخصم', money(v.discount) + ' ريال']] : []), ['الإجمالي (آجل)', money(v.total) + ' ريال', 1]] });
 }
 function colDoc(x) {

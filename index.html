@@ -1318,7 +1318,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 ب</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 ج</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5591,7 +5591,7 @@ function bindImp() {
 // ---------- الإعدادات ← الفواتير والأصناف ----------
 const INV_SIZES = ['500 جم', '1 كيلو', '5 كيلو'];
 const icat = i => i.cat || 'box';
-const INV_PRE = { kg: 'شوكولاتة بالكيلو', block: 'شوكولاتة بلوك 2ك', wbox: 'بوكسات بالوزن' };
+const INV_PRE = { kg: 'شوكولاتة بالكيلو', block: 'شوكولاتو كومباوند', wbox: 'بوكسات بالوزن' };
 const INV_UNIT = { kg: 'كيلو', block: 'بلوك', wbox: 'كيلو', bucket: 'سطل' };
 const invSqlMsg = e => /\bcat\b|variant|grp|by_weight|boxes|price.*inv_customer|schema cache|column/i.test((e && e.message) || '') ? 'شغّل ملف invcats.sql في Supabase أولاً' : errMsg(e);
 function invPriceInputs(it) {
@@ -5653,7 +5653,7 @@ function renderSetInv() {
   const asList = items.filter(i => i.active && (byW ? icat(i) !== 'wbox' : icat(i) === 'box'));
   const asCount = c => S.inv.cust.filter(x => x.account_id === c.id && items.some(i => i.id === x.item_id && icat(i) !== 'wbox')).length;
   const wb = items.filter(i => i.active && icat(i) === 'wbox');
-  const grpName = { box: 'بوكس شوكولاتة', kg: 'شوكولاتة بالكيلو', block: 'شوكولاتة بلوك 2ك', bucket: 'سطول حشوات' };
+  const grpName = { box: 'بوكس شوكولاتة', kg: 'شوكولاتة بالكيلو', block: 'شوكولاتو كومباوند (بلوك)', bucket: 'سطول حشوات' };
   el.innerHTML = head + invLinksHtml(b) + `
   <div class="set-card"><div class="mv-row"><label class="field" style="flex:1;max-width:340px"><span>الفرع</span><select class="in" id="invBranch">${ib.map(x => `<option value="${x.id}"${x.id === b.id ? ' selected' : ''}>${esc(label(x))}</option>`).join('')}</select></label></div>
     <h3 style="margin-top:10px">سعر الشوكولاتة للبوكسات الموزونة</h3>
@@ -5671,7 +5671,7 @@ function renderSetInv() {
     <button class="btn btn-primary btn-sm" data-iinew="1" style="margin-top:8px">+ إضافة بوكس</button> <button class="btn btn-ghost btn-sm" data-iiimp="1" style="margin-top:8px">⇩ استيراد من حاسبة التكلفة</button>
     ${off.length ? `<p class="muted" style="font-size:13px;margin-top:10px">أصناف موقوفة (لا تظهر للموظف): ${off.map(i => `<button class="btn btn-ghost btn-sm" data-iiedit="${i.id}">${esc(i.name)}</button>`).join(' ')}</p>` : ''}</div>
   ${S.inv.catOk ? invVarCard(b, 'kg', 'شوكولاتة بالكيلو', 'للكيلو', 'الموظف يختار نوعاً أو أكثر ويكتب الوزن بالكيلو.')
-    + invVarCard(b, 'block', 'شوكولاتة بلوك 2ك', 'للبلوك', 'الموظف يختار نوعاً أو أكثر ويكتب الكمية.')
+    + invVarCard(b, 'block', 'شوكولاتو كومباوند (بلوك)', 'للبلوك', 'الموظف يختار نوعاً أو أكثر ويكتب الكمية.')
     + invBucketCard(b)
     + invVarCard(b, 'wbox', 'بوكسات خاصة بالوزن', 'للكيلو', 'لعملاء الوزن فقط: الموظف يكتب عدد البوكسات وإجمالي الوزن، والسعر = الوزن × سعر الكيلو. هذا السعر الافتراضي، ولكل عميل سعر خاص من قسم العملاء.') : ''}
   <div class="set-card"><h3>العملاء وأصناف كل عميل</h3>
@@ -5706,7 +5706,7 @@ async function invSetAction(t) {
   } else if (t.dataset.catadd) {
     const k = t.dataset.catadd, v = (prompt(`اسم النوع الجديد في "${INV_PRE[k]}":`) || '').trim(); if (!v) return;
     if (S.inv.items.some(i => i.branch_id === b.id && icat(i) === k && i.variant === v)) return toast('النوع موجود', 'err');
-    ({ error } = await sb.from('inv_items').insert({ branch_id: b.id, cat: k, variant: v, name: `${INV_PRE[k]} - ${v}`, unit: INV_UNIT[k], price: k === 'wbox' ? Number(b.choc_price ?? 23) : 0, cost: 0, weighted: false, weight_g: 0, active: true, sort_order: nextSort() }));
+    ({ error } = await sb.from('inv_items').insert({ branch_id: b.id, cat: k, variant: v, name: k === 'block' ? v : `${INV_PRE[k]} - ${v}`, unit: INV_UNIT[k], price: k === 'wbox' ? Number(b.choc_price ?? 23) : 0, cost: 0, weighted: false, weight_g: 0, active: true, sort_order: nextSort() }));
     if (!error) toast('تمت الإضافة، اكتب السعر والتكلفة');
   } else if (t.dataset.bkfill || t.dataset.bkadd) {
     const f = t.dataset.bkadd || $('bkName').value.trim(); if (!f) { $('bkName').focus(); return toast('اكتب اسم الحشوة', 'err'); }
@@ -5808,7 +5808,7 @@ async function invSetChange(t) {
   if (t.dataset.ii && t.dataset.f === 'variant') {
     const id = Number(t.dataset.ii), it = S.inv.items.find(i => i.id === id), v = t.value.trim();
     if (!it || !v) { t.value = it ? it.variant || '' : ''; return toast('اكتب اسم النوع', 'err'); }
-    const name = icat(it) === 'bucket' ? `سطل ${it.grp} - ${v}` : `${INV_PRE[icat(it)] || ''} - ${v}`;
+    const name = icat(it) === 'bucket' ? `سطل ${it.grp} - ${v}` : icat(it) === 'block' ? v : `${INV_PRE[icat(it)] || ''} - ${v}`;
     ({ error } = await sb.from('inv_items').update({ variant: v, name }).eq('id', id));
     if (error) return toast(invSqlMsg(error), 'err');
     it.variant = v; it.name = name; toast('تم الحفظ'); return renderSetInv();
