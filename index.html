@@ -514,6 +514,17 @@
   .ds-sec { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; } .ds-sec details { margin-top: 10px; } .ds-sec summary { cursor: pointer; font-weight: 700; font-size: 14px; }
   .ds-cost { background: #fdecec !important; border-color: #e8a0a0 !important; } .ds-price { background: #e8f6ec !important; border-color: #7cc596 !important; }
   .ds-all { margin-top: 12px; }
+  /* ---- فواتير مبيعات المناديب (البازل) ومطابقة مخزون التوزيع ---- */
+  .bzi-card .bzi-reps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+  .bzi-reps div { background: var(--bg); border-radius: 12px; padding: 10px; } .bzi-reps span { display: block; font-size: 12px; color: var(--muted); } .bzi-reps b { font-size: 18px; }
+  .bzi-reps .t { background: var(--ink); color: var(--on-ink); } .bzi-reps .t span { color: inherit; opacity: .8; }
+  .bzi-it img, .bzi-it .ph { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: var(--bg); border: 1px solid var(--line); display: inline-block; vertical-align: middle; }
+  .bzi-img { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; } .bzi-img input { display: none; }
+  .bz-tag { display: block; font-size: 10.5px; font-weight: 600; color: #b45309; white-space: nowrap; }
+  .bzd-tbl input { width: 76px; } .bzd-tbl .nm input { width: 100%; min-width: 120px; }
+  .bzd-tot { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--ink); color: var(--on-ink); margin-top: 8px; font-weight: 700; }
+  .rec-dlg { max-width: 820px; width: calc(100vw - 24px); }
+  .rec-open { display: inline-flex; align-items: center; gap: 8px; } .rec-open img { width: 26px; height: 26px; border-radius: 6px; object-fit: contain; background: #fff; }
   /* ---- تحويل المخزون وملخص المصنع ---- */
   .dist-box { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; } .dist-box .dt-h { font-size: 12.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 2px; } .dist-box .dt-h small { font-weight: 400; color: var(--muted); }
   .fac-box .sub.out b { color: #1d4ed8; }
@@ -1260,6 +1271,7 @@
   </div></header>
   <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="الأدوات">
     <button id="payBtn" class="mm-item edit-only" role="menuitem"><b>مسير الرواتب</b><small>رواتب الموظفين والسحب والخصم</small></button>
+    <button id="recBtn" class="mm-item edit-only" role="menuitem"><b>مطابقة مخزون فرع التوزيع</b><small>صادق النهاري: البضاعة المضافة خلال فترة</small></button>
     <button id="fundBtn" class="mm-item" role="menuitem"><b>دفعات التمويل الأسبوعية</b><small>أقساط الفروع والتمويلات</small></button>
     <button id="wasteBtn" class="mm-item" role="menuitem"><b>التوالف</b><small>تقارير البضائع التالفة</small></button>
     <button id="cmpBtn" class="mm-item" role="menuitem"><b>المقارنة</b><small>مقارنة الفروع والفترات</small></button>
@@ -1323,7 +1335,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 ز</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-04 ح</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1382,6 +1394,20 @@
     <p class="entry-status bad" id="shStatus" role="status"></p>
     <div class="dlg-actions"><button class="btn btn-primary" type="submit" id="shSave">حفظ التعديل</button><button class="btn btn-ghost" type="button" id="shCancel">إلغاء</button></div>
   </form>
+</dialog>
+<dialog id="bzDlg" class="entry-dlg tr-dlg">
+  <form id="bzForm" method="dialog">
+    <h2 style="font-size:19px" id="bzTitle">فاتورة مبيعات للمندوب</h2>
+    <p class="muted set-hint">تُضاف لمبيعات البازل وعلى حساب المندوب. فاتورة فرع التوزيع تدخل مخزونه بنفس الأصناف والكميات والأسعار.</p>
+    <div id="bzBody"></div>
+    <p class="entry-status bad" id="bzStatus" role="status"></p>
+    <div class="dlg-actions"><button class="btn btn-primary" type="submit" id="bzSave">حفظ</button><button class="btn btn-ghost" type="button" id="bzCancel">إلغاء</button><button class="btn btn-danger" type="button" id="bzDel" style="margin-inline-start:auto">حذف الفاتورة</button></div>
+  </form>
+</dialog>
+<dialog id="recDlg" class="entry-dlg rec-dlg">
+  <div class="pay-h"><h2 style="font-size:19px">مطابقة مخزون فرع التوزيع صادق النهاري</h2><button class="icon-x" id="recClose" aria-label="إغلاق">×</button></div>
+  <p class="muted set-hint">كل البضاعة المضافة للفرع خلال الفترة (تحويل مخزني من المصنع + مشتريات من البازل)، ومربع لكتابة الكمية المتبقية وقت المطابقة، ثم تقرير PDF للمحاسب.</p>
+  <div id="recBox"></div>
 </dialog>
 <dialog id="dsDlg" class="entry-dlg tr-dlg">
   <form id="dsForm" method="dialog">
@@ -1517,6 +1543,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
+<script src="recon.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const S = {
@@ -1627,7 +1654,8 @@ async function reload() {
       sb.from('correction_requests').select('*').neq('status', 'pending').order('decided_at', { ascending: false }).limit(12)
     ]);
     if (pend.error) throw pend.error;
-    setSales(sales);
+    await loadBz();
+    setSales(mergeBz(sales));
     await loadPrior();
     S.pending = pend.data || []; S.recent = rec.data || [];
     await loadWasteData();
@@ -2481,6 +2509,7 @@ function bindSettingsView() {
       b.split_mode = v; toast(v === 'col' ? 'تم: توزيع التحصيل فقط (مصدر التحصيل)' : 'تم: توزيع المبيعات والتحصيل'); })();
     if (t.dataset.accname) return accRename(t);
     if (t.dataset.acclink) return accLink(t);
+    if (t.dataset.accrep) return accRep(t);
     if (t.dataset.salespay) return (async () => { const id = Number(t.dataset.salespay), v = t.checked;
       const { error } = await sb.from('branches').update({ sales_pay: v }).eq('id', id);
       if (error) { t.checked = !v; return toast(/sales_pay|schema cache/i.test(error.message || '') ? 'شغّل ملف salespay.sql أولاً' : errMsg(error), 'err'); }
@@ -2610,6 +2639,7 @@ async function cmpFetch(from, to) {
       fetchAll(() => sb.from('sales').select('id,branch_id,sale_date,amount,collected').gte('sale_date', from).lte('sale_date', to).order('id')),
       fetchAll(() => sb.from('credit_moves').select('id,branch_id,move_date,kind,amount').gte('move_date', from).lte('move_date', to).order('id'))
     ]);
+    sales = sales.concat(bzRows(d => d >= from && d <= to));
   }
   return (S.cmp.cache[k] = { sales, moves });
 }
@@ -4586,14 +4616,16 @@ function acctPriorHtml(b, list) {
 // تعديل الإدارة لأي يوم سابق (المبيعات، التحصيل، والتوزيع)
 let seRow = null;
 function openSaleEdit(bid, d) {
-  const s = S.srow[bid + '|' + d], b = S.byId[bid]; if (!s || !b) return;
+  const s0 = S.srow[bid + '|' + d], b = S.byId[bid]; if (!s0 || !b) return;
+  if (s0.bz_only) return toast('هذا اليوم فيه فواتير مناديب فقط. فواتير المناديب تُعدّل من كرت "فواتير المناديب"', 'err');
+  const s = s0._o ? { ...s0, amount: s0._o.amount, sales_split: s0._o.sales_split } : s0;   // بدون فواتير المناديب
   seRow = s;
   const v = { cash: Number(s.col_cash) || 0, bank: Number(s.col_bank) || 0, card: Number(s.col_card) || 0 };
   const unsplit = Math.round(((Number(s.collected) || 0) - v.cash - v.bank - v.card) * 100) / 100;
   if (unsplit > 0.004) v.cash += unsplit;
   const amt = () => parseAmount($('seAmount').value), colT = () => b.credit ? payRead('sep').sum : 0;
   $('seTitle').textContent = `تعديل ${label(b)} — ${fmtLong(d)}`;
-  $('seBody').innerHTML = `
+  $('seBody').innerHTML = `${s0.bz ? `<p class="muted set-hint">فواتير المناديب لهذا اليوم (${money(s0.bz)}) غير داخلة هنا، وتُعدّل من كرت "فواتير المناديب".</p>` : ''}
     ${isSP(b) ? `<div class="sp2"><label class="field"><span>صافي المبيعات النقدية</span><input class="in" id="seAC" data-sp2="se" inputmode="decimal" dir="ltr" value="${s.amt_cash != null ? Number(s.amt_cash) : ''}"></label>
       <label class="field"><span>صافي المبيعات البنكية</span><input class="in" id="seAB" data-sp2="se" inputmode="decimal" dir="ltr" value="${s.amt_bank != null ? Number(s.amt_bank) : ''}"></label></div>
       ${aExpHtml('se', s.expenses)}
@@ -4646,6 +4678,7 @@ function renderSetAccts() {
     <div class="acc-set">${list.length ? list.map((a, i) => `<div class="acc-set-r">
         <span class="acc-no">${i + 1}</span><input class="in" data-accname="${a.id}" value="${esc(a.name)}" maxlength="60" aria-label="اسم الفرع الفرعي">
         <select class="in acc-link" data-acclink="${a.id}" title="تظهر فواتيره كمشتريات في صفحة هذا الفرع" aria-label="الفرع المرتبط"><option value="">غير مرتبط بفرع</option>${activeBranches().filter(x => x.id !== bid).map(x => `<option value="${x.id}"${a.linked_branch_id === x.id ? ' selected' : ''}>مشتريات: ${esc(label(x))}</option>`).join('')}</select>
+        ${'is_rep' in a ? `<label class="dd-chk" title="المندوب يظهر في تبويب فاتورة مبيعات عند موظف الفرع ويختفي من توزيع المبيعات اليومي"><input type="checkbox" data-accrep="${a.id}"${a.is_rep ? ' checked' : ''}> مندوب</label>` : ''}
         <button class="btn btn-ghost btn-sm" data-accmv="${a.id}|-1"${i ? '' : ' disabled'} aria-label="أعلى">▲</button><button class="btn btn-ghost btn-sm" data-accmv="${a.id}|1"${i < list.length - 1 ? '' : ' disabled'} aria-label="أسفل">▼</button>
         <button class="icon-x sm" data-accoff="${a.id}" aria-label="إزالة">×</button></div>`).join('')
       : '<p class="muted" style="font-size:14px">لا توجد فروع فرعية لهذا الفرع (التوزيع غير مفعّل له).</p>'}
@@ -4685,6 +4718,12 @@ async function accAction(t) {
     const { error } = await sb.from('branch_accounts').update({ active: true, sort_order: accOf(bid).length + 1 }).eq('id', Number(t.dataset.accon)); if (error) return toast(errMsg(error), 'err');
   }
   await loadAccounts(); renderSetAccts();
+}
+async function accRep(c) {
+  const a = S.accounts.find(x => x.id === Number(c.dataset.accrep)); if (!a) return;
+  const { error } = await sb.from('branch_accounts').update({ is_rep: c.checked }).eq('id', a.id);
+  if (error) { c.checked = !!a.is_rep; return toast(errMsg(error), 'err'); }
+  a.is_rep = c.checked; toast(c.checked ? 'صار مندوباً: فواتيره من تبويب "فاتورة مبيعات" عند موظف الفرع' : 'أُلغي: يظهر في توزيع المبيعات اليومي');
 }
 async function accLink(sel) {
   const a = S.accounts.find(x => x.id === Number(sel.dataset.acclink)); if (!a) return;
@@ -4746,6 +4785,7 @@ async function loadBazelAll() {
       fetchAll(() => sb.from('sales').select('branch_id,sale_date,sales_split,col_split').in('branch_id', src).lte('sale_date', S.today).order('id')),
       fetchAll(() => sb.from('credit_moves').select('branch_id,kind,split,move_date').in('branch_id', src).lte('move_date', S.today).order('id')),
       fetchAll(() => sb.from('sales').select('branch_id,sale_date,amount').in('branch_id', own).lte('sale_date', S.today).order('id'))]);
+    sl.push(...bzRows(d => d <= S.today));
     const r = {};
     for (const a of accs) {
       if (a.branch_id === a.linked_branch_id) continue;
@@ -5276,17 +5316,19 @@ function facOutBox(b) {   // في كرت المصنع: بضاعة صادرة ل�
   const by = {}; for (const m of rows) (by[m.to_branch_id] = by[m.to_branch_id] || []).push(m);
   return Object.keys(by).map(id => { const t = trSum(by[id]), d = S.byId[id]; return `<div class="sub out"><span>تكلفة بضاعة صادرة للتوزيع لدى ${esc(d ? label(d) : 'فرع')}</span><b class="num">${money(t.cost)}</b></div>`; }).join('');
 }
+const recOpenBtn = b => `<button class="btn btn-ghost btn-sm rec-open" data-recopen="1">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : '📋'} مطابقة مخزون فرع التوزيع</button>`;
 function distCard(b) {  // في صفحة فرع التوزيع
   if (!distBranches().some(d => d.id === b.id)) return '';
   const rows = S.fac.stOk ? transfersTo(b.id) : [];
   if (!rows.length) { const z = S.dist.ok ? dsSum(dsOf(b.id)) : { qty: 0, cost: 0, price: 0 };
-    return `<section class="acc-box dist-card"><div class="pay-h"><h3>بضاعة فرع التوزيع</h3><span class="muted">حتى اليوم</span></div>
+    return `<section class="acc-box dist-card"><div class="pay-h"><h3>بضاعة فرع التوزيع</h3><span class="muted">حتى اليوم</span></div>${VIEW ? '' : recOpenBtn(b)}
       ${z.qty ? `<div class="cash-flow inv-k"><div><span>عدد الأصناف</span><b class="num">${money(z.qty)}</b></div><div><span>سعر الشراء</span><b class="num">${money(z.cost)}</b></div><div class="net"><span>سعر البيع المتوقع</span><b class="num">${money(z.price)}</b></div></div>` : ''}
       ${distBzHtml(b)}</section>`; }
   const all = trSum(rows), per = trSum(transfersTo(b.id, S.from, S.to)), nm = id => (S.inv.items.find(i => i.id === id) || {}).name || 'صنف محذوف';
   const items = {}; for (const m of rows) { const x = items[m.item_id] || (items[m.item_id] = { qty: 0, cost: 0, price: 0 }); const q = -Number(m.qty); x.qty += q; x.cost += q * Number(m.unit_cost || 0); x.price += q * Number(m.unit_price || 0); }
   return `<section class="acc-box dist-card">
     <div class="pay-h"><h3>بضاعة فرع التوزيع</h3><span class="muted">المحوّل من المصنع لا يُحسب فاتورة بيع على المصنع</span></div>
+    ${VIEW ? '' : recOpenBtn(b)}
     <h4 class="inv-sub">من مخزن المصنع</h4>
     <div class="cash-flow inv-k"><div><span>عدد البوكسات المحولة</span><b class="num">${money(all.qty)}</b></div><div><span>تكلفة البضاعة على المصنع</span><b class="num">${money(all.cost)}</b></div>
       <div class="net"><span>سعر البيع المتوقع (سعر المحلات)</span><b class="num">${money(all.price)}</b></div></div>
@@ -5297,6 +5339,170 @@ function distCard(b) {  // في صفحة فرع التوزيع
     ${(() => { const z = S.dist.ok ? dsSum(dsOf(b.id)) : null; return z && z.qty ? `<div class="cash-flow inv-k ds-all"><div><span>إجمالي بضاعة الفرع (المصنع + البازل)</span><b class="num">${money(all.qty + z.qty)}</b></div><div><span>إجمالي التكلفة</span><b class="num">${money(Math.round((all.cost + z.cost) * 100) / 100)}</b></div><div class="net"><span>إجمالي البيع المتوقع</span><b class="num">${money(Math.round((all.price + z.price) * 100) / 100)}</b></div></div>` : ''; })()}
     ${distBzHtml(b)}
   </section>`;
+}
+
+// =====================================================================
+//  فواتير مبيعات المناديب من البازل (bz_invoices) + أصناف البازل (bz_items)
+//  تُدمج في مبيعات البازل وعلى حساب المندوب (sales_split) دون تغيير تقرير الموظف اليومي
+// =====================================================================
+S.bz = { ok: false, items: [], inv: [] };
+async function loadBz() {
+  if (VIEW) { S.bz = { ok: false, items: [], inv: [] }; return; }
+  try {
+    const [a, inv] = await Promise.all([sb.from('bz_items').select('*').order('sort_order').order('id'),
+      fetchAll(() => sb.from('bz_invoices').select('*').order('inv_date').order('id'))]);
+    S.bz = { ok: !a.error, items: a.data || [], inv: inv || [] };
+  } catch (e) { S.bz = { ok: false, items: [], inv: [] }; }
+}
+const bzRows = pred => S.bz.inv.filter(v => pred(v.inv_date)).map(v => ({ branch_id: v.branch_id, sale_date: v.inv_date, amount: Number(v.total), collected: 0,
+  sales_split: v.account_id ? { [v.account_id]: Number(v.total) } : {}, col_split: {}, bz: Number(v.total) }));
+// مبيعات الفترة: فواتير اليوم تُضاف لنفس يوم البازل (والأصل محفوظ في _o للتعديل)
+function mergeBz(sales) {
+  if (!S.bz.inv.length) return sales;
+  const idx = {}; for (const x of sales) idx[x.branch_id + '|' + x.sale_date] = x;
+  for (const v of S.bz.inv) {
+    if (v.inv_date < S.from || v.inv_date > S.to) continue;
+    const k = v.branch_id + '|' + v.inv_date, t = Number(v.total); let x = idx[k];
+    if (!x) { x = idx[k] = { id: null, branch_id: v.branch_id, sale_date: v.inv_date, amount: 0, collected: 0, col_cash: 0, col_bank: 0, col_card: 0, entered_by: 'inv', sales_split: {}, col_split: {}, bz_only: true }; sales.push(x); }
+    if (!x._o) x._o = { amount: Number(x.amount), sales_split: x.sales_split };
+    x.amount = r2c(Number(x.amount) + t); x.bz = r2c((x.bz || 0) + t);
+    const sp = { ...(x.sales_split || {}) }; if (v.account_id) sp[v.account_id] = r2c((Number(sp[v.account_id]) || 0) + t); x.sales_split = sp;
+  }
+  return sales.sort((a, b) => a.sale_date < b.sale_date ? -1 : a.sale_date > b.sale_date ? 1 : 0);
+}
+const bzReps = bid => (S.accounts || []).filter(a => a.branch_id === bid && a.is_rep);
+const isBzBranch = b => !!b && !b.invoice_mode && (bzReps(b.id).length > 0 || S.bz.items.some(i => i.branch_id === b.id));
+function bzCard(b) {
+  if (!S.bz.ok || !isBzBranch(b)) return '';
+  const reps = bzReps(b.id), items = S.bz.items.filter(i => i.branch_id === b.id);
+  const inv = S.bz.inv.filter(v => v.branch_id === b.id && v.inv_date >= S.from && v.inv_date <= S.to).sort((x, y) => (y.inv_date > x.inv_date ? 1 : y.inv_date < x.inv_date ? -1 : y.id - x.id));
+  const tot = r2c(inv.reduce((a, v) => a + Number(v.total), 0)), byRep = id => inv.filter(v => v.account_id === id);
+  const accName = v => (S.accounts.find(a => a.id === v.account_id) || {}).name || v.acc_name || '—';
+  return `<section class="acc-box bzi-card"><div class="pay-h"><h3>فواتير المناديب</h3><span class="muted">من رابط موظف ${esc(label(b))} · مستقلة عن التقرير اليومي وتُضاف للمبيعات</span></div>
+    <div class="bzi-reps">${reps.map(a => `<div><span>${esc(a.name)}</span><b class="num">${money(r2c(byRep(a.id).reduce((s, v) => s + Number(v.total), 0)))}</b><span>${byRep(a.id).length} فاتورة</span></div>`).join('')}
+      <div class="t"><span>إجمالي فواتير المناديب للفترة</span><b class="num">${money(tot)}</b><span>${inv.length} فاتورة</span></div></div>
+    <button class="btn btn-primary btn-sm" data-bzadd="${b.id}"${items.some(i => i.active) && reps.length ? '' : ' disabled title="أضف الأصناف والمناديب أولاً"'}>+ فاتورة جديدة</button>
+    ${inv.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>رقم</th><th>التاريخ</th><th>المندوب</th><th>الأصناف</th><th class="n">الإجمالي</th><th>بواسطة</th><th></th></tr></thead><tbody>
+      ${inv.map(v => `<tr><td>${v.inv_no}</td><td>${esc(fmtShort(v.inv_date))}</td><td>${esc(accName(v))}</td><td class="muted" style="font-size:12px">${esc((v.lines || []).map(l => `${l.name} × ${money(l.qty)}`).join('، '))}</td>
+        <td class="n num"><b>${money(v.total)}</b></td><td class="muted" style="font-size:12px">${v.entered_by === 'admin' ? 'الإدارة' : 'الموظف'}${v.updated_at ? ' · معدّلة' : ''}</td><td><button class="btn btn-ghost btn-sm" data-bzedit="${v.id}">✎ تعديل</button></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="4">المجموع</td><td class="n">${money(tot)}</td><td colspan="2"></td></tr></tfoot></table></div>` : '<p class="muted set-hint">لا توجد فواتير مناديب في هذه الفترة.</p>'}
+    <details class="ds-cat"${items.length ? '' : ' open'}><summary>أصناف ${esc(label(b))} وأسعارها (${items.length})</summary>
+      <p class="muted set-hint">سعر الفاتورة = سعر البيع للمندوب. "سعر البيع عند التوزيع" = سعر البيع المتوقع لنفس الصنف في مخزون فرع التوزيع. تغيير السعر لا يغيّر الفواتير السابقة (عدّلها من ✎ تعديل).</p>
+      <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الصورة</th><th>الصنف</th><th class="n th-sell">سعر البيع للمندوب</th><th class="n">سعر البيع عند التوزيع</th><th></th><th></th></tr></thead><tbody>
+      ${items.map(i => `<tr class="bzi-it"><td><label class="bzi-img" title="إضافة/تغيير الصورة">${i.image ? `<img src="${esc(i.image)}" alt="">` : '<span class="ph"></span>'}📷<input type="file" accept="image/*" data-bzimg="${i.id}"></label>${i.image ? `<button class="icon-x sm" data-bzimgdel="${i.id}" aria-label="حذف الصورة" title="حذف الصورة">×</button>` : ''}</td>
+        <td><input class="in" data-bzi="${i.id}" data-f="name" value="${esc(i.name)}" maxlength="60"></td>
+        <td class="n"><input class="in n sm ds-price" data-bzi="${i.id}" data-f="price" value="${Number(i.price)}" inputmode="decimal" dir="ltr"></td>
+        <td class="n"><input class="in n sm" data-bzi="${i.id}" data-f="dist_price" value="${Number(i.dist_price)}" inputmode="decimal" dir="ltr"></td>
+        <td><button class="btn btn-ghost btn-sm" data-bzion="${i.id}">${i.active ? '✓ فعّال' : 'موقوف'}</button></td>
+        <td><button class="icon-x sm" data-bzidel="${i.id}" aria-label="حذف الصنف">×</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">لا توجد أصناف بعد.</td></tr>'}</tbody></table></div>
+      <div class="pay-add"><input class="in" id="bziN" maxlength="60" placeholder="اسم الصنف"><input class="in" id="bziP" inputmode="decimal" dir="ltr" placeholder="سعر البيع للمندوب"><input class="in" id="bziD" inputmode="decimal" dir="ltr" placeholder="سعر البيع عند التوزيع"><button class="btn btn-primary btn-sm" data-bziadd="${b.id}">+ إضافة صنف</button></div>
+    </details></section>`;
+}
+function bzChange(t) {
+  if (VIEW) return false;
+  if (t.dataset.bzimg) { const f = t.files && t.files[0]; if (f) bzImg(Number(t.dataset.bzimg), f); return true; }
+  if (!t.dataset.bzi) return false;
+  (async () => {
+    const i = S.bz.items.find(x => x.id === Number(t.dataset.bzi)); if (!i) return;
+    const f = t.dataset.f, v = f === 'name' ? t.value.trim() : parseAmount(t.value || '0');
+    if (f === 'name' ? !v : (isNaN(v) || v < 0)) { toast('قيمة غير صحيحة', 'err'); t.value = i[f]; return; }
+    const { error } = await sb.from('bz_items').update({ [f]: v }).eq('id', i.id);
+    if (error) { t.value = i[f]; return toast(errMsg(error), 'err'); }
+    i[f] = v; toast('تم الحفظ');
+  })();
+  return true;
+}
+async function bzImg(id, file) {
+  if (!/^image\//.test(file.type)) return toast('اختر صورة', 'err');
+  let im; try { im = await imgThumb(file); } catch (e) { return toast(errMsg(e), 'err'); }
+  const { error } = await sb.from('bz_items').update({ image: im }).eq('id', id);
+  if (error) return toast(errMsg(error), 'err');
+  toast('تم حفظ صورة الصنف'); await loadBz(); renderDetail();
+}
+async function bzAction(t) {
+  if (VIEW) return; const d = t.dataset; let error;
+  if (d.bzadd) return openBzDlg(null, Number(d.bzadd));
+  if (d.bzedit) { const v = S.bz.inv.find(x => x.id === Number(d.bzedit)); return v ? openBzDlg(v, v.branch_id) : null; }
+  if (d.bziadd) {
+    const n = $('bziN').value.trim(), p = parseAmount($('bziP').value || '0'), q = parseAmount($('bziD').value || '0');
+    if (!n) { $('bziN').focus(); return toast('اكتب اسم الصنف', 'err'); }
+    if (isNaN(p) || isNaN(q) || p < 0 || q < 0) return toast('اكتب السعرين أرقاماً', 'err');
+    if (S.bz.items.some(i => i.branch_id === Number(d.bziadd) && i.name.trim() === n)) return toast('الصنف موجود', 'err');
+    ({ error } = await sb.from('bz_items').insert({ branch_id: Number(d.bziadd), name: n, price: p, dist_price: q, sort_order: S.bz.items.length + 1 }));
+    if (!error) toast('تمت إضافة الصنف');
+  } else if (d.bzidel) {
+    const i = S.bz.items.find(x => x.id === Number(d.bzidel)); if (!i || !confirm(`حذف الصنف "${i.name}"؟ الفواتير السابقة تبقى باسمه وسعره.`)) return;
+    ({ error } = await sb.from('bz_items').delete().eq('id', i.id));
+  } else if (d.bzion) {
+    const i = S.bz.items.find(x => x.id === Number(d.bzion)); if (!i) return;
+    ({ error } = await sb.from('bz_items').update({ active: !i.active }).eq('id', i.id));
+  } else if (d.bzimgdel) {
+    if (!confirm('حذف صورة الصنف؟')) return;
+    ({ error } = await sb.from('bz_items').update({ image: null }).eq('id', Number(d.bzimgdel)));
+  } else return;
+  if (error) return toast(errMsg(error), 'err');
+  await loadBz(); renderDetail();
+}
+// نافذة فاتورة المندوب (إضافة/تعديل من الإدارة): الأسعار والكميات قابلة للتعديل
+let BZD = null;
+function openBzDlg(v, bid) {
+  const reps = bzReps(bid), lines = v ? (v.lines || []) : [];
+  if (v && v.account_id && !reps.some(a => a.id === v.account_id)) { const a = S.accounts.find(x => x.id === v.account_id); if (a) reps.push(a); }
+  const items = S.bz.items.filter(i => i.branch_id === bid && (i.active || lines.some(l => l.item_id === i.id)));
+  const q = {}, pr = {}; for (const l of lines) if (l.item_id && items.some(i => i.id === l.item_id)) { q[l.item_id] = (q[l.item_id] || 0) + Number(l.qty); pr[l.item_id] = Number(l.price); }
+  const extra = lines.filter(l => !l.item_id || !items.some(i => i.id === l.item_id));
+  BZD = { v, bid };
+  $('bzTitle').textContent = v ? `تعديل فاتورة المندوب رقم ${v.inv_no}` : 'فاتورة مبيعات جديدة للمندوب';
+  const row = (id, name, p, qq, editName) => `<tr data-bzl="${id || ''}" data-name="${esc(name)}"><td class="nm">${editName ? `<input class="in" data-bzn value="${esc(name)}" maxlength="60">` : `<b>${esc(name)}</b>`}</td>
+    <td class="n"><input class="in n sm ds-price" data-bzp value="${p}" inputmode="decimal" dir="ltr"></td><td class="n"><input class="in n sm" data-bzq value="${qq}" inputmode="decimal" dir="ltr" placeholder="0"></td><td class="n num" data-bzt></td></tr>`;
+  $('bzBody').innerHTML = `<div class="sp2"><label class="field"><span>المندوب</span><select class="in" id="bzRep">${reps.map(a => `<option value="${a.id}"${v && v.account_id === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>التاريخ</span><input class="in" type="date" id="bzDate" max="${S.today}" value="${v ? v.inv_date : S.today}"></label></div>
+    <div class="tbl-wrap"><table class="ld-tbl bzd-tbl"><thead><tr><th>الصنف</th><th class="n">السعر</th><th class="n">العدد</th><th class="n">الإجمالي</th></tr></thead><tbody>
+      ${items.map(i => row(i.id, i.name, pr[i.id] ?? Number(i.price), q[i.id] ?? '', false)).join('')}${extra.map(l => row(null, l.name, Number(l.price), Number(l.qty), true)).join('')}</tbody></table></div>
+    <div class="bzd-tot"><span id="bzCnt"></span><span class="num" id="bzTot"></span></div>
+    <label class="field"><span>ملاحظة (اختياري)</span><input class="in" id="bzNote" maxlength="200" value="${esc((v && v.note) || '')}"></label>`;
+  $('bzDel').hidden = !v; $('bzStatus').textContent = ''; $('bzSave').disabled = false; bzCalc(); $('bzDlg').showModal();
+}
+function bzRead() {
+  const out = []; let bad = '';
+  document.querySelectorAll('#bzBody [data-bzl]').forEach(r => {
+    const qs = r.querySelector('[data-bzq]').value.trim(); if (!qs) return;
+    const qn = parseAmount(qs), p = parseAmount(r.querySelector('[data-bzp]').value || '0'), nI = r.querySelector('[data-bzn]'), name = nI ? nI.value.trim() : r.dataset.name;
+    if (isNaN(qn) || qn < 0 || isNaN(p) || p < 0 || !name) { bad = bad || `تحقق من العدد والسعر لـ "${name || 'صنف'}"`; return; }
+    if (qn > 0) out.push({ item_id: r.dataset.bzl ? Number(r.dataset.bzl) : null, name, qty: qn, price: p });
+  });
+  return { out, bad };
+}
+function bzCalc() {
+  document.querySelectorAll('#bzBody [data-bzl]').forEach(r => { const qn = parseAmount(r.querySelector('[data-bzq]').value || '0'), p = parseAmount(r.querySelector('[data-bzp]').value || '0');
+    r.querySelector('[data-bzt]').textContent = qn > 0 && p >= 0 ? money(r2c(qn * p)) : ''; });
+  const { out } = bzRead(); $('bzCnt').textContent = `${out.length} صنف`; $('bzTot').textContent = money(r2c(out.reduce((a, l) => a + r2c(l.qty * l.price), 0)));
+}
+async function saveBz(e) {
+  e.preventDefault(); const st = $('bzStatus'), { out, bad } = bzRead();
+  if (bad) { st.textContent = bad; return; } if (!out.length) { st.textContent = 'اكتب عدد صنف واحد على الأقل'; return; }
+  const d = $('bzDate').value; if (!d || d > S.today) { st.textContent = 'اختر التاريخ'; return; }
+  if (!$('bzRep').value) { st.textContent = 'اختر المندوب'; return; }
+  $('bzSave').disabled = true;
+  const { error } = await sb.rpc('bz_inv_save', { p_id: BZD.v ? BZD.v.id : null, p_branch: BZD.bid, p_account: Number($('bzRep').value), p_date: d, p_lines: out, p_note: $('bzNote').value.trim() || null });
+  $('bzSave').disabled = false;
+  if (error) { st.textContent = /bz_inv_save|schema cache/i.test(error.message || '') ? 'شغّل ملف bzinv.sql في Supabase أولاً' : errMsg(error); return; }
+  $('bzDlg').close(); toast(BZD.v ? 'تم تعديل الفاتورة' : 'تم حفظ الفاتورة'); reload();
+}
+async function delBz() {
+  const v = BZD && BZD.v; if (!v || !confirm(`حذف فاتورة المندوب رقم ${v.inv_no} (${money(v.total)} ريال)؟ تُحذف من مبيعات البازل، ومن مخزون فرع التوزيع إن كانت له.`)) return;
+  const { error } = await sb.from('bz_invoices').delete().eq('id', v.id);
+  if (error) return toast(errMsg(error), 'err');
+  $('bzDlg').close(); toast('تم حذف الفاتورة'); reload();
+}
+// ---------- مطابقة مخزون فرع التوزيع (recon.js) ----------
+function openRec() {
+  if (!window.Recon) return toast('ارفع ملف recon.js مع index.html', 'err');
+  $('moreMenu').hidden = true;
+  Recon.mount($('recBox'), { today: S.today || todayISO(), wa: S.settings && S.settings.admin_wa_link, fetch: async (from, to, bid) => {
+    const { data, error } = await sb.rpc('dist_recon', { p_token: null, p_from: from, p_to: to, p_branch: bid || null });
+    if (error) throw new Error(/dist_recon|schema cache/i.test(error.message || '') ? 'شغّل ملف bzinv.sql في Supabase أولاً' : errMsg(error)); return data; } });
+  if (!$('recDlg').open) $('recDlg').showModal();
 }
 // ---------- بضاعة فرع التوزيع المشتراة من البازل بالأصناف ----------
 S.dist = { ok: false, items: [], stock: [] };
@@ -5320,7 +5526,7 @@ function distBzHtml(b) {
     ${rows.length ? `<div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الصنف</th><th class="n">العدد</th><th class="n">سعر الشراء</th><th class="n">البيع المتوقع</th></tr></thead><tbody>
       ${Object.entries(by).map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n num">${money(x.qty)}</td><td class="n num">${money(Math.round(x.cost * 100) / 100)}</td><td class="n num ok">${money(Math.round(x.price * 100) / 100)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>المجموع</td><td class="n">${money(t.qty)}</td><td class="n">${money(t.cost)}</td><td class="n ok">${money(t.price)}</td></tr></tfoot></table></div>
-      <details class="ds-log"><summary>سجل الإدخالات (${rows.length})</summary><table class="ld-tbl stk-log"><tbody>${rows.slice(0, 60).map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(m.item_name)}</td><td class="n num">${money(Number(m.qty))}</td><td class="n num muted">${money(Number(m.qty) * Number(m.unit_cost))}</td><td>${VIEW ? '' : `<button class="icon-x sm" data-dsdel="${m.id}" aria-label="حذف">×</button>`}</td></tr>`).join('')}</tbody></table></details>` : ''}
+      <details class="ds-log"><summary>سجل الإدخالات (${rows.length})</summary><table class="ld-tbl stk-log"><tbody>${rows.slice(0, 60).map(m => `<tr><td>${esc(fmtShort(m.m_date))}</td><td>${esc(m.item_name)}</td><td class="n num">${money(Number(m.qty))}</td><td class="n num muted">${money(Number(m.qty) * Number(m.unit_cost))}</td><td>${m.bz_inv_id ? `<span class="muted" style="font-size:11px">${esc(m.note || 'فاتورة البازل')}</span>` : VIEW ? '' : `<button class="icon-x sm" data-dsdel="${m.id}" aria-label="حذف">×</button>`}</td></tr>`).join('')}</tbody></table></details>` : ''}
     <details class="ds-cat"${items.length ? '' : ' open'}><summary>أصناف الفرع وأسعارها (${items.length})</summary>
       <div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>الصنف</th><th class="n th-cost">سعر الشراء</th><th class="n th-sell">سعر البيع</th><th class="n">الربح</th><th></th></tr></thead><tbody>
       ${items.map(i => `<tr><td><input class="in" data-dif="${i.id}" data-f="name" value="${esc(i.name)}" maxlength="60"${VIEW ? ' disabled' : ''}></td>
@@ -6271,9 +6477,9 @@ function renderDetail() {
     const dt = dayTotal(d, brs) || 0, dc = dayCol(d, brs), dr = dayRet(d, brs); cum += dt; cumCol += dc; cumRet += dr;
     cumCred += dayTotal(d, creditBrs) || 0;
     const cells = brs.map(b => {
-      const v = amt(b.id, d);
-      if (v == null) return `<td class="n">${VIEW ? `<span class="miss-txt">${d === S.today ? 'لم يُدخل بعد' : 'لم يُدخل'}</span>` : `<button class="cell-add" data-add="${b.id}|${d}">${d === S.today ? 'لم يُدخل بعد' : 'لم يُدخل'}، إضافة</button>`}</td>${b.credit ? '<td class="n muted">—</td>' : ''}`;
-      return `<td class="n">${VIEW ? '' : `<button class="cell-del" data-delday="sales|${b.id}|${d}" title="حذف مبيعات هذا اليوم أو طلب إعادة الإرسال" aria-label="حذف مبيعات ${esc(fmtShort(d))}">×</button><button class="cell-del cell-edit" data-editday="${b.id}|${d}" title="تعديل المبيعات والتحصيل والتوزيع" aria-label="تعديل مبيعات ${esc(fmtShort(d))}">✎</button>`}${S.by[b.id + '|' + d] === 'admin' ? '<span class="by-adm" title="أدخلته الإدارة">إدارة</span>' : ''}${money(v)}</td>${b.credit ? `<td class="n col"${dayPayTip(b.id, d)}>${money(col(b.id, d))}</td>` : ''}`;
+      const v = amt(b.id, d), sr = S.srow[b.id + '|' + d], bzT = sr && sr.bz ? `<span class="bz-tag" title="فواتير المناديب لهذا اليوم">${sr.bz_only ? '' : '+ '}مناديب ${money(sr.bz)}</span>` : '';
+      if (v == null || (sr && sr.bz_only)) return `<td class="n">${bzT}${VIEW ? `<span class="miss-txt">${d === S.today ? 'لم يُدخل بعد' : 'لم يُدخل'}</span>` : `<button class="cell-add" data-add="${b.id}|${d}">${d === S.today ? 'لم يُدخل بعد' : 'لم يُدخل'}، إضافة</button>`}</td>${b.credit ? '<td class="n muted">—</td>' : ''}`;
+      return `<td class="n">${VIEW ? '' : `<button class="cell-del" data-delday="sales|${b.id}|${d}" title="حذف مبيعات هذا اليوم أو طلب إعادة الإرسال" aria-label="حذف مبيعات ${esc(fmtShort(d))}">×</button><button class="cell-del cell-edit" data-editday="${b.id}|${d}" title="تعديل المبيعات والتحصيل والتوزيع" aria-label="تعديل مبيعات ${esc(fmtShort(d))}">✎</button>`}${S.by[b.id + '|' + d] === 'admin' ? '<span class="by-adm" title="أدخلته الإدارة">إدارة</span>' : ''}${money(v)}${bzT}</td>${b.credit ? `<td class="n col"${dayPayTip(b.id, d)}>${money(col(b.id, d))}</td>` : ''}`;
     }).join('');
     return `<tr class="${d === S.today ? 'is-today' : ''}"><td>${esc(fmtShort(d))}</td><td>${esc(fmtDayName(d))}</td>${cells}
       ${multi ? `<td class="n tot">${money(dt)}</td>` : ''}${multi && anyCredit ? `<td class="n tot col">${money(dc)}</td>` : ''}${anyCredit ? `<td class="n ret-neg">${dr ? negMoney(dr) : '<span class="muted">—</span>'}</td>` : ''}<td class="n cum">${money(cum)}</td>${anyCredit ? `<td class="n cum">${money(cumCred - cumRet - cumCol)}</td>` : ''}</tr>`;
@@ -6308,6 +6514,7 @@ function renderDetail() {
     ${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn !== false ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة ${S.shipsOn !== false ? '▴' : '▾'}</button></div>${S.shipsOn !== false ? shipsCard(brs[0]) : ''}` : ''}
     ${fac ? stockCard(brs[0]) : ''}
     ${fac ? facSumCard(true) : ''}
+    ${!multi && !fac ? bzCard(brs[0]) : ''}
     ${!multi && !fac ? distCard(brs[0]) : ''}
     ${!multi && !fac ? acctCard(brs[0]) : ''}
     ${!multi && purchShow(brs[0]) ? purchPanel(brs[0]) : ''}
@@ -6322,8 +6529,10 @@ function renderDetail() {
     ${anyCredit ? colPayTable(creditBrs) : ''}
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
-  $('detail').onchange = e => distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel]'); if (!t) return;
+  $('detail').onchange = e => bzChange(e.target) || distChange(e.target);
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen]'); if (!t) return;
+    if (t.dataset.recopen) return openRec();
+    if (Object.keys(t.dataset).some(k => k.startsWith('bz'))) return bzAction(t);
     if (t.dataset.obadd || t.dataset.obdel) return openingAction(t);
     if (t.dataset.shedit) { e.stopPropagation(); return VIEW ? null : openShipEdit(Number(t.dataset.shedit)); }
     if (t.dataset.shdel) { e.stopPropagation(); return VIEW ? null : deleteShip(Number(t.dataset.shdel)); }
@@ -6668,6 +6877,7 @@ async function loadPrior() {
     const ob = await sb.from('opening_balances').select('*').lte('as_of', S.to).order('id');
     S.opening = ob.error ? null : ob.data || [];
     for (const o of S.opening || []) sl.push({ branch_id: o.branch_id, amount: Number(o.amount), collected: 0, sales_split: o.account_id ? { [o.account_id]: Number(o.amount) } : {}, col_split: {}, opening: true });
+    sl.push(...bzRows(d => d < from));   // فواتير المناديب قبل الفترة
     S.prior = { from, sales: sl, moves: mv, purch: pu };
   } catch (e) { S.prior = null; }
 }
@@ -7569,6 +7779,8 @@ $('payView').addEventListener('click', payClick); $('payView').addEventListener(
 $('cashView').addEventListener('click', cashClick); $('cashView').addEventListener('change', cashChange);
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
 $('shForm').addEventListener('submit', saveShipEdit); $('shCancel').onclick = () => $('shDlg').close();
+$('bzForm').addEventListener('submit', saveBz); $('bzCancel').onclick = () => $('bzDlg').close(); $('bzDel').onclick = delBz; $('bzBody').addEventListener('input', bzCalc);
+$('recBtn').onclick = openRec; $('recClose').onclick = () => $('recDlg').close();
 $('dsForm').addEventListener('submit', saveDs); $('dsCancel').onclick = () => $('dsDlg').close(); $('dsBody').addEventListener('input', dsCalc); $('dsBody').addEventListener('change', e => { if (e.target.id === 'dsD') { $('dsD2').hidden = !!e.target.value; } dsCalc(); });
 $('trForm').addEventListener('submit', saveTr); $('trCancel').onclick = () => $('trDlg').close(); $('trBody').addEventListener('input', trCalc);
 $('mvEForm').addEventListener('submit', saveMvEdit); $('mvECancel').onclick = () => $('mvEDlg').close();

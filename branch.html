@@ -323,6 +323,35 @@
   /* ---- المردود ---- */
   .tabs.three { grid-template-columns: repeat(3, 1fr); }
   .tabs.three button { font-size: 14px; gap: 5px; padding: 10px 4px; }
+  .tabs.four { grid-template-columns: repeat(4, 1fr); }
+  .tabs.four button { font-size: 12.5px; gap: 3px; padding: 9px 2px; flex-direction: column; }
+  /* ---- فاتورة مبيعات المناديب (البازل) ---- */
+  .bi-reps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .bi-rep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; font-weight: 600; font-size: 14px; line-height: 1.35; text-align: center; }
+  .bi-rep img, .bi-rep .ph { width: 46px; height: 46px; border-radius: 12px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
+  .bi-rep .ph { display: grid; place-items: center; font-size: 22px; background: var(--surface); }
+  .bi-rep[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+  .bi-search { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font: inherit; margin: 10px 0 4px; }
+  .bi-it { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .bi-it:last-child { border-bottom: 0; }
+  .bi-it.on { background: color-mix(in srgb, var(--accent, #A63D52) 7%, transparent); border-radius: 10px; }
+  .bi-it img, .bi-it .ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--bg); border: 1px solid var(--line); }
+  .bi-it .nm { flex: 1; min-width: 0; } .bi-it .nm b { display: block; font-size: 15px; } .bi-it .nm small { color: var(--muted); font-size: 12px; }
+  .bi-st { display: flex; align-items: center; gap: 4px; flex: none; }
+  .bi-st button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 18px; font-weight: 700; }
+  .bi-st input { width: 54px; height: 34px; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; font-weight: 700; }
+  .bi-tot { display: flex; justify-content: space-between; align-items: center; background: var(--ink); color: var(--on-ink); border-radius: 14px; padding: 12px 14px; margin-top: 12px; }
+  .bi-tot b { font-family: var(--font-head); font-size: 22px; }
+  .bi-note { font-size: 13px; color: var(--muted); background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .bi-lines { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  .bi-lines td, .bi-lines th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: start; }
+  .bi-lines .n { text-align: end; white-space: nowrap; }
+  .bi-inv { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .bi-inv .i { flex: 1; min-width: 0; } .bi-inv .i b { display: block; } .bi-inv .i small { color: var(--muted); font-size: 12px; }
+  .bi-inv .a { font-family: var(--font-head); font-weight: 700; white-space: nowrap; }
+  .spl-hint { font-size: 12px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 6px 8px; margin: 4px 0 6px; }
+  .pdf .bi-pi { display: flex; align-items: center; gap: 10px; } .pdf .bi-pi img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e0dc; }
+  .pdf .bi-sign { display: flex; justify-content: space-between; margin-top: 26px; font-size: 13px; color: #6d645c; }
   .ret-neg { color: #C62828; }
   @media (prefers-color-scheme: dark) { .ret-neg { color: #EF9A9A; } }
   .amount-wrap.ret .sign { font-family: var(--font-head); font-size: 30px; font-weight: 700; color: #C62828; }
@@ -387,6 +416,8 @@ async function load() {
   if (data && data.invoice_mode) { location.replace('invoice.html?t=' + encodeURIComponent(token)); return; }
   info = data; map = {};
   for (const e of info.entries) map[e.date] = e;
+  BZ = null; REPS = new Set();
+  if (info.credit) { const r = await sb.rpc('bz_data', { p_token: token }); if (!r.error && r.data && (r.data.reps || []).length) { BZ = r.data; REPS = new Set(BZ.reps.map(x => x.id)); } }
   if (!viewMonth) viewMonth = monthStart(info.today);
   if (selected && map[selected]) selected = null;
   if (firstLoad && !map[info.today]) selected = info.today;
@@ -397,7 +428,9 @@ async function load() {
 
 const ICON_SALES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 const ICON_WASTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/><path d="M10 11v6M14 11v6"/></svg>';
-let tab = location.hash === '#waste' ? 'waste' : location.hash === '#returns' ? 'returns' : 'sales';
+let tab = location.hash === '#waste' ? 'waste' : location.hash === '#returns' ? 'returns' : location.hash === '#binv' ? 'binv' : 'sales';
+const ICON_INV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>';
+let BZ = null, REPS = new Set();
 const ICON_RET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 
 // إشعار التأخير: يظهر من الساعة 9 صباحاً لأي يوم سابق لم تُدخل مبيعاته
@@ -446,7 +479,8 @@ function nameHtml(n) {
 }
 function render() {
   const showGroup = info.group_name !== info.name;
-  if ((tab === 'waste' && !info.waste) || (tab === 'returns' && !info.credit)) tab = 'sales';
+  if ((tab === 'waste' && !info.waste) || (tab === 'returns' && !info.credit) || (tab === 'binv' && !BZ)) tab = 'sales';
+  const nTabs = 1 + (info.credit ? 1 : 0) + (info.waste ? 1 : 0) + (BZ ? 1 : 0);
   root.innerHTML = `
     <header class="head brand-row">
       ${info.logo ? `<img class="logo" src="${esc(info.logo)}" alt="">` : ''}
@@ -458,15 +492,18 @@ function render() {
     </header>
     ${resendBanner()}
     ${lateBanner()}
-    ${info.waste || info.credit ? `<nav class="tabs${info.waste && info.credit ? ' three' : ''}" role="tablist">
+    ${nTabs > 1 ? `<nav class="tabs${nTabs === 3 ? ' three' : nTabs === 4 ? ' four' : ''}" role="tablist">
       <button role="tab" data-tab="sales" aria-selected="${tab === 'sales'}">${ICON_SALES}المبيعات</button>
+      ${BZ ? `<button role="tab" data-tab="binv" aria-selected="${tab === 'binv'}">${ICON_INV}فاتورة مبيعات</button>` : ''}
       ${info.credit ? `<button role="tab" data-tab="returns" aria-selected="${tab === 'returns'}">${ICON_RET}المردود</button>` : ''}
       ${info.waste ? `<button role="tab" data-tab="waste" aria-selected="${tab === 'waste'}">${ICON_WASTE}البضائع التالفة</button>` : ''}
     </nav>` : ''}
     ${tab === 'sales' ? `
     <section class="panel" id="cal"></section>
     <section class="panel" id="form"></section>
-    <section class="panel list" id="list"></section>` : tab === 'returns' ? `
+    <section class="panel list" id="list"></section>` : tab === 'binv' ? `
+    <section class="panel" id="bform"></section>
+    <section class="panel list" id="blist"></section>` : tab === 'returns' ? `
     <section class="panel" id="rform"></section>
     <section class="panel rep" id="rrep"></section>` : `
     <section class="panel" id="wform"></section>
@@ -494,6 +531,7 @@ function render() {
     render(); scrollTo({ top: 0 });
   });
   if (tab === 'sales') { renderCal(); renderForm(); renderList(); }
+  else if (tab === 'binv') { renderBInv(); renderBList(); }
   else if (tab === 'returns') { renderRForm(); renderRRep(); if (!RT.loaded && !RT.loading) loadReturns(); }
   else { renderWForm(); renderWRep(); if (!W.loaded && !W.loading) loadWaste(); }
 }
@@ -796,9 +834,13 @@ const expMini = e => e.expenses && e.expenses.length ? `مصروفات ${money(e
 const colOnly = () => !!(info && info.split_mode === 'col');
 const COL_T = () => colOnly() ? 'مصدر التحصيل' : 'توزيع التحصيل على الفروع';
 const hasAcc = () => !!(info && info.accounts && info.accounts.length);
+// المناديب (فواتيرهم من تبويب "فاتورة مبيعات") لا يظهرون في توزيع المبيعات اليومي — ويظهرون في التحصيل
+const isSalesPre = pre => pre === 'sp' || pre === 'cs';
+const accsFor = (pre, o) => isSalesPre(pre) && REPS.size ? info.accounts.filter(a => !REPS.has(a.id) || (Number(payNum((o || {})[a.id])) || 0) > 0) : info.accounts;
 function splitHtml(pre, o, title, sub) {
   return `<div class="spl" id="${pre}-spl"><div class="spl-h"><span>${title}</span><small>${sub}</small></div>
-    ${info.accounts.map(a => `<label class="spl-r"><span>${esc(a.name)}</span>
+    ${isSalesPre(pre) && REPS.size ? `<p class="spl-hint">فواتير المناديب (${esc(BZ.reps.map(r => r.name).join('، '))}) تُصدر من تبويب "فاتورة مبيعات" ولا تُضاف هنا ولا في مبلغ المبيعات اليومي.</p>` : ''}
+    ${accsFor(pre, o).map(a => `<label class="spl-r"><span>${esc(a.name)}</span>
       <input id="${pre}-a${a.id}" data-acc="${a.id}" inputmode="decimal" autocomplete="off" placeholder="0" dir="ltr" value="${esc(o[a.id] || '')}">
       <small class="spl-e" id="${pre}-e${a.id}" role="alert"></small></label>`).join('')}
     <div class="spl-r other" aria-live="polite"><span>أخرى <small style="font-weight:400">(المتبقي تلقائياً)</small></span><b class="num" id="${pre}-oth">0</b></div>
@@ -807,10 +849,11 @@ function splitHtml(pre, o, title, sub) {
 // يحسب "أخرى" ويعرض الحد الأقصى عند التجاوز. يرجع { ok, vals, other, msg }
 function splitCalc(root, pre, total, o, what) {
   const vals = {}; let sum = 0, bad = null;
-  for (const a of info.accounts) { const v = payNum(o[a.id]); vals[a.id] = v; if (isNaN(v) || v < 0) bad = bad || a; else sum += v; }
+  const accs = accsFor(pre, o);
+  for (const a of accs) { const v = payNum(o[a.id]); vals[a.id] = v; if (isNaN(v) || v < 0) bad = bad || a; else sum += v; }
   const t = isNaN(total) ? 0 : total, other = r2(t - sum), over = other < -0.004;
   const q = id => root && root.querySelector('#' + id);
-  for (const a of info.accounts) {
+  for (const a of accs) {
     const inp = q(`${pre}-a${a.id}`), er = q(`${pre}-e${a.id}`); if (!inp) continue;
     let m = '';
     if (bad === a) m = 'اكتب المبلغ رقماً فقط';
@@ -819,13 +862,13 @@ function splitCalc(root, pre, total, o, what) {
   }
   const oth = q(`${pre}-oth`); if (oth) oth.textContent = money(Math.max(0, other));
   const ge = q(`${pre}-err`);
-  const lastOk = info.accounts.some(a => String(o._last) === String(a.id));
+  const lastOk = accs.some(a => String(o._last) === String(a.id));
   const msg = bad ? `اكتب مبلغ ${bad.name} رقماً فقط` : over ? `مجموع مبالغ الفروع (${money(sum)}) أكبر من إجمالي ${what} (${money(t)}). الحد الأقصى ${money(t)} ريال` : '';
   if (ge) ge.textContent = over && !lastOk ? msg : '';
   return { ok: !msg, vals, other: Math.max(0, other), msg };
 }
 function bindSplit(root, pre, o, getTotal, what, onEnter) {
-  const ins = info.accounts.map(a => root.querySelector(`#${pre}-a${a.id}`));
+  const ins = accsFor(pre, o).map(a => root.querySelector(`#${pre}-a${a.id}`)).filter(Boolean);
   ins.forEach((f, i) => {
     f.oninput = () => { o[f.dataset.acc] = f.value; o._last = f.dataset.acc; splitCalc(root, pre, getTotal(), o, what); };
     f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ins[i + 1] ? ins[i + 1].focus() : onEnter && onEnter(); } };
@@ -1545,19 +1588,152 @@ async function shareSalesReport(d, btn) {
   if (info.sales_link) setTimeout(() => window.open(info.sales_link, '_blank', 'noopener'), 600);
 }
 
+// =====================================================================
+//  فاتورة مبيعات للمناديب (البازل): مستقلة عن تقرير المبيعات اليومي، في أي وقت وأكثر من مرة في اليوم
+//  تُضاف لمبيعات البازل وعلى حساب المندوب، وفاتورة فرع التوزيع تدخل مخزونه بنفس الأصناف والكميات والأسعار
+// =====================================================================
+const BI = { rep: null, date: null, note: '', q: {}, find: '', step: 'form', done: null, busy: false, pdf: null };
+const hijriD = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+const biRep = id => (BZ.reps || []).find(r => r.id === Number(id));
+const biItem = id => (BZ.items || []).find(i => i.id === Number(id));
+function biLines() {
+  const out = [];
+  for (const it of BZ.items) { const q = payNum(BI.q[it.id]); if (!isNaN(q) && q > 0) out.push({ item_id: it.id, name: it.name, qty: q, price: Number(it.price), total: r2(q * Number(it.price)) }); }
+  return out;
+}
+const biSum = ls => r2(ls.reduce((a, l) => a + l.total, 0));
+const repIcon = r => r.logo ? `<img src="${esc(r.logo)}" alt="">` : '<span class="ph">🧑‍💼</span>';
+function renderBInv() {
+  const el = document.getElementById('bform'); if (!el) return;
+  if (!BI.date) BI.date = BZ.today;
+  if (BI.step === 'done' && BI.done) {
+    const v = BI.done, r = biRep(v.account_id) || { name: v.acc_name || '' };
+    el.innerHTML = `<div class="done-box"><div class="tick">✓</div>
+      <h2 style="font-size:20px">تم إصدار الفاتورة رقم ${esc(String(v.no))}</h2>
+      <p class="muted" style="margin:4px 0 6px">${esc(r.name)} · ${esc(fmtLong(v.date))}</p>
+      <p class="big num">${money(v.total)} <span class="cur">ريال</span></p>
+      ${r.dist ? '<p class="bi-note">أُضيفت أصناف الفاتورة لمخزون فرع التوزيع بنفس الأسماء والكميات والأسعار.</p>' : ''}
+      <button class="btn btn-wa btn-block btn-lg" id="biShare" style="margin-top:14px">إرسال الفاتورة PDF على القروب</button>
+      <button class="btn btn-ghost btn-block" id="biAgain" style="margin-top:8px">فاتورة جديدة</button></div>`;
+    el.querySelector('#biAgain').onclick = () => { BI.step = 'form'; BI.done = null; BI.pdf = null; renderBInv(); };
+    const sh = el.querySelector('#biShare'); sh.onclick = () => sharePrepared(sh, () => biPdf(v), () => BI.pdf, f => { BI.pdf = f; }, 'sales');
+    return;
+  }
+  const ls = biLines(), tot = biSum(ls), rep = BI.rep ? biRep(BI.rep) : null;
+  if (BI.step === 'confirm' && rep && ls.length) {
+    el.innerHTML = `<div class="confirm">
+      <p class="muted">راجع الفاتورة قبل الإصدار</p>
+      <p style="font-weight:700;margin-top:6px;font-size:18px">${esc(rep.name)}</p>
+      <p class="muted">${esc(fmtLong(BI.date))}</p>
+      <table class="bi-lines"><thead><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>
+        ${ls.map(l => `<tr><td>${esc(l.name)}</td><td class="n num">${money(l.qty)}</td><td class="n num">${money(l.price)}</td><td class="n num"><b>${money(l.total)}</b></td></tr>`).join('')}</tbody></table>
+      <div class="bi-tot"><span>إجمالي الفاتورة (آجل)</span><b class="num">${money(tot)}</b></div>
+      ${BI.note.trim() ? `<p class="bi-note">ملاحظة: ${esc(BI.note.trim())}</p>` : ''}
+      ${rep.dist ? '<p class="bi-note">ستُضاف الأصناف لمخزون فرع التوزيع تلقائياً.</p>' : ''}
+      <p class="err" id="biErr" role="alert"></p>
+      <div class="row2" style="margin-top:12px"><button class="btn btn-accent btn-lg" id="biSend">تأكيد الإصدار</button><button class="btn btn-ghost btn-lg" id="biBack">رجوع</button></div></div>`;
+    el.querySelector('#biBack').onclick = () => { BI.step = 'form'; renderBInv(); };
+    el.querySelector('#biSend').onclick = submitBInv;
+    return;
+  }
+  BI.step = 'form';
+  const minD = addDays(BZ.today, -30), f = BI.find.trim(), items = BZ.items.filter(i => !f || i.name.includes(f));
+  el.innerHTML = `<h2>فاتورة مبيعات للمناديب</h2>
+    <p class="muted" style="font-size:13px;margin:2px 0 10px">مستقلة عن تقرير المبيعات اليومي: أصدرها في أي وقت وأكثر من مرة في اليوم. تُضاف لمبيعات البازل وعلى حساب المندوب.</p>
+    <div class="bi-reps">${BZ.reps.map(r => `<button class="bi-rep" data-birep="${r.id}" aria-pressed="${BI.rep === r.id}">${repIcon(r)}<span>${nameHtml(r.name)}</span></button>`).join('')}</div>
+    ${!rep ? '<p class="muted" style="text-align:center;margin:14px 0 4px">اختر المندوب لإصدار الفاتورة</p>' : `
+    <label class="amt-lbl" for="biDate">تاريخ الفاتورة</label>
+    <input class="bi-search" type="date" id="biDate" min="${minD}" max="${BZ.today}" value="${esc(BI.date)}" style="margin-top:0">
+    ${!BZ.items.length ? '<p class="bi-note">لا توجد أصناف بعد. اطلب من الإدارة إضافة أصناف البازل.</p>' : `
+    <div class="amt-lbl">الأصناف <small>(اكتب العدد، والفارغ لا يُحسب)</small></div>
+    ${BZ.items.length > 8 ? `<input class="bi-search" id="biFind" placeholder="بحث عن صنف…" value="${esc(BI.find)}">` : ''}
+    <div id="biItems">${items.map(it => { const q = BI.q[it.id] || ''; return `<div class="bi-it${payNum(q) > 0 ? ' on' : ''}" data-bik="${it.id}">
+      ${it.image ? `<img src="${esc(it.image)}" alt="">` : '<span class="ph"></span>'}
+      <div class="nm"><b>${esc(it.name)}</b><small>${money(it.price)} ريال</small></div>
+      <div class="bi-st"><button type="button" data-biq="-1" aria-label="إنقاص">−</button><input inputmode="decimal" dir="ltr" data-biin="${it.id}" value="${esc(q)}" placeholder="0" aria-label="عدد ${esc(it.name)}"><button type="button" data-biq="1" aria-label="زيادة">+</button></div></div>`; }).join('') || '<p class="muted">لا توجد نتائج.</p>'}</div>
+    <div class="bi-tot"><span id="biCnt">${ls.length} صنف</span><b class="num" id="biTot">${money(tot)}</b></div>
+    <label class="amt-lbl" for="biNote">ملاحظة <small>(اختياري)</small></label>
+    <input class="bi-search" id="biNote" maxlength="200" value="${esc(BI.note)}" style="margin-top:0">
+    <p class="err" id="biErr" role="alert"></p>
+    <button class="btn btn-primary btn-block btn-lg" id="biNext" style="margin-top:8px">مراجعة الفاتورة</button>`}`}`;
+  el.querySelectorAll('[data-birep]').forEach(b => b.onclick = () => { BI.rep = Number(b.dataset.birep); renderBInv(); });
+  if (!rep) return;
+  el.querySelector('#biDate').onchange = e => { BI.date = e.target.value; };
+  const fd = el.querySelector('#biFind'); if (fd) fd.oninput = () => { BI.find = fd.value; const p = fd.selectionStart; renderBInv(); const n = document.getElementById('biFind'); n.focus(); n.setSelectionRange(p, p); };
+  const nt = el.querySelector('#biNote'); if (nt) nt.oninput = () => { BI.note = nt.value; };
+  const upd = () => { const l2 = biLines(); el.querySelector('#biTot').textContent = money(biSum(l2)); el.querySelector('#biCnt').textContent = `${l2.length} صنف`; el.querySelector('#biErr').textContent = ''; };
+  el.querySelectorAll('[data-biin]').forEach(inp => {
+    inp.oninput = () => { BI.q[inp.dataset.biin] = inp.value; inp.closest('.bi-it').classList.toggle('on', payNum(inp.value) > 0); upd(); };
+    inp.onfocus = () => inp.select();
+  });
+  el.querySelectorAll('[data-biq]').forEach(b => b.onclick = () => {
+    const row = b.closest('[data-bik]'), id = row.dataset.bik, inp = row.querySelector('input'), cur = payNum(inp.value);
+    const q = Math.max(0, (isNaN(cur) ? 0 : cur) + Number(b.dataset.biq)); inp.value = q ? String(q) : ''; BI.q[id] = inp.value; row.classList.toggle('on', q > 0); upd();
+  });
+  const nx = el.querySelector('#biNext');
+  if (nx) nx.onclick = () => {
+    const er = el.querySelector('#biErr');
+    if (!BI.date || BI.date > BZ.today || BI.date < minD) { er.textContent = 'اختر تاريخاً خلال آخر 30 يوماً'; return; }
+    const bad = BZ.items.find(it => String(BI.q[it.id] || '').trim() && (isNaN(payNum(BI.q[it.id])) || payNum(BI.q[it.id]) < 0));
+    if (bad) { er.textContent = `اكتب عدد "${bad.name}" رقماً فقط`; return; }
+    if (!biLines().length) { er.textContent = 'اكتب عدد صنف واحد على الأقل'; return; }
+    BI.step = 'confirm'; renderBInv(); scrollTo({ top: 0, behavior: 'smooth' });
+  };
+}
+async function submitBInv() {
+  if (BI.busy) return; BI.busy = true;
+  const btn = document.getElementById('biSend'); btn.disabled = true; btn.textContent = 'جارٍ الإصدار…';
+  const ls = biLines(), rep = biRep(BI.rep);
+  const { data, error } = await sb.rpc('bz_inv_create', { p_token: token, p_account: BI.rep, p_date: BI.date, p_lines: ls.map(l => ({ item_id: l.item_id, qty: l.qty })), p_note: BI.note.trim() || null });
+  BI.busy = false;
+  if (error) { const e = document.getElementById('biErr'); if (e) e.textContent = errMsg(error); btn.disabled = false; btn.textContent = 'تأكيد الإصدار'; return; }
+  BI.done = { id: data.id, no: data.no, total: Number(data.total), lines: data.lines, account_id: BI.rep, acc_name: rep ? rep.name : '', date: BI.date, note: BI.note.trim(), by: 'branch' };
+  BI.q = {}; BI.note = ''; BI.find = ''; BI.pdf = null; BI.step = 'done';
+  await load(); scrollTo({ top: 0, behavior: 'smooth' });
+}
+function renderBList() {
+  const el = document.getElementById('blist'); if (!el) return;
+  const list = BZ.invoices || [];
+  if (!list.length) { el.innerHTML = '<h2>فواتير المناديب السابقة</h2><p class="muted">لا توجد فواتير بعد.</p>'; return; }
+  const byRep = {}; for (const v of list) if (v.date >= monthStart(BZ.today)) byRep[v.account_id] = (byRep[v.account_id] || 0) + Number(v.total);
+  el.innerHTML = `<h2>فواتير المناديب السابقة</h2>
+    <p class="muted" style="font-size:13px;margin-bottom:6px">هذا الشهر: ${Object.keys(byRep).map(id => `${esc((biRep(id) || {}).name || '')} <b class="num">${money(byRep[id])}</b>`).join(' · ') || '—'}</p>
+    ${list.slice(0, 60).map(v => `<div class="bi-inv"><div class="i"><b>${esc(v.acc_name || (biRep(v.account_id) || {}).name || '')} · رقم ${esc(String(v.no))}</b>
+      <small>${esc(fmtShort(v.date))} · ${(v.lines || []).length} صنف${v.by === 'admin' ? ' · أدخلته الإدارة' : ''}${v.note ? ' · ' + esc(v.note) : ''}</small></div>
+      <span class="a num">${money(v.total)}</span><button class="btn btn-ghost btn-sm" data-bipdf="${v.id}">PDF</button></div>`).join('')}`;
+  el.querySelectorAll('[data-bipdf]').forEach(b => b.onclick = () => { const v = list.find(x => x.id === Number(b.dataset.bipdf)); if (v) sharePrepared(b, () => biPdf(v), () => null, () => {}, 'sales'); });
+}
+function biPdf(v) {
+  const r = biRep(v.account_id) || { name: v.acc_name || '' }, ls = v.lines || [], tq = ls.reduce((a, l) => a + Number(l.qty), 0);
+  const now = new Intl.DateTimeFormat(AR, { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
+  const img = l => { const it = biItem(l.item_id) || (BZ.items || []).find(i => i.name === l.name); return it && it.image ? `<img src="${esc(it.image)}" alt="">` : ''; };
+  const html = `<div class="pdf-head pdf-block">${info.logo ? `<img src="${esc(info.logo)}" alt="">` : ''}
+      <div><h1>${esc(branchLabel())}</h1><p class="t">فاتورة مبيعات رقم ${esc(String(v.no))}</p><p>${esc(fmtLong(v.date))} — ${esc(hijriD(v.date))}</p></div>
+      <div class="meta">تاريخ الإصدار<br>${esc(now)}</div></div>
+    <div class="pdf-tot pdf-block"><div><span>المندوب</span><b style="font-size:16px">${esc(r.name)}</b></div><div><span>عدد الأصناف · الكمية</span><b>${ls.length} · ${money(tq)}</b></div>
+      <div class="main"><span>إجمالي الفاتورة (آجل)</span><b>${money(v.total)} ريال</b></div></div>
+    <table><thead><tr><th class="n">#</th><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>
+      ${ls.map((l, i) => `<tr><td class="n">${i + 1}</td><td><div class="bi-pi">${img(l)}<span>${esc(l.name)}</span></div></td><td class="n">${money(l.qty)}</td><td class="n">${money(l.price)}</td><td class="n"><b>${money(l.total)}</b></td></tr>`).join('')}
+      <tr class="sub"><td></td><td>الإجمالي</td><td class="n">${money(tq)}</td><td></td><td class="n">${money(v.total)}</td></tr></tbody></table>
+    ${v.note ? `<p>ملاحظة: ${esc(v.note)}</p>` : ''}
+    ${r.dist ? '<p>أصناف هذه الفاتورة مضافة لمخزون فرع التوزيع.</p>' : ''}
+    <div class="bi-sign pdf-block"><span>صدرت بواسطة: <b>${v.by === 'admin' ? 'الإدارة' : 'موظف البازل'}</b></span><span>استلام المندوب: ..................</span></div>`;
+  return buildPdfDoc(html, `فاتورة ${r.name} ${v.no} ${v.date}.pdf`);
+}
+
 if (!token) fatal('الرابط غير مكتمل', 'اطلب رابط الفرع الصحيح من الإدارة.');
 else {
   load();
   // عند الرجوع للصفحة أو بعد منتصف الليل: تحديث التاريخ والإدخالات
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && info && step !== 'confirm') load(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && info && step !== 'confirm' && BI.step !== 'confirm' && !BI.busy) load(); });
   setInterval(() => { if (info && todayISO() !== info.today && step === 'form') load(); }, 60000);
   // تحديث كل 5 دقائق حتى يظهر إشعار التأخير في وقته (بدون مقاطعة الكتابة)
   setInterval(() => {
     const ae = document.activeElement;
-    if (info && !document.hidden && step === 'form' && W.step === 'form' && !(ae && ae.tagName === 'INPUT')) load();
+    if (info && !document.hidden && step === 'form' && W.step === 'form' && BI.step !== 'confirm' && !BI.busy && !(ae && ae.tagName === 'INPUT')) load();
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-11-23 أ</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-04 أ</p>
 </body>
 </html>

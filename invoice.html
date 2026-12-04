@@ -149,6 +149,9 @@
   .pdfd .pc-q { min-width: 62px; text-align: center; background: var(--cc); color: #fff; border-radius: 8px; padding: 5px 6px; font-size: 19px; font-weight: 800; line-height: 1.1; } .pdfd .pc-q small { display: block; font-size: 10.5px; font-weight: 600; opacity: .9; }
   .dist-b { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; } .dist-b img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
   .done-h { display: flex; align-items: center; gap: 10px; } .done-h img { width: 48px; height: 48px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
+  .rec-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 14px; border: 1.5px solid #1d4ed8; background: rgba(29,78,216,.07); color: #1d4ed8; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .rec-btn[aria-pressed="true"] { background: #1d4ed8; color: #fff; }
+  .rec-btn img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; background: #fff; }
   .pdfd .pd-meta p { margin: 0; } .pdfd .pd-meta .wi { display: flex; align-items: center; gap: 10px; } .pdfd .pd-meta .wi img { width: 52px; height: 52px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e6e1da; }
   @media print {
     body * { visibility: hidden; } .receipt, .receipt * { visibility: visible; }
@@ -160,13 +163,15 @@
 <main class="wrap">
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
+  <div id="recBar"></div>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 و</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ز</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
+<script src="recon.js"></script>
 <script>
 const QS = new URLSearchParams(location.search), token = QS.get('s') || QS.get('t');
 const $ = id => document.getElementById(id);
@@ -212,17 +217,28 @@ async function load() {
   if (!token) { $('view').innerHTML = '<p class="empty">الرابط ناقص. افتح الرابط الصحيح.</p>'; return; }
   const { data, error } = await sb.rpc('inv_data', { p_token: token });
   if (error) { $('view').innerHTML = `<p class="empty">${esc(errMsg(error))}</p>`; return; }
-  D = data; D.role = TABS[data.role] ? data.role : 'sales'; D.customers = D.customers.filter(c => !c.dist);   // فرع التوزيع بالتحويل المخزني فقط D.dists = D.dists || []; D.ships = D.ships || [];
+  D = data; D.role = TABS[data.role] ? data.role : 'sales'; D.customers = D.customers.filter(c => !c.dist);   // فرع التوزيع بالتحويل المخزني فقط
+  D.dists = D.dists || []; D.ships = D.ships || [];
   for (const s of [EXP, SALE, TR, COL]) s.date = s.date || D.today;
-  if (!TAB || !TABS[D.role].some(t => t[0] === TAB)) TAB = TABS[D.role][0][0];
+  if (!TAB || !(TABS[D.role].some(t => t[0] === TAB) || (TAB === 'rec' && D.role === 'manager'))) TAB = TABS[D.role][0][0];
   const roleTxt = `${esc(D.title || '')}${D.label && D.label !== D.title ? ' · ' + esc(D.label) : ''}`;
   $('head').innerHTML = `${D.branch.logo ? `<img src="${esc(D.branch.logo)}" alt="">` : ''}<div><h1>${esc(D.branch.name)}</h1><p>${roleTxt} · ${esc(fmtLong(D.today))}</p></div>`;
   const tb = TABS[D.role];
   $('tabs').style.gridTemplateColumns = `repeat(${tb.length}, 1fr)`;
   $('tabs').innerHTML = tb.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === TAB}">${n}</button>`).join('');
+  recBar();
   render();
 }
-function setTab(t) { TAB = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t))); render(); scrollTo({ top: 0 }); }
+function setTab(t) { TAB = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t))); recBar(); render(); scrollTo({ top: 0 }); }
+// مطابقة مخزون فرع التوزيع (مدير المصنع فقط)
+function recBar() {
+  const d = (D.dists || []).find(x => /صادق/.test(x.name)) || (D.dists || [])[0];
+  $('recBar').innerHTML = D.role === 'manager' && window.Recon ? `<button class="rec-btn" data-tab="rec" aria-pressed="${TAB === 'rec'}">${d && d.logo ? `<img src="${esc(d.logo)}" alt="">` : '📋'} مطابقة مخزون فرع التوزيع صادق النهاري</button>` : '';
+}
+function renderRec(v) {
+  v.innerHTML = '<div class="panel"><p class="step">مطابقة مخزون فرع التوزيع: كل البضاعة المضافة خلال الفترة (تحويل من المصنع + مشتريات من البازل)</p><div id="recBox"></div></div>';
+  Recon.mount($('recBox'), { today: D.today, wa: D.wa, fetch: async (from, to, bid) => { const { data, error } = await sb.rpc('dist_recon', { p_token: token, p_from: from, p_to: to, p_branch: bid || null }); if (error) throw new Error(errMsg(error)); return data; } });
+}
 function render() {
   const v = $('view'), bar = $('bar'); bar.hidden = true;
   if (!D) return;
@@ -231,6 +247,7 @@ function render() {
   if (TAB === 'tr') return renderTr(v, bar);
   if (TAB === 'col') return renderCol(v);
   if (TAB === 'log') return renderLog(v);
+  if (TAB === 'rec') return D.role === 'manager' ? renderRec(v) : setTab(TABS[D.role][0][0]);
   return renderList(v);
 }
 
