@@ -925,6 +925,15 @@
   .inc-col .r.s { padding-inline-start: 26px; font-size: 13px; color: var(--muted); } .inc-col .r.tot { font-weight: 700; background: var(--bg); } .inc-col .r.net { font-weight: 800; border-bottom: 0; }
   .inc-col .r b.neg { color: var(--rose); }
   .inc-from { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; margin: 0 0 10px; } .inc-from span { background: var(--bg); border-radius: 99px; padding: 3px 10px; }
+  .db-k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; } .db-k div { background: var(--bg); border-radius: 12px; padding: 10px; } .db-k span { display: block; font-size: 12px; color: var(--muted); } .db-k b { font-size: 18px; }
+  .db-k .r { background: #fff7ed; } .db-k .r b { color: #c2410c; }
+  .db-add { display: grid; grid-template-columns: 2fr 1fr 2fr auto; gap: 6px; margin-bottom: 12px; } @media (max-width: 620px) { .db-add { grid-template-columns: 1fr 1fr; } .db-add button { grid-column: 1 / -1; } }
+  .db-card { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; background: var(--surface); }
+  .db-card.done { opacity: .75; } .db-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .db-h h4 { margin: 0; font-size: 16px; flex: 1; }
+  .db-bar { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; margin: 8px 0; } .db-bar i { display: block; height: 100%; background: #15803d; }
+  .db-nums { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; } .db-nums b { font-size: 14px; }
+  .db-pay { display: grid; grid-template-columns: 1.35fr 1.6fr .9fr 1fr 1.2fr auto; gap: 6px; margin-top: 8px; } @media (max-width: 720px) { .db-pay { grid-template-columns: 1fr 1fr; } .db-pay button { grid-column: 1 / -1; } }
+  .db-pays { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; } .db-pays td, .db-pays th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: start; } .db-pays .n { text-align: end; }
   .inc-tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--bg); white-space: nowrap; } .inc-tag.cash { color: #15803d; } .inc-tag.bank { color: #1d4ed8; }
   .voice-btn { background: #C62828; color: #fff; border: 1px solid #C62828; font-weight: 700; box-shadow: 0 4px 14px rgba(198,40,40,.35); }
   .voice-btn:hover { background: #A61F1F; border-color: #A61F1F; color: #fff; }
@@ -1303,6 +1312,7 @@
   </div></header>
   <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="الأدوات">
     <button id="payBtn" class="mm-item edit-only" role="menuitem"><b>مسير الرواتب</b><small>رواتب الموظفين والسحب والخصم</small></button>
+    <button id="debtBtn" class="mm-item edit-only" role="menuitem"><b>سداد المديونيات</b><small>أصحاب المديونيات وسداداتها من الفروع</small></button>
     <button id="recBtn" class="mm-item edit-only" role="menuitem"><b>مطابقة مخزون فرع التوزيع</b><small>صادق النهاري: البضاعة المضافة خلال فترة</small></button>
     <button id="fundBtn" class="mm-item" role="menuitem"><b>دفعات التمويل الأسبوعية</b><small>أقساط الفروع والتمويلات</small></button>
     <button id="wasteBtn" class="mm-item" role="menuitem"><b>التوالف</b><small>تقارير البضائع التالفة</small></button>
@@ -1367,7 +1377,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-05 ج</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-05 د</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1487,6 +1497,11 @@
       <button class="btn btn-ghost" type="button" id="cCancel">إلغاء</button>
     </div>
   </form>
+</dialog>
+<dialog id="debtDlg" class="entry-dlg rec-dlg">
+  <div class="pay-h"><h2 style="font-size:19px">سداد المديونيات</h2><button class="icon-x" id="debtClose" aria-label="إغلاق">×</button></div>
+  <p class="muted set-hint">أضف صاحب المديونية وقيمتها، ثم السدادات: الفرع المسدد ونقدي أو بنكي. كل سداد يظهر مصروفاً عند الفرع المسدد في تقرير الدخل والمصروفات.</p>
+  <div id="debtBox"></div>
 </dialog>
 <dialog id="bxDlg" class="entry-dlg">
   <form id="bxForm" method="dialog">
@@ -1707,7 +1722,7 @@ async function reload() {
     ]);
     if (pend.error) throw pend.error;
     await loadBz();
-    await loadBexp();
+    await loadBexp(); await loadDpay();
     setSales(mergeBz(sales));
     await loadPrior();
     S.pending = pend.data || []; S.recent = rec.data || [];
@@ -5660,6 +5675,8 @@ function incomeStats(brs) {
     for (const mv of S.moves || []) { if (mv.branch_id !== acc.branch_id || mv.kind !== 'collect' || mv.src_sale_id) continue; const v = Number((mv.split || {})[key]) || 0; if (v <= 0) continue;
       payTo(mv.move_date, acc.linked_branch_id, srcB, v, Number(mv.col_cash) || 0, (Number(mv.col_bank) || 0) + (Number(mv.col_card) || 0), true, mv.note || ''); }
   }
+  for (const x of S.dpay || []) if (ids.has(x.branch_id)) { const n = (x.debts && x.debts.name) || 'مديونية';
+    r.ex.push({ d: x.p_date, b: x.branch_id, k: 'd', who: n, lbl: `سداد مديونية: ${n}${x.note ? ` (${x.note})` : ''}`, a: Number(x.amount) || 0, m: x.method, src: 'سداد المديونيات' }); }
   for (const pu of S.purch || []) if (ids.has(pu.branch_id) && pu.kind === 'payment')
     r.ex.push({ d: pu.p_date, b: pu.branch_id, k: 's', who: pu.supplier || 'مورد', lbl: `سداد لـ ${pu.supplier || 'مورد'}${pu.note ? ` (${pu.note})` : ''}`, a: Number(pu.amount) || 0, m: pu.method === 'cash' ? 'cash' : 'bank', src: 'مشتريات الفرع' });
   // الدخل حسب المصدر (للفروع الآجلة: من دفع لهم)
@@ -5670,11 +5687,11 @@ function incomeStats(brs) {
   r.ex.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   const sum = f => r2c(r.ex.filter(f).reduce((s, x) => s + x.a, 0));
   r.exCash = sum(x => x.m === 'cash'); r.exBank = sum(x => x.m === 'bank'); r.exAll = r2c(r.exCash + r.exBank);
-  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['s', 'سدادات للموردين'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
+  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['s', 'سدادات للموردين'], ['d', 'سداد مديونيات'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
   r.gCash = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'cash' && x.k === k) })).filter(g => g.a);
   r.gBank = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'bank' && x.k === k) })).filter(g => g.a);
   const ws = {}; for (const x of r.ex) if (x.k === 'w') ws[x.who] = r2c((ws[x.who] || 0) + x.a); r.staff = Object.entries(ws);
-  const sub = m => { const o = {}; for (const x of r.ex) if (x.k === 's' && x.m === m) o[x.who] = r2c((o[x.who] || 0) + x.a); return Object.entries(o); };
+  const sub = m => { const o = {}; for (const x of r.ex) if ((x.k === 's' || x.k === 'd') && x.m === m) o[x.who] = r2c((o[x.who] || 0) + x.a); return Object.entries(o); };
   r.payC = sub('cash'); r.payB = sub('bank');
   for (const k of ['inc', 'cash', 'bank', 'un']) r[k] = r2c(r[k]);
   r.netCash = r2c(r.cash - r.exCash); r.netBank = r2c(r.bank - r.exBank); r.net = r2c(r.inc - r.exAll);
@@ -5685,10 +5702,10 @@ function incomeCard(brs) {
   if (!brs.length || (!S.bexpOk && !brs.some(b => isSP(b) || b.credit))) return '';
   const r = incomeStats(brs), multi = brs.length > 1;
   if (!r.inc && !r.ex.length) return '';
-  const subRows = l => l.map(([n, a]) => `<div class="r s"><span>${esc(n)}</span><b class="num">${money(a)}</b></div>`).join('');
+  const subRows = m => ks => { const o = {}; for (const x of r.ex) if (ks.includes(x.k) && x.m === m) o[x.who] = r2c((o[x.who] || 0) + x.a); return Object.entries(o).map(([n, a]) => `<div class="r s"><span>${esc(n)}</span><b class="num">${money(a)}</b></div>`).join(''); };
   const col = (title, c, inc, groups, exT, net, extra, subs) => `<div class="inc-col" style="--cc:${c}"><h4>${title}<span class="num">${money(inc)}</span></h4>
     <div class="r"><span>الدخل ${title === 'النقدي' ? 'النقدي' : 'البنكي'}</span><b class="num">${money(inc)}</b></div>
-    ${groups.map(g => `<div class="r"><span>${esc(g.n)}</span><b class="num neg">${negMoney(g.a)}</b></div>${g.k === 'w' && extra ? extra : ''}${g.k === 's' && subs ? subs : ''}`).join('') || '<div class="r s"><span>لا توجد مصروفات</span><b>0</b></div>'}
+    ${groups.map(g => `<div class="r"><span>${esc(g.n)}</span><b class="num neg">${negMoney(g.a)}</b></div>${g.k === 'w' && extra ? extra : ''}${g.k === 's' && subs ? subs(['s']) : ''}${g.k === 'd' && subs ? subs(['d']) : ''}`).join('') || '<div class="r s"><span>لا توجد مصروفات</span><b>0</b></div>'}
     <div class="r tot"><span>إجمالي المصروفات ${title === 'النقدي' ? 'النقدية' : 'البنكية'}</span><b class="num neg">${negMoney(exT)}</b></div>
     <div class="r net"><span>الصافي ${title === 'النقدي' ? 'النقدي' : 'البنكي'}</span><b class="num${net < 0 ? ' neg' : ''}">${incM(net)}</b></div></div>`;
   const staffRows = r.staff.map(([n, a]) => `<div class="r s"><span>${esc(n)}</span><b class="num">${money(a)}</b></div>`).join('');
@@ -5697,7 +5714,7 @@ function incomeCard(brs) {
       ${r.un ? `<div><span>بدون تفصيل</span><b class="num">${money(r.un)}</b></div>` : ''}<div class="x"><span>إجمالي المصروفات</span><b class="num">${negMoney(r.exAll)}</b><span>نقدي ${money(r.exCash)} · بنكي ${money(r.exBank)}</span></div>
       <div class="t"><span>الصافي بعد المصروفات</span><b class="num">${incM(r.net)}</b></div></div>
     ${Object.keys(r.from).length ? `<div class="inc-from"><b>الدخل حسب المصدر (التحصيل):</b> ${Object.entries(r.from).sort((a, b) => b[1] - a[1]).map(([n, a]) => `<span>${esc(n)} <b class="num">${money(a)}</b></span>`).join('')}</div>` : ''}
-    <div class="inc-cols">${col('النقدي', '#15803d', r.cash, r.gCash, r.exCash, r.netCash, staffRows, subRows(r.payC))}${col('البنكي', '#1d4ed8', r.bank, r.gBank, r.exBank, r.netBank, '', subRows(r.payB))}</div>
+    <div class="inc-cols">${col('النقدي', '#15803d', r.cash, r.gCash, r.exCash, r.netCash, staffRows, subRows('cash'))}${col('البنكي', '#1d4ed8', r.bank, r.gBank, r.exBank, r.netBank, '', subRows('bank'))}</div>
     ${r.ex.length ? `<details class="ds-cat" style="margin-top:10px"><summary>تفاصيل المصروفات: أين صُرفت (${r.ex.length})</summary><div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>التاريخ</th>${multi ? '<th>الفرع</th>' : ''}<th>البيان</th><th>الطريقة</th><th class="n">المبلغ</th><th>المصدر</th><th></th></tr></thead><tbody>
       ${r.ex.map(x => `<tr><td>${esc(fmtShort(x.d))}</td>${multi ? `<td>${esc(label(S.byId[x.b]))}</td>` : ''}<td>${x.k === 't' ? '<b>حوالة:</b> ' : ''}${esc(x.lbl)}</td><td><span class="inc-tag ${x.m}">${x.m === 'bank' ? 'بنكي' : 'نقدي'}</span></td><td class="n num">${money(x.a)}</td><td class="muted">${x.src}</td><td>${x.id && !VIEW ? `<button class="icon-x sm" data-bxdel="${x.id}" aria-label="حذف">×</button>` : ''}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="${multi ? 4 : 3}">الإجمالي</td><td class="n">${money(r.exAll)}</td><td colspan="2"></td></tr></tfoot></table></div></details>` : ''}
@@ -5706,17 +5723,18 @@ function incomeCard(brs) {
 }
 function incPdfHtml(brs, name) {
   const r = incomeStats(brs), multi = brs.length > 1, logo = brs.length === 1 ? brs[0].logo : null;
+  const pk = m => k => { const o = {}; for (const x of r.ex) if (x.k === k && x.m === m) o[x.who] = r2c((o[x.who] || 0) + x.a); return Object.entries(o); };
   const grp = (t, c, inc, gs, exT, net, staff, pays) => `<h2 class="pdf-block" style="background:${c};color:#fff;padding:7px 12px;border-radius:8px">${t}</h2><table class="pdf-block"><tbody>
     <tr><td>الدخل ${t === 'النقدي' ? 'النقدي' : 'البنكي'}</td><td class="n"><b>${pdfMoney(inc)}</b></td></tr>
-    ${gs.map(g => `<tr><td>${esc(g.n)}</td><td class="n">${negP(g.a)}</td></tr>${(g.k === 'w' ? staff : g.k === 's' ? pays : null) ? (g.k === 'w' ? staff : pays).map(([n, a]) => `<tr><td style="padding-inline-start:24px;color:#6d645c">${esc(n)}</td><td class="n" style="color:#6d645c">${pdfMoney(a)}</td></tr>`).join('') : ''}`).join('') || '<tr><td>لا توجد مصروفات</td><td class="n">0</td></tr>'}
+    ${gs.map(g => `<tr><td>${esc(g.n)}</td><td class="n">${negP(g.a)}</td></tr>${(g.k === 'w' ? staff : g.k === 's' || g.k === 'd' ? pays(g.k) : null) ? (g.k === 'w' ? staff : pays(g.k)).map(([n, a]) => `<tr><td style="padding-inline-start:24px;color:#6d645c">${esc(n)}</td><td class="n" style="color:#6d645c">${pdfMoney(a)}</td></tr>`).join('') : ''}`).join('') || '<tr><td>لا توجد مصروفات</td><td class="n">0</td></tr>'}
     <tr style="background:#f4f1ee;font-weight:700"><td>إجمالي المصروفات ${t === 'النقدي' ? 'النقدية' : 'البنكية'}</td><td class="n">${negP(exT)}</td></tr>
     <tr style="background:${c};color:#fff;font-weight:800"><td>الصافي ${t === 'النقدي' ? 'النقدي' : 'البنكي'}</td><td class="n">${sgnP(net)}</td></tr></tbody></table>`;
   return `${repHead('تقرير الدخل والمصروفات', name, logo)}
     ${repTot([['إجمالي الدخل', pdfMoney(r.inc), r.credit ? 'الدخل = التحصيل' : 'الدخل = المبيعات'], ['النقدي', pdfMoney(r.cash)], ['البنكي', pdfMoney(r.bank)], ['إجمالي المصروفات', pdfMoney(r.exAll), `نقدي ${pdfMoney(r.exCash)} · بنكي ${pdfMoney(r.exBank)}`], ['الصافي', sgnP(r.net)]])}
     ${r.un ? `<p class="pdf-block">دخل بدون تفصيل نقدي/بنكي: ${pdfMoney(r.un)}</p>` : ''}
     ${Object.keys(r.from).length ? `<p class="pdf-block"><b>الدخل حسب المصدر (التحصيل):</b> ${Object.entries(r.from).sort((a, b) => b[1] - a[1]).map(([n, a]) => `${esc(n)} ${pdfMoney(a)}`).join(' · ')}</p>` : ''}
-    ${grp('النقدي', '#15803d', r.cash, r.gCash, r.exCash, r.netCash, r.staff, r.payC)}
-    ${grp('البنكي', '#1d4ed8', r.bank, r.gBank, r.exBank, r.netBank, null, r.payB)}
+    ${grp('النقدي', '#15803d', r.cash, r.gCash, r.exCash, r.netCash, r.staff, pk('cash'))}
+    ${grp('البنكي', '#1d4ed8', r.bank, r.gBank, r.exBank, r.netBank, null, pk('bank'))}
     ${r.ex.length ? `<h2 class="pdf-block">تفاصيل المصروفات: أين صُرفت</h2><table><thead><tr><th>#</th><th>التاريخ</th>${multi ? '<th>الفرع</th>' : ''}<th>البيان</th><th>الطريقة</th><th class="n">المبلغ</th><th>المصدر</th></tr></thead><tbody>
       ${r.ex.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(fmtShort(x.d))}</td>${multi ? `<td>${esc(label(S.byId[x.b]))}</td>` : ''}<td>${x.k === 't' ? 'حوالة: ' : ''}${esc(x.lbl)}</td><td>${x.m === 'bank' ? 'بنكي' : 'نقدي'}</td><td class="n">${pdfMoney(x.a)}</td><td>${x.src}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="${multi ? 5 : 4}">الإجمالي</td><td class="n">${pdfMoney(r.exAll)}</td><td></td></tr></tfoot></table>` : ''}
@@ -5730,6 +5748,70 @@ async function incPdf(mode, btn, key) {
   if (mode === 'send' && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'تقرير الدخل والمصروفات' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   toast('تم تنزيل التقرير PDF');
+}
+
+// =====================================================================
+//  سداد المديونيات (debts + debt_payments): كل سداد = مصروف على الفرع المسدد
+// =====================================================================
+S.dpay = []; S.debt = { list: [], pays: [], ok: true, open: null };
+async function loadDpay() {
+  if (VIEW) { S.dpay = []; return; }
+  try { S.dpay = await fetchAll(() => sb.from('debt_payments').select('*,debts(name)').gte('p_date', S.from).lte('p_date', S.to).order('p_date').order('id')); } catch (e) { S.dpay = []; }
+}
+async function loadDebts() {
+  const [a, b] = await Promise.all([sb.from('debts').select('*').order('created_at', { ascending: false }), sb.from('debt_payments').select('*').order('p_date', { ascending: false }).order('id', { ascending: false })]);
+  S.debt.ok = !a.error; S.debt.err = a.error ? a.error.message : ''; S.debt.list = a.data || []; S.debt.pays = b.data || [];
+}
+async function openDebts() {
+  $('moreMenu').hidden = true; $('debtBox').innerHTML = '<p class="muted">جارٍ التحميل…</p>'; if (!$('debtDlg').open) $('debtDlg').showModal();
+  await loadDebts(); renderDebts();
+}
+function renderDebts() {
+  const D = S.debt, el = $('debtBox');
+  if (!D.ok) { el.innerHTML = `<p class="st-note">${/debts|schema cache/i.test(D.err) ? 'شغّل ملف debts.sql في Supabase مرة واحدة.' : esc(D.err)}</p>`; return; }
+  const paid = id => r2c(D.pays.filter(p => p.debt_id === id).reduce((a, p) => a + Number(p.amount), 0));
+  const T = D.list.reduce((a, d) => ({ t: a.t + Number(d.amount), p: a.p + paid(d.id) }), { t: 0, p: 0 });
+  const brs = activeBranches(), today = S.today || todayISO();
+  el.innerHTML = `<div class="db-k"><div><span>إجمالي المديونيات</span><b class="num">${money(r2c(T.t))}</b></div><div><span>المسدد</span><b class="num" style="color:#15803d">${money(r2c(T.p))}</b></div><div class="r"><span>المتبقي</span><b class="num">${money(r2c(T.t - T.p))}</b></div></div>
+    <div class="db-add"><input class="in" id="dbName" maxlength="80" placeholder="اسم صاحب المديونية"><input class="in" id="dbAmt" inputmode="decimal" dir="ltr" placeholder="القيمة"><input class="in" id="dbNote" maxlength="160" placeholder="ملاحظة (اختياري)"><button class="btn btn-primary btn-sm" data-dbadd="1">+ إضافة مديونية</button></div>
+    ${D.list.map(d => { const p = paid(d.id), rest = r2c(Number(d.amount) - p), ps = D.pays.filter(x => x.debt_id === d.id), done = rest <= 0.004;
+      return `<div class="db-card${done ? ' done' : ''}"><div class="db-h"><h4>${esc(d.name)}${done ? ' <span class="inc-tag cash">✓ مسددة</span>' : ''}</h4>
+          <button class="btn btn-ghost btn-sm" data-dbedit="${d.id}">✎ تعديل</button><button class="icon-x sm" data-dbdel="${d.id}" aria-label="حذف المديونية">×</button></div>
+        ${d.note ? `<small class="muted">${esc(d.note)}</small>` : ''}
+        <div class="db-bar"><i style="width:${Math.min(100, Number(d.amount) ? p / Number(d.amount) * 100 : 0)}%"></i></div>
+        <div class="db-nums"><span>المديونية <b class="num">${money(d.amount)}</b></span><span>المسدد <b class="num" style="color:#15803d">${money(p)}</b></span><span>المتبقي <b class="num" style="color:${rest > 0 ? '#c2410c' : '#15803d'}">${money(Math.max(rest, 0))}</b></span>${rest < -0.004 ? `<span style="color:var(--rose)">زيادة ${money(-rest)}</span>` : ''}</div>
+        ${done ? '' : `<div class="db-pay" data-dbp="${d.id}"><input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد">
+          <select class="in" data-f="branch" aria-label="مصدر السداد"><option value="">مصدر السداد (الفرع)</option>${brs.map(b => `<option value="${b.id}">${esc(label(b))}</option>`).join('')}</select>
+          <select class="in" data-f="method" aria-label="النوع"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
+          <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="المبلغ" value="${rest > 0 ? rest : ''}"><input class="in" data-f="note" maxlength="160" placeholder="ملاحظة">
+          <button class="btn btn-primary btn-sm" data-dbpay="${d.id}">+ إضافة سداد</button></div>`}
+        ${ps.length ? `<table class="db-pays"><thead><tr><th>التاريخ</th><th>مصدر السداد</th><th>النوع</th><th class="n">المبلغ</th><th>ملاحظة</th><th></th></tr></thead><tbody>
+          ${ps.map(x => `<tr><td>${esc(fmtShort(x.p_date))}</td><td>${esc(label(S.byId[x.branch_id]) || '')}</td><td><span class="inc-tag ${x.method}">${x.method === 'bank' ? 'بنكي' : 'نقدي'}</span></td><td class="n num">${money(x.amount)}</td><td class="muted">${esc(x.note || '')}</td><td><button class="icon-x sm" data-dbpdel="${x.id}" aria-label="حذف السداد">×</button></td></tr>`).join('')}</tbody></table>` : ''}</div>`; }).join('') || '<p class="muted">لا توجد مديونيات بعد.</p>'}`;
+}
+async function debtAction(t) {
+  const d = t.dataset; let error;
+  if (d.dbadd) {
+    const n = $('dbName').value.trim(), a = parseAmount($('dbAmt').value || '');
+    if (!n) { $('dbName').focus(); return toast('اكتب اسم صاحب المديونية', 'err'); } if (isNaN(a) || a <= 0) { $('dbAmt').focus(); return toast('اكتب قيمة المديونية', 'err'); }
+    ({ error } = await sb.from('debts').insert({ name: n, amount: r2c(a), note: $('dbNote').value.trim() || null })); if (!error) toast('تمت إضافة المديونية');
+  } else if (d.dbpay) {
+    const box = t.closest('[data-dbp]'), g = f => box.querySelector(`[data-f="${f}"]`).value, a = parseAmount(g('amount') || ''), bid = Number(g('branch'));
+    if (!g('date')) return toast('اختر تاريخ السداد', 'err'); if (!bid) return toast('اختر مصدر السداد (الفرع)', 'err'); if (isNaN(a) || a <= 0) return toast('اكتب مبلغ السداد', 'err');
+    ({ error } = await sb.from('debt_payments').insert({ debt_id: Number(d.dbpay), branch_id: bid, p_date: g('date'), method: g('method'), amount: r2c(a), note: g('note').trim() || null }));
+    if (!error) toast(`تم السداد وسُجل مصروفاً ${g('method') === 'bank' ? 'بنكياً' : 'نقدياً'} على ${label(S.byId[bid])}`);
+  } else if (d.dbpdel) {
+    if (!confirm('حذف هذا السداد؟ يُحذف من مصروفات الفرع أيضاً.')) return; ({ error } = await sb.from('debt_payments').delete().eq('id', Number(d.dbpdel)));
+  } else if (d.dbdel) {
+    const x = S.debt.list.find(y => y.id === Number(d.dbdel)); if (!x || !confirm(`حذف مديونية "${x.name}" مع كل سداداتها؟ تُحذف السدادات من مصروفات الفروع أيضاً.`)) return;
+    ({ error } = await sb.from('debts').delete().eq('id', x.id));
+  } else if (d.dbedit) {
+    const x = S.debt.list.find(y => y.id === Number(d.dbedit)); if (!x) return;
+    const n = prompt('اسم صاحب المديونية', x.name); if (n == null) return; const a = prompt('قيمة المديونية', String(Number(x.amount))); if (a == null) return;
+    const v = parseAmount(a); if (!n.trim() || isNaN(v) || v <= 0) return toast('قيمة غير صحيحة', 'err');
+    ({ error } = await sb.from('debts').update({ name: n.trim(), amount: r2c(v) }).eq('id', x.id));
+  } else return;
+  if (error) return toast(errMsg(error), 'err');
+  await loadDebts(); renderDebts(); await loadDpay(); if (S.detail) renderDetail();
 }
 // ---------- مطابقة مخزون فرع التوزيع (recon.js) ----------
 function openRec() {
@@ -8050,6 +8132,8 @@ $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 $('shForm').addEventListener('submit', saveShipEdit); $('shCancel').onclick = () => $('shDlg').close();
 $('bzForm').addEventListener('submit', saveBz); $('bzCancel').onclick = () => $('bzDlg').close(); $('bzDel').onclick = delBz; $('bzBody').addEventListener('input', bzCalc);
 $('recBtn').onclick = openRec;
+$('debtBtn').onclick = openDebts; $('debtClose').onclick = () => $('debtDlg').close();
+$('debtBox').addEventListener('click', e => { const t = e.target.closest('[data-dbadd],[data-dbpay],[data-dbpdel],[data-dbdel],[data-dbedit]'); if (t) debtAction(t); });
 $('bxBtn').onclick = () => openBx(); $('bxCancel').onclick = () => $('bxDlg').close(); $('bxForm').addEventListener('submit', saveBx);
 $('bxKind').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { BX.kind = b.dataset.v; bxSeg(); } };
 $('bxMethod').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { BX.method = b.dataset.v; bxSeg(); } }; $('recClose').onclick = () => $('recDlg').close();
