@@ -1377,7 +1377,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-05 د</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-05 هـ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5677,6 +5677,14 @@ function incomeStats(brs) {
   }
   for (const x of S.dpay || []) if (ids.has(x.branch_id)) { const n = (x.debts && x.debts.name) || 'مديونية';
     r.ex.push({ d: x.p_date, b: x.branch_id, k: 'd', who: n, lbl: `سداد مديونية: ${n}${x.note ? ` (${x.note})` : ''}`, a: Number(x.amount) || 0, m: x.method, src: 'سداد المديونيات' }); }
+  // دفعات التمويل الأسبوعية المسددة = سداد بنكي على الفرع
+  if (S.fin && S.fin.ok) for (const fp of S.fin.payments || []) {
+    const amt = Number(fp.amount) || 0; if (amt <= 0 || fp.due_date < S.from || fp.due_date > S.to) continue;
+    const src = (S.fin.sources || []).find(x => x.id === fp.source_id); if (!src) continue;
+    const fb = (S.allBranches || []).find(b => src.group_name && b.group_name === src.group_name) || (S.allBranches || []).find(b => b.name === src.label || b.group_name === src.label);
+    if (!fb || !ids.has(fb.id)) continue;
+    r.ex.push({ d: fp.due_date, b: fb.id, k: 'f', who: src.label, lbl: `دفعة التمويل الأسبوعية${Number(fp.due_amount) > amt + 0.004 ? ' (سداد جزئي)' : ''}`, a: amt, m: 'bank', src: 'دفعات التمويل' });
+  }
   for (const pu of S.purch || []) if (ids.has(pu.branch_id) && pu.kind === 'payment')
     r.ex.push({ d: pu.p_date, b: pu.branch_id, k: 's', who: pu.supplier || 'مورد', lbl: `سداد لـ ${pu.supplier || 'مورد'}${pu.note ? ` (${pu.note})` : ''}`, a: Number(pu.amount) || 0, m: pu.method === 'cash' ? 'cash' : 'bank', src: 'مشتريات الفرع' });
   // الدخل حسب المصدر (للفروع الآجلة: من دفع لهم)
@@ -5687,7 +5695,7 @@ function incomeStats(brs) {
   r.ex.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   const sum = f => r2c(r.ex.filter(f).reduce((s, x) => s + x.a, 0));
   r.exCash = sum(x => x.m === 'cash'); r.exBank = sum(x => x.m === 'bank'); r.exAll = r2c(r.exCash + r.exBank);
-  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['s', 'سدادات للموردين'], ['d', 'سداد مديونيات'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
+  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['s', 'سدادات للموردين'], ['d', 'سداد مديونيات'], ['f', 'دفعات التمويل الأسبوعية'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
   r.gCash = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'cash' && x.k === k) })).filter(g => g.a);
   r.gBank = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'bank' && x.k === k) })).filter(g => g.a);
   const ws = {}; for (const x of r.ex) if (x.k === 'w') ws[x.who] = r2c((ws[x.who] || 0) + x.a); r.staff = Object.entries(ws);
