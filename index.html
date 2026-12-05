@@ -911,6 +911,20 @@
   /* ---- المساعد الصوتي ---- */
   .col-btn { background: #1F6B3A; border-color: #1F6B3A; color: #fff; }
   .col-btn:hover { background: #17552d; border-color: #17552d; color: #fff; }
+  .bx-btn { background: #fff7ed; border-color: #ea580c; color: #c2410c; } .bx-btn:hover { background: #ffedd5; }
+  .bx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .bx-seg button { padding: 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+  .bx-seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+  .bx-seg.m button[data-v="cash"][aria-pressed="true"] { background: #15803d; border-color: #15803d; } .bx-seg.m button[data-v="bank"][aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; }
+  .inc-card .inc-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+  .inc-k > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; } .inc-k span { display: block; font-size: 12px; color: var(--muted); } .inc-k b { font-size: 19px; }
+  .inc-k .t { background: var(--ink); color: var(--on-ink); } .inc-k .t span { color: inherit; opacity: .8; }
+  .inc-k .c { box-shadow: inset 0 0 0 1.5px #15803d; } .inc-k .k { box-shadow: inset 0 0 0 1.5px #1d4ed8; } .inc-k .x { box-shadow: inset 0 0 0 1.5px #c2410c; }
+  .inc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; } @media (max-width: 760px) { .inc-cols { grid-template-columns: 1fr; } }
+  .inc-col { border: 1.5px solid var(--cc); border-radius: 14px; overflow: hidden; } .inc-col h4 { margin: 0; padding: 9px 12px; background: var(--cc); color: #fff; font-size: 15px; display: flex; justify-content: space-between; }
+  .inc-col .r { display: flex; justify-content: space-between; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .inc-col .r.s { padding-inline-start: 26px; font-size: 13px; color: var(--muted); } .inc-col .r.tot { font-weight: 700; background: var(--bg); } .inc-col .r.net { font-weight: 800; border-bottom: 0; }
+  .inc-col .r b.neg { color: var(--rose); }
+  .inc-tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--bg); white-space: nowrap; } .inc-tag.cash { color: #15803d; } .inc-tag.bank { color: #1d4ed8; }
   .voice-btn { background: #C62828; color: #fff; border: 1px solid #C62828; font-weight: 700; box-shadow: 0 4px 14px rgba(198,40,40,.35); }
   .voice-btn:hover { background: #A61F1F; border-color: #A61F1F; color: #fff; }
   .voice-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
@@ -1276,6 +1290,7 @@
       <button id="voiceBtn" class="btn btn-sm voice-btn" title="أمر صوتي: تكلم والبرنامج ينفذ" aria-label="أمر صوتي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg> أمر صوتي</button>
       <button id="addBtn" class="btn btn-primary btn-sm edit-only">إدخال مبيعات</button>
       <button id="colBtn" class="btn btn-primary btn-sm edit-only col-btn">إدخال تحصيل</button>
+      <button id="bxBtn" class="btn btn-sm edit-only bx-btn">＋ مصروفات / حوالات</button>
       <button id="cashBtn" class="btn btn-ghost btn-sm edit-only cash-btn">💵 النقد المسلم</button>
       <button id="repBtn" class="btn btn-ghost btn-sm">التقارير</button>
       <button id="moreBtn" class="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu">الأدوات <span aria-hidden="true">▾</span></button>
@@ -1351,7 +1366,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-05 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-05 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1470,6 +1485,21 @@
       <button class="btn btn-primary" type="submit" id="cSave">حفظ التحصيل</button>
       <button class="btn btn-ghost" type="button" id="cCancel">إلغاء</button>
     </div>
+  </form>
+</dialog>
+<dialog id="bxDlg" class="entry-dlg">
+  <form id="bxForm" method="dialog">
+    <h2 style="font-size:19px">إضافة مصروفات / حوالات</h2>
+    <p class="muted" style="font-size:13px;margin-top:-4px">مصروف أو حوالة على أي فرع، نقدي أو بنكي. تظهر في تقرير الدخل والمصروفات للفرع.</p>
+    <div class="sp2"><label class="field"><span>الفرع</span><select class="in" id="bxBranch"></select></label>
+    <label class="field"><span>التاريخ</span><input class="in" type="date" id="bxDate"></label></div>
+    <div class="field"><span>النوع</span><div class="bx-seg" id="bxKind"><button type="button" data-v="expense" aria-pressed="true">مصروف</button><button type="button" data-v="transfer" aria-pressed="false">حوالة</button></div></div>
+    <div class="field"><span>طريقة الدفع</span><div class="bx-seg m" id="bxMethod"><button type="button" data-v="cash" aria-pressed="true">نقدي</button><button type="button" data-v="bank" aria-pressed="false">بنكي</button></div></div>
+    <label class="field"><span>المبلغ (ريال)</span><input class="in" id="bxAmount" inputmode="decimal" dir="ltr" autocomplete="off"></label>
+    <label class="field"><span>البيان (أين صُرفت / لمن الحوالة)</span><input class="in" id="bxDescr" maxlength="160" placeholder="مثال: إيجار المحل، فاتورة كهرباء، حوالة للمورد"></label>
+    <label class="field"><span>ملاحظة (اختياري)</span><input class="in" id="bxNote" maxlength="200"></label>
+    <p class="entry-status bad" id="bxStatus" role="status"></p>
+    <div class="dlg-actions"><button class="btn btn-primary" type="submit" id="bxSave">حفظ</button><button class="btn btn-ghost" type="button" id="bxCancel">إلغاء</button></div>
   </form>
 </dialog>
 <dialog id="seDlg" class="entry-dlg">
@@ -1617,7 +1647,10 @@ async function loadBranches() {
   if (error && /invoice_mode|choc_/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode').order('sort_order').order('id'));
   if (error && /split_mode/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay').order('sort_order').order('id'));
   if (error && /sales_pay/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols).order('sort_order').order('id'));
-  if (!error && data && !VIEW) { const x = await sb.from('branches').select('id,exp_cfg'); if (!x.error) { const m = Object.fromEntries((x.data || []).map(r => [r.id, r.exp_cfg])); for (const b of data) b.exp_cfg = m[b.id] || null; } }
+  if (!error && data && !VIEW) { const x = await sb.from('branches').select('id,exp_cfg'); if (!x.error) { const m = Object.fromEntries((x.data || []).map(r => [r.id, r.exp_cfg])); for (const b of data) b.exp_cfg = m[b.id] || null;
+    const cur = (S.today || todayISO()).slice(0, 7), pl = await sb.from('payroll_lines').select('branch_id,name,month,sort_order,id').lte('month', cur).order('month', { ascending: false }).order('sort_order').order('id').limit(2000);
+    if (!pl.error) { const lm = {}, st = {}; for (const l of pl.data || []) { if (!l.branch_id || !String(l.name || '').trim()) continue; if (!lm[l.branch_id]) lm[l.branch_id] = l.month; if (l.month === lm[l.branch_id]) (st[l.branch_id] = st[l.branch_id] || []).push(l.name.trim()); }
+      for (const b of data) if (b.exp_cfg && st[b.id] && st[b.id].length) b.exp_cfg = { ...b.exp_cfg, staff: st[b.id], staffPay: true }; } } }
   if (error) { toast(errMsg(error), 'err'); return; }
   S.allBranches = data; S.byId = {};
   for (const b of data) S.byId[b.id] = b;
@@ -1673,6 +1706,7 @@ async function reload() {
     ]);
     if (pend.error) throw pend.error;
     await loadBz();
+    await loadBexp();
     setSales(mergeBz(sales));
     await loadPrior();
     S.pending = pend.data || []; S.recent = rec.data || [];
@@ -2773,6 +2807,7 @@ const REP_TYPES = [
   { id: 'all', t: 'ملخص جميع الفروع', d: 'المبيعات والمردود والصافي والهدف والتحصيل والتوالف والربح مقابل الالتزامات لكل فرع' },
   { id: 'daily', t: 'المبيعات اليومية لجميع الفروع', d: 'جدول يومي بمبيعات كل فرع والإجمالي والتراكمي، مع الأيام غير المدخلة' },
   { id: 'branch', t: 'تقرير فرع مفصل', d: 'كل أرقام الفرع: الهدف والربح والتحصيل والجدول اليومي والتوالف والتأخير', pick: true },
+  { id: 'income', t: 'تقرير الدخل والمصروفات', d: 'الدخل كامل ثم النقدي والبنكي، والمصروفات النقدية والبنكية بالتفصيل وأين صُرفت', pick: true },
   { id: 'credit', t: 'الآجل والتحصيل', d: 'الفروع الآجلة: المبيعات والمردود والصافي والتحصيل (نقدي/تحويل/شبكة) والمتبقي' },
   { id: 'waste', t: 'البضائع التالفة', d: 'توالف كل فرع وأكثر الأصناف تلفاً والتفاصيل حسب الصنف' },
   { id: 'commit', t: 'الالتزامات المالية', d: 'التزامات كل فرع بالبنود والبنود الفرعية مقابل الربح التقريبي' },
@@ -2992,10 +3027,11 @@ function repLate() {
   return h + repFoot;
 }
 
-const REP_FN = { all: repAll, daily: repDaily, branch: repBranch, credit: repCredit, waste: repWaste, commit: repCommit, fund: repFund, late: repLate };
+const REP_FN = { all: repAll, daily: repDaily, branch: repBranch, income: () => { const e = cmpEntities().find(x => x.key === REP.branch) || cmpEntities()[0]; return e ? incPdfHtml(e.brs, e.name) : '<p>لا توجد فروع.</p>'; }, credit: repCredit, waste: repWaste, commit: repCommit, fund: repFund, late: repLate };
 function repTitle() {
   const t = REP_TYPES.find(x => x.id === REP.type);
   if (REP.type === 'branch') { const e = cmpEntities().find(x => x.key === REP.branch); return `تقرير ${e ? e.name : 'فرع'}`; }
+  if (REP.type === 'income') { const e = cmpEntities().find(x => x.key === REP.branch); return `الدخل والمصروفات ${e ? e.name : ''}`; }
   return t.t;
 }
 // قروبات الإرسال المتاحة
@@ -3023,7 +3059,7 @@ function renderReports() {
     <p class="muted rep-intro">اختر التقرير، والفترة من أعلى الصفحة (هذا الشهر، شهر محدد، أو من تاريخ إلى تاريخ)، ثم أرسله PDF على الواتساب.</p>
     <div class="rep-types">${REP_TYPES.map(t => `<button class="rep-t${REP.type === t.id ? ' on' : ''}" data-rtype="${t.id}"><b>${t.t}</b><small>${t.d}</small></button>`).join('')}</div>
     <div class="rep-bar">
-      ${REP.type === 'branch' ? `<label class="cmp-f"><span>الفرع</span><select class="in" id="repBranch">${ents.map(e => `<option value="${esc(e.key)}"${e.key === REP.branch ? ' selected' : ''}>${e.merge ? '⊕ ' : ''}${esc(e.name)}</option>`).join('')}</select></label>` : ''}
+      ${REP.type === 'branch' || REP.type === 'income' ? `<label class="cmp-f"><span>الفرع</span><select class="in" id="repBranch">${ents.map(e => `<option value="${esc(e.key)}"${e.key === REP.branch ? ' selected' : ''}>${e.merge ? '⊕ ' : ''}${esc(e.name)}</option>`).join('')}</select></label>` : ''}
       ${tg.length ? `<label class="cmp-f"><span>الإرسال إلى</span><select class="in" id="repTarget">${tg.map(t => `<option value="${esc(t.v)}"${t.v === REP.target ? ' selected' : ''}>${esc(t.l)}</option>`).join('')}<option value=""${REP.target ? '' : ' selected'}>بدون قروب (تنزيل فقط)</option></select></label>` : ''}
       <button class="btn btn-wa" id="repSend">${navigator.canShare ? 'إرسال PDF على الواتساب' : 'تنزيل PDF وفتح القروب'}</button>
       <button class="btn btn-ghost" id="repDl">تنزيل PDF</button>
@@ -4715,10 +4751,10 @@ function renderSetAccts() {
     <p class="muted set-hint">الفرع المفعّل يكتب الموظف فيه: صافي المبيعات النقدية + صافي المبيعات البنكية، ومجموع المبيعات يُحسب تلقائياً ولا يُعدَّل.</p>
     <div class="sp-set">${np.map(x => `<label class="dd-chk"><input type="checkbox" data-salespay="${x.id}"${x.sales_pay ? ' checked' : ''}> ${esc(label(x))}</label>`).join('')}</div>
     ${np.some(x => x.sales_pay) ? `<h4 style="margin:14px 0 4px">بنود المصروفات النقدية (القسم الأيسر عند الموظف)</h4>
-    <p class="muted set-hint">الموظفون (افصل بينهم بفاصلة): مربع "سحبية موظف" لكل اسم ويُسجل سحباً في مسير الرواتب لنفس الاسم في نفس الفرع. "دفعة للبازل" تُسجل تحصيلاً نقدياً في البازل الذهبي على حساب الفرع. الجمعية: المبلغ الافتراضي (فارغ = بدون جمعية). يحتاج ملف cashexp.sql.</p>
+    <p class="muted set-hint">الموظفون: تلقائياً موظفو الفرع في مسير الرواتب (نفس الأسماء والعدد)، ولكل موظف مربع "سحبية موظف" يُسجل سحباً عليه في المسير. إن لم يكن للفرع موظفون في المسير تُكتب الأسماء هنا بفاصلة. "دفعة للبازل" تُسجل تحصيلاً نقدياً في البازل الذهبي على حساب الفرع. الجمعية: المبلغ الافتراضي (فارغ = بدون جمعية). يحتاج ملف cashexp.sql.</p>
     <div class="tbl-wrap"><table class="ld-tbl xcfg"><thead><tr><th>الفرع</th><th>الموظفون (سحبية)</th><th>حساب مندوب</th><th>دفعة للبازل</th><th>الجمعية</th></tr></thead><tbody>
     ${np.filter(x => x.sales_pay).map(x => { const c = x.exp_cfg || {}; return `<tr><td>${esc(label(x))}</td>
-      <td><input class="in" data-xcfg="${x.id}" data-xf="staff" value="${esc((c.staff || []).join('، '))}" placeholder="مثل: رواد، وجدي"></td>
+      <td>${c.staffPay ? `<span class="muted" style="font-size:12px">من مسير الرواتب: ${esc((c.staff || []).join('، '))}</span>` : `<input class="in" data-xcfg="${x.id}" data-xf="staff" value="${esc((c.staff || []).join('، '))}" placeholder="مثل: رواد، وجدي">`}</td>
       <td><input type="checkbox" data-xcfg="${x.id}" data-xf="rep"${c.rep ? ' checked' : ''} aria-label="حساب مندوب"></td>
       <td><input type="checkbox" data-xcfg="${x.id}" data-xf="bazel"${c.bazel ? ' checked' : ''} aria-label="دفعة للبازل"></td>
       <td><input class="in n sm" data-xcfg="${x.id}" data-xf="jam" inputmode="decimal" dir="ltr" value="${c.jam != null ? Number(c.jam) : ''}" placeholder="بدون"></td></tr>`; }).join('')}</tbody></table></div>` : ''}</div>
@@ -4772,13 +4808,13 @@ async function accAction(t) {
   await loadAccounts(); renderSetAccts();
 }
 async function xcfgSave(t) {
-  const b = S.byId[Number(t.dataset.xcfg)]; if (!b) return; const c = { staff: [], rep: false, bazel: false, jam: null, ...(b.exp_cfg || {}) }, f = t.dataset.xf;
+  const b = S.byId[Number(t.dataset.xcfg)]; if (!b) return; const c = { staff: [], rep: false, bazel: false, jam: null, ...(b.exp_cfg || {}) }, f = t.dataset.xf, pay = c.staffPay; delete c.staffPay;
   if (f === 'staff') c.staff = t.value.split(/[،,]/).map(x => x.trim()).filter(Boolean).slice(0, 12);
   else if (f === 'jam') { const v = t.value.trim() === '' ? null : parseAmount(t.value); if (v != null && (isNaN(v) || v < 0)) { toast('اكتب مبلغ الجمعية رقماً', 'err'); return; } c.jam = v; }
   else c[f] = t.checked;
   const { error } = await sb.from('branches').update({ exp_cfg: c }).eq('id', b.id);
   if (error) return toast(/exp_cfg|schema cache/i.test(error.message || '') ? 'شغّل ملف cashexp.sql أولاً' : errMsg(error), 'err');
-  b.exp_cfg = c; toast('تم حفظ بنود المصروفات');
+  b.exp_cfg = pay ? { ...c, staffPay: true } : c; toast('تم حفظ بنود المصروفات');
 }
 async function accRep(c) {
   const a = S.accounts.find(x => x.id === Number(c.dataset.accrep)); if (!a) return;
@@ -5555,6 +5591,120 @@ async function delBz() {
   const { error } = await sb.from('bz_invoices').delete().eq('id', v.id);
   if (error) return toast(errMsg(error), 'err');
   $('bzDlg').close(); toast('تم حذف الفاتورة'); reload();
+}
+
+// =====================================================================
+//  مصروفات وحوالات الإدارة (branch_expenses) + تقرير الدخل والمصروفات لكل فرع
+// =====================================================================
+S.bexp = []; S.bexpOk = false;
+async function loadBexp() {
+  if (VIEW) { S.bexp = []; S.bexpOk = false; return; }
+  try { S.bexp = await fetchAll(() => sb.from('branch_expenses').select('*').gte('e_date', S.from).lte('e_date', S.to).order('e_date').order('id')); S.bexpOk = true; }
+  catch (e) { S.bexp = []; S.bexpOk = false; }
+}
+const BX = { kind: 'expense', method: 'cash' };
+function openBx(bid) {
+  const brs = activeBranches();
+  $('bxBranch').innerHTML = brs.map(b => `<option value="${b.id}"${b.id === bid ? ' selected' : ''}>${esc(label(b))}</option>`).join('');
+  $('bxDate').value = S.today || todayISO(); $('bxDate').max = S.today || todayISO();
+  $('bxAmount').value = ''; $('bxDescr').value = ''; $('bxNote').value = ''; $('bxStatus').textContent = ''; $('bxSave').disabled = false;
+  BX.kind = 'expense'; BX.method = 'cash'; bxSeg(); $('bxDlg').showModal(); setTimeout(() => $('bxAmount').focus(), 50);
+}
+function bxSeg() {
+  $('bxKind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === BX.kind)));
+  $('bxMethod').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === BX.method)));
+}
+async function saveBx(e) {
+  e.preventDefault(); const st = $('bxStatus'), a = parseAmount($('bxAmount').value || ''), d = $('bxDate').value, t = $('bxDescr').value.trim();
+  if (!d) { st.textContent = 'اختر التاريخ'; return; }
+  if (isNaN(a) || a <= 0) { st.textContent = 'اكتب المبلغ رقماً'; $('bxAmount').focus(); return; }
+  if (!t) { st.textContent = 'اكتب البيان: أين صُرفت أو لمن الحوالة'; $('bxDescr').focus(); return; }
+  $('bxSave').disabled = true;
+  const { error } = await sb.from('branch_expenses').insert({ branch_id: Number($('bxBranch').value), e_date: d, kind: BX.kind, method: BX.method, amount: Math.round(a * 100) / 100, descr: t, note: $('bxNote').value.trim() || null });
+  $('bxSave').disabled = false;
+  if (error) { st.textContent = /branch_expenses|schema cache/i.test(error.message || '') ? 'شغّل ملف bexp.sql في Supabase أولاً' : errMsg(error); return; }
+  $('bxDlg').close(); toast(`تم حفظ ${BX.kind === 'transfer' ? 'الحوالة' : 'المصروف'} (${BX.method === 'bank' ? 'بنكي' : 'نقدي'})`); reload();
+}
+async function bxDel(id) {
+  const x = S.bexp.find(r => r.id === id); if (!x || !confirm(`حذف "${x.descr}" (${money(x.amount)} ريال)؟`)) return;
+  const { error } = await sb.from('branch_expenses').delete().eq('id', id);
+  if (error) return toast(errMsg(error), 'err'); toast('تم الحذف'); reload();
+}
+// الدخل: الفروع النقدية = المبيعات (نقدي/بنكي)، الآجلة = التحصيل (نقدي، بنكي = تحويل + شبكة)
+function incomeStats(brs) {
+  const ids = new Set(brs.map(b => b.id)), r = { inc: 0, cash: 0, bank: 0, un: 0, ex: [], credit: brs.some(b => b.credit) };
+  for (const x of S.sales) {
+    if (!ids.has(x.branch_id)) continue; const b = S.byId[x.branch_id]; if (!b) continue;
+    if (b.credit) { const c = Number(x.collected) || 0, cc = Number(x.col_cash) || 0, cb = (Number(x.col_bank) || 0) + (Number(x.col_card) || 0); r.inc += c; r.cash += cc; r.bank += cb; r.un += Math.max(0, c - cc - cb); }
+    else {
+      const a = Number(x._o ? x._o.amount : x.amount) || 0; r.inc += a;
+      if (x.amt_cash != null || x.amt_bank != null) { r.cash += Number(x.amt_cash) || 0; r.bank += Number(x.amt_bank) || 0; } else r.un += a;
+    }
+    for (const e of x.expenses || []) r.ex.push({ d: x.sale_date, b: x.branch_id, k: e.k || 'p', who: e.k === 'w' ? e.t : '', lbl: expLbl(e), a: Number(e.a) || 0, m: 'cash', src: 'الفرع' });
+  }
+  for (const m of S.moves || []) {
+    if (!ids.has(m.branch_id) || m.kind !== 'collect' || !(S.byId[m.branch_id] || {}).credit) continue;
+    const c = Number(m.amount) || 0, cc = Number(m.col_cash) || 0, cb = (Number(m.col_bank) || 0) + (Number(m.col_card) || 0); r.inc += c; r.cash += cc; r.bank += cb; r.un += Math.max(0, c - cc - cb);
+  }
+  for (const x of S.bexp || []) if (ids.has(x.branch_id)) r.ex.push({ d: x.e_date, b: x.branch_id, k: x.kind === 'transfer' ? 't' : 'x', lbl: x.descr + (x.note ? ` (${x.note})` : ''), a: Number(x.amount) || 0, m: x.method, src: 'الإدارة', id: x.id });
+  r.ex.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  const sum = f => r2c(r.ex.filter(f).reduce((s, x) => s + x.a, 0));
+  r.exCash = sum(x => x.m === 'cash'); r.exBank = sum(x => x.m === 'bank'); r.exAll = r2c(r.exCash + r.exBank);
+  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
+  r.gCash = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'cash' && x.k === k) })).filter(g => g.a);
+  r.gBank = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'bank' && x.k === k) })).filter(g => g.a);
+  const ws = {}; for (const x of r.ex) if (x.k === 'w') ws[x.who] = r2c((ws[x.who] || 0) + x.a); r.staff = Object.entries(ws);
+  for (const k of ['inc', 'cash', 'bank', 'un']) r[k] = r2c(r[k]);
+  r.netCash = r2c(r.cash - r.exCash); r.netBank = r2c(r.bank - r.exBank); r.net = r2c(r.inc - r.exAll);
+  return r;
+}
+const incM = n => n < 0 ? negMoney(-n) : money(n);
+function incomeCard(brs) {
+  if (!brs.length || (!S.bexpOk && !brs.some(b => isSP(b) || b.credit))) return '';
+  const r = incomeStats(brs), multi = brs.length > 1;
+  if (!r.inc && !r.ex.length) return '';
+  const col = (title, c, inc, groups, exT, net, extra) => `<div class="inc-col" style="--cc:${c}"><h4>${title}<span class="num">${money(inc)}</span></h4>
+    <div class="r"><span>الدخل ${title === 'النقدي' ? 'النقدي' : 'البنكي'}</span><b class="num">${money(inc)}</b></div>
+    ${groups.map(g => `<div class="r"><span>${esc(g.n)}</span><b class="num neg">${negMoney(g.a)}</b></div>${g.k === 'w' && extra ? extra : ''}`).join('') || '<div class="r s"><span>لا توجد مصروفات</span><b>0</b></div>'}
+    <div class="r tot"><span>إجمالي المصروفات ${title === 'النقدي' ? 'النقدية' : 'البنكية'}</span><b class="num neg">${negMoney(exT)}</b></div>
+    <div class="r net"><span>الصافي ${title === 'النقدي' ? 'النقدي' : 'البنكي'}</span><b class="num${net < 0 ? ' neg' : ''}">${incM(net)}</b></div></div>`;
+  const staffRows = r.staff.map(([n, a]) => `<div class="r s"><span>${esc(n)}</span><b class="num">${money(a)}</b></div>`).join('');
+  return `<section class="acc-box inc-card"><div class="pay-h"><h3>تقرير الدخل والمصروفات</h3><span class="muted">${r.credit ? 'الدخل = التحصيل' : 'الدخل = المبيعات'} · خلال الفترة</span></div>
+    <div class="inc-k"><div class="t"><span>إجمالي الدخل</span><b class="num">${money(r.inc)}</b></div><div class="c"><span>النقدي</span><b class="num">${money(r.cash)}</b></div><div class="k"><span>البنكي</span><b class="num">${money(r.bank)}</b></div>
+      ${r.un ? `<div><span>بدون تفصيل</span><b class="num">${money(r.un)}</b></div>` : ''}<div class="x"><span>إجمالي المصروفات</span><b class="num">${negMoney(r.exAll)}</b><span>نقدي ${money(r.exCash)} · بنكي ${money(r.exBank)}</span></div>
+      <div class="t"><span>الصافي بعد المصروفات</span><b class="num">${incM(r.net)}</b></div></div>
+    <div class="inc-cols">${col('النقدي', '#15803d', r.cash, r.gCash, r.exCash, r.netCash, staffRows)}${col('البنكي', '#1d4ed8', r.bank, r.gBank, r.exBank, r.netBank)}</div>
+    ${r.ex.length ? `<details class="ds-cat" style="margin-top:10px"><summary>تفاصيل المصروفات: أين صُرفت (${r.ex.length})</summary><div class="tbl-wrap"><table class="ld-tbl"><thead><tr><th>التاريخ</th>${multi ? '<th>الفرع</th>' : ''}<th>البيان</th><th>الطريقة</th><th class="n">المبلغ</th><th>المصدر</th><th></th></tr></thead><tbody>
+      ${r.ex.map(x => `<tr><td>${esc(fmtShort(x.d))}</td>${multi ? `<td>${esc(label(S.byId[x.b]))}</td>` : ''}<td>${x.k === 't' ? '<b>حوالة:</b> ' : ''}${esc(x.lbl)}</td><td><span class="inc-tag ${x.m}">${x.m === 'bank' ? 'بنكي' : 'نقدي'}</span></td><td class="n num">${money(x.a)}</td><td class="muted">${x.src}</td><td>${x.id && !VIEW ? `<button class="icon-x sm" data-bxdel="${x.id}" aria-label="حذف">×</button>` : ''}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="${multi ? 4 : 3}">الإجمالي</td><td class="n">${money(r.exAll)}</td><td colspan="2"></td></tr></tfoot></table></div></details>` : ''}
+    <div class="row-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${VIEW ? '' : `<button class="btn btn-ghost btn-sm" data-bxopen="${brs[0].id}">＋ مصروف / حوالة</button>`}
+      <button class="btn btn-wa btn-sm" data-incpdf="send">إرسال PDF</button><button class="btn btn-ghost btn-sm" data-incpdf="dl">تنزيل PDF</button></div></section>`;
+}
+function incPdfHtml(brs, name) {
+  const r = incomeStats(brs), multi = brs.length > 1, logo = brs.length === 1 ? brs[0].logo : null;
+  const grp = (t, c, inc, gs, exT, net, staff) => `<h2 class="pdf-block" style="background:${c};color:#fff;padding:7px 12px;border-radius:8px">${t}</h2><table class="pdf-block"><tbody>
+    <tr><td>الدخل ${t === 'النقدي' ? 'النقدي' : 'البنكي'}</td><td class="n"><b>${pdfMoney(inc)}</b></td></tr>
+    ${gs.map(g => `<tr><td>${esc(g.n)}</td><td class="n">${negP(g.a)}</td></tr>${g.k === 'w' && staff ? staff.map(([n, a]) => `<tr><td style="padding-inline-start:24px;color:#6d645c">${esc(n)}</td><td class="n" style="color:#6d645c">${pdfMoney(a)}</td></tr>`).join('') : ''}`).join('') || '<tr><td>لا توجد مصروفات</td><td class="n">0</td></tr>'}
+    <tr style="background:#f4f1ee;font-weight:700"><td>إجمالي المصروفات ${t === 'النقدي' ? 'النقدية' : 'البنكية'}</td><td class="n">${negP(exT)}</td></tr>
+    <tr style="background:${c};color:#fff;font-weight:800"><td>الصافي ${t === 'النقدي' ? 'النقدي' : 'البنكي'}</td><td class="n">${sgnP(net)}</td></tr></tbody></table>`;
+  return `${repHead('تقرير الدخل والمصروفات', name, logo)}
+    ${repTot([['إجمالي الدخل', pdfMoney(r.inc), r.credit ? 'الدخل = التحصيل' : 'الدخل = المبيعات'], ['النقدي', pdfMoney(r.cash)], ['البنكي', pdfMoney(r.bank)], ['إجمالي المصروفات', pdfMoney(r.exAll), `نقدي ${pdfMoney(r.exCash)} · بنكي ${pdfMoney(r.exBank)}`], ['الصافي', sgnP(r.net)]])}
+    ${r.un ? `<p class="pdf-block">دخل بدون تفصيل نقدي/بنكي: ${pdfMoney(r.un)}</p>` : ''}
+    ${grp('النقدي', '#15803d', r.cash, r.gCash, r.exCash, r.netCash, r.staff)}
+    ${grp('البنكي', '#1d4ed8', r.bank, r.gBank, r.exBank, r.netBank)}
+    ${r.ex.length ? `<h2 class="pdf-block">تفاصيل المصروفات: أين صُرفت</h2><table><thead><tr><th>#</th><th>التاريخ</th>${multi ? '<th>الفرع</th>' : ''}<th>البيان</th><th>الطريقة</th><th class="n">المبلغ</th><th>المصدر</th></tr></thead><tbody>
+      ${r.ex.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(fmtShort(x.d))}</td>${multi ? `<td>${esc(label(S.byId[x.b]))}</td>` : ''}<td>${x.k === 't' ? 'حوالة: ' : ''}${esc(x.lbl)}</td><td>${x.m === 'bank' ? 'بنكي' : 'نقدي'}</td><td class="n">${pdfMoney(x.a)}</td><td>${x.src}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="${multi ? 5 : 4}">الإجمالي</td><td class="n">${pdfMoney(r.exAll)}</td><td></td></tr></tfoot></table>` : ''}
+    <p class="foot pdf-block">برنامج إدارة مبيعات الفروع · تقرير الدخل والمصروفات</p>`;
+}
+async function incPdf(mode, btn, key) {
+  const g = key === '__all' ? { name: 'جميع الفروع', branches: S.branches } : (S.gmap[key] || (S.mmap || {})[key]); const brs = g ? g.branches : []; if (!brs.length) return;
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ التجهيز…';
+  let f; try { f = await htmlToPdf(incPdfHtml(brs, g.name), `الدخل والمصروفات ${g.name} ${S.from} - ${S.to}.pdf`); } catch (e) { toast(errMsg(e), 'err'); }
+  btn.disabled = false; btn.textContent = txt; if (!f) return;
+  if (mode === 'send' && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'تقرير الدخل والمصروفات' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('تم تنزيل التقرير PDF');
 }
 // ---------- مطابقة مخزون فرع التوزيع (recon.js) ----------
 function openRec() {
@@ -6592,6 +6742,7 @@ function renderDetail() {
     ${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn !== false ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة ${S.shipsOn !== false ? '▴' : '▾'}</button></div>${S.shipsOn !== false ? shipsCard(brs[0]) : ''}` : ''}
     ${fac ? stockCard(brs[0]) : ''}
     ${fac ? facSumCard(true) : ''}
+    ${!fac ? incomeCard(brs) : ''}
     ${!multi && !fac ? bzCard(brs[0]) : ''}
     ${!multi && !fac ? distCard(brs[0]) : ''}
     ${!multi && !fac ? acctCard(brs[0]) : ''}
@@ -6608,7 +6759,10 @@ function renderDetail() {
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
   $('detail').onchange = e => bzChange(e.target) || distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen]'); if (!t) return;
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-bxopen]'); if (!t) return;
+    if (t.dataset.bxdel) return bxDel(Number(t.dataset.bxdel));
+    if (t.dataset.bxopen) return openBx(Number(t.dataset.bxopen));
+    if (t.dataset.incpdf) return incPdf(t.dataset.incpdf, t, S.detail);
     if (t.dataset.recopen) return openRec();
     if (Object.keys(t.dataset).some(k => k.startsWith('bz'))) return bzAction(t);
     if (t.dataset.obadd || t.dataset.obdel) return openingAction(t);
@@ -7870,7 +8024,10 @@ $('cashView').addEventListener('click', cashClick); $('cashView').addEventListen
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
 $('shForm').addEventListener('submit', saveShipEdit); $('shCancel').onclick = () => $('shDlg').close();
 $('bzForm').addEventListener('submit', saveBz); $('bzCancel').onclick = () => $('bzDlg').close(); $('bzDel').onclick = delBz; $('bzBody').addEventListener('input', bzCalc);
-$('recBtn').onclick = openRec; $('recClose').onclick = () => $('recDlg').close();
+$('recBtn').onclick = openRec;
+$('bxBtn').onclick = () => openBx(); $('bxCancel').onclick = () => $('bxDlg').close(); $('bxForm').addEventListener('submit', saveBx);
+$('bxKind').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { BX.kind = b.dataset.v; bxSeg(); } };
+$('bxMethod').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { BX.method = b.dataset.v; bxSeg(); } }; $('recClose').onclick = () => $('recDlg').close();
 $('dsForm').addEventListener('submit', saveDs); $('dsCancel').onclick = () => $('dsDlg').close(); $('dsBody').addEventListener('input', dsCalc); $('dsBody').addEventListener('change', e => { if (e.target.id === 'dsD') { $('dsD2').hidden = !!e.target.value; } dsCalc(); });
 $('trForm').addEventListener('submit', saveTr); $('trCancel').onclick = () => $('trDlg').close(); $('trBody').addEventListener('input', trCalc);
 $('mvEForm').addEventListener('submit', saveMvEdit); $('mvECancel').onclick = () => $('mvEDlg').close();
