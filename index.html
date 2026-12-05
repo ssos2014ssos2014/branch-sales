@@ -768,6 +768,14 @@
   .aex-h { font-size: 14px; } .aex-rows { display: grid; gap: 6px; margin: 6px 0; }
   .aex-r { display: grid; grid-template-columns: 32% 1fr 30px; gap: 6px; align-items: center; }
   .aex-r [data-k="a"] { text-align: center; }
+  .aex.two .aex-cols { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 6px; }
+  .aex-st { font-size: 13px; display: block; }
+  .p-shop { display: block; font-size: 11px; color: #6d28d9; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+  .aex-o { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--surface); }
+  .aex-f { display: grid; grid-template-columns: 1fr 120px; gap: 6px; align-items: center; } .aex-f input[data-k="a"] { text-align: center; }
+  .aex-f input[data-k="t"] { grid-column: 1 / -1; } .aex-fl { font-size: 13px; }
+  .aex-f.k-w .aex-fl { color: #6d28d9; } .aex-f.k-b .aex-fl { color: #b45309; } .aex-f.k-r .aex-fl { color: #0369a1; }
+  @media (max-width: 620px) { .aex.two .aex-cols { grid-template-columns: 1fr; } }
   .aex-net { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: #E3F4E6; color: #14532D; border: 2px solid #2E8B47; border-radius: 10px; padding: 8px 10px; font-weight: 700; }
   .aex-net b { font-size: 18px; }
   @media (prefers-color-scheme: dark) { .aex-net { background: #123d22; color: #c9f2d4; } }
@@ -1343,7 +1351,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-04 ط</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-05 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1609,6 +1617,7 @@ async function loadBranches() {
   if (error && /invoice_mode|choc_/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode').order('sort_order').order('id'));
   if (error && /split_mode/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay').order('sort_order').order('id'));
   if (error && /sales_pay/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols).order('sort_order').order('id'));
+  if (!error && data && !VIEW) { const x = await sb.from('branches').select('id,exp_cfg'); if (!x.error) { const m = Object.fromEntries((x.data || []).map(r => [r.id, r.exp_cfg])); for (const b of data) b.exp_cfg = m[b.id] || null; } }
   if (error) { toast(errMsg(error), 'err'); return; }
   S.allBranches = data; S.byId = {};
   for (const b of data) S.byId[b.id] = b;
@@ -2519,6 +2528,7 @@ function bindSettingsView() {
     if (t.dataset.accname) return accRename(t);
     if (t.dataset.acclink) return accLink(t);
     if (t.dataset.accrep) return accRep(t);
+    if (t.dataset.xcfg) return xcfgSave(t);
     if (t.dataset.salespay) return (async () => { const id = Number(t.dataset.salespay), v = t.checked;
       const { error } = await sb.from('branches').update({ sales_pay: v }).eq('id', id);
       if (error) { t.checked = !v; return toast(/sales_pay|schema cache/i.test(error.message || '') ? 'شغّل ملف salespay.sql أولاً' : errMsg(error), 'err'); }
@@ -2563,7 +2573,7 @@ function movesPanel(brs) {
           ${!ret && PAY_KEYS.some(k => Number(m['col_' + k])) ? `<small>${PAY_KEYS.filter(k => Number(m['col_' + k])).map(k => `${PAY_TTL[k]} ${money(m['col_' + k])}`).join(' · ')}</small>` : ''}
           ${m.split ? `<small>${esc(splitLine(m.split, m.amount))}</small>` : ''}${m.note ? `<small>${esc(m.note)}</small>` : ''}<small>${m.entered_by === 'admin' ? 'أدخلته الإدارة' : 'أدخله الفرع'}</small></div>
         <b class="num ${ret ? 'ret-neg' : 'ok'}">\u2066${ret ? '−' : '+'}${money(m.amount)}\u2069</b>
-        ${VIEW ? '' : `${ret ? '' : `<button class="btn btn-ghost btn-sm" data-mvedit="${m.id}" aria-label="تعديل">✎</button>`}<button class="icon-x sm" data-mvdel="${m.id}" aria-label="حذف">×</button>`}</div>`; }).join('')}</div>`
+        ${VIEW || m.src_sale_id ? '' : `${ret ? '' : `<button class="btn btn-ghost btn-sm" data-mvedit="${m.id}" aria-label="تعديل">✎</button>`}<button class="icon-x sm" data-mvdel="${m.id}" aria-label="حذف">×</button>`}</div>`; }).join('')}</div>`
       : '<p class="muted" style="font-size:14px">لا توجد حركات تحصيل إضافي أو مردود في هذه الفترة.</p>'}
   </section>`;
 }
@@ -4425,7 +4435,7 @@ function cashStats(brs) {
     const a = Number(x.amount); r.total += a;
     if (x.amt_cash != null || x.amt_bank != null) {
       r.cash += Number(x.amt_cash) || 0; r.bank += Number(x.amt_bank) || 0; r.exp += expSum(x.expenses);
-      for (const e of x.expenses || []) r.items.push({ d: x.sale_date, b: x.branch_id, t: e.t, a: Number(e.a) });
+      for (const e of x.expenses || []) r.items.push({ d: x.sale_date, b: x.branch_id, t: expLbl(e), a: Number(e.a) });
     } else r.unsplit += a;
   }
   r.net = r.cash - r.exp; return r;
@@ -4449,9 +4459,27 @@ function salesPayBox(brs) {
 }
 // محرر المصروفات النقدية في نوافذ الإدارة (pre: se = تعديل، e = إدخال)
 const aExpRow = (pre, x = {}) => `<div class="aex-r"><input class="in" data-aex="${pre}" data-k="a" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="المبلغ" value="${x.a != null && x.a !== '' ? Number(x.a) : ''}"><input class="in" data-aex="${pre}" data-k="t" maxlength="120" autocomplete="off" placeholder="وصف المصروف" value="${esc(x.t || '')}"><button type="button" class="icon-x sm" data-aexdel="${pre}" aria-label="حذف المصروف">×</button></div>`;
-function aExpHtml(pre, list) {
-  return `<div class="aex" id="${pre}-aex"><b class="aex-h">مصروفات نقدية</b><div class="aex-rows">${(list && list.length ? list : [{}]).map(x => aExpRow(pre, x)).join('')}</div>
-    <button type="button" class="btn btn-ghost btn-sm" data-aexadd="${pre}">+ إضافة مصروف</button>
+// أنواع المصروفات: p مشتريات | w سحبية موظف | r حساب مندوب | b دفعة للبازل | j جمعية (branches.exp_cfg)
+const EKN = { w: 'سحبية موظف', r: 'حساب مندوب', b: 'دفعة للبازل', j: 'جمعية' };
+const expLbl = x => !x || !x.k || x.k === 'p' ? (x && x.t) || 'مصروف' : x.k === 'w' ? `سحبية موظف: ${x.t}` : x.k === 'r' ? `حساب مندوب: ${x.t}` : EKN[x.k];
+function aExpFixed(list, cfg, fresh) {
+  const sv = list || [], c = cfg || {}, out = [];
+  const staff = [...(c.staff || [])]; for (const x of sv) if (x.k === 'w' && !staff.includes(x.t)) staff.push(x.t);
+  for (const n of staff) { const v = sv.filter(y => y.k === 'w' && y.t === n).reduce((a, y) => a + Number(y.a), 0); out.push({ k: 'w', t: n, a: v || '' }); }
+  const rs = sv.filter(y => y.k === 'r'); if (rs.length) rs.forEach(y => out.push({ ...y })); else if (c.rep) out.push({ k: 'r', t: '', a: '' });
+  const b = sv.find(y => y.k === 'b'); if (b || c.bazel) out.push({ k: 'b', t: EKN.b, a: b ? b.a : '' });
+  const jm = sv.find(y => y.k === 'j'); if (jm || c.jam != null) out.push({ k: 'j', t: EKN.j, a: jm ? jm.a : fresh && c.jam != null ? c.jam : '' });
+  return out;
+}
+function aExpHtml(pre, list, cfg, fresh) {
+  const P = (list || []).filter(x => !x.k || x.k === 'p'), F = aExpFixed(list, cfg, fresh);
+  const fv = x => x.a != null && x.a !== '' ? Number(x.a) : '';
+  return `<div class="aex${F.length ? ' two' : ''}" id="${pre}-aex"><b class="aex-h">مصروفات نقدية</b><div class="aex-cols"><div class="aex-p">${F.length ? '<b class="aex-st">مشتريات</b>' : ''}<div class="aex-rows">${(P.length ? P : [{}]).map(x => aExpRow(pre, x)).join('')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-aexadd="${pre}">+ إضافة مصروف</button></div>
+    ${F.length ? `<div class="aex-o">${F.map(x => `<div class="aex-f k-${x.k}" data-xk="${x.k}" data-xt="${esc(x.k === 'r' ? '' : x.t)}"><span class="aex-fl">${x.k === 'w' ? `سحبية: <b>${esc(x.t)}</b>` : esc(EKN[x.k])}</span>
+      <input class="in" data-aex="${pre}" data-k="a" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0" value="${fv(x)}" aria-label="${esc(expLbl(x))}">
+      ${x.k === 'r' ? `<input class="in" data-aex="${pre}" data-k="t" maxlength="80" autocomplete="off" placeholder="اسم الشركة" value="${esc(x.t || '')}">` : ''}</div>`).join('')}
+      <small class="muted">السحبية تُسجل في مسير الرواتب، ودفعة البازل تحصيلاً نقدياً في البازل الذهبي.</small></div>` : ''}</div>
     <div class="aex-net"><span>صافي النقد المسلم</span><b class="num" id="${pre}-anet">0</b></div><small class="asp-e" id="${pre}-aerr"></small></div>`;
 }
 function aExpRead(pre) {
@@ -4463,6 +4491,13 @@ function aExpRead(pre) {
     if (!a) { if (t && !msg) msg = `اكتب مبلغ المصروف "${t}"`; return; }
     if (!t) msg = msg || `اكتب وصف المصروف ${i + 1}`;
     sum += a; items.push({ a: Math.round(a * 100) / 100, t });
+  });
+  box.querySelectorAll('.aex-f').forEach(row => {
+    const k = row.dataset.xk, a = payNum(row.querySelector('[data-k="a"]').value), ti = row.querySelector('[data-k="t"]'), t = ti ? ti.value.trim() : row.dataset.xt;
+    if (isNaN(a) || a < 0) { msg = msg || `اكتب مبلغ ${EKN[k]} رقماً فقط`; return; }
+    if (!a) { if (k === 'r' && t && !msg) msg = 'اكتب مبلغ حساب المندوب'; return; }
+    if (!t) msg = msg || 'اكتب اسم الشركة لحساب المندوب';
+    sum += a; items.push({ a: Math.round(a * 100) / 100, t, k });
   });
   const net = Math.round((c - sum) * 100) / 100;
   if (!msg && net < -0.004) msg = `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`;
@@ -4637,7 +4672,7 @@ function openSaleEdit(bid, d) {
   $('seBody').innerHTML = `${s0.bz ? `<p class="muted set-hint">فواتير المناديب لهذا اليوم (${money(s0.bz)}) غير داخلة هنا، وتُعدّل من كرت "فواتير المناديب".</p>` : ''}
     ${isSP(b) ? `<div class="sp2"><label class="field"><span>صافي المبيعات النقدية</span><input class="in" id="seAC" data-sp2="se" inputmode="decimal" dir="ltr" value="${s.amt_cash != null ? Number(s.amt_cash) : ''}"></label>
       <label class="field"><span>صافي المبيعات البنكية</span><input class="in" id="seAB" data-sp2="se" inputmode="decimal" dir="ltr" value="${s.amt_bank != null ? Number(s.amt_bank) : ''}"></label></div>
-      ${aExpHtml('se', s.expenses)}
+      ${aExpHtml('se', s.expenses, b.exp_cfg, false)}
       ${s.amt_cash == null && s.amt_bank == null ? `<p class="muted" style="font-size:12px">هذا اليوم مسجل بدون تفصيل (${money(s.amount)}). اكتب النقدي والبنكي ليُحسب المجموع منهما.</p>` : ''}` : ''}
     <label class="field"><span>${b.credit ? 'المبيعات الآجلة (ريال)' : isSP(b) ? 'مجموع المبيعات (تلقائي)' : 'إجمالي المبيعات (ريال)'}</span><input class="in${isSP(b) ? ' auto' : ''}" id="seAmount" inputmode="decimal" dir="ltr" value="${Number(s.amount)}"${isSP(b) ? ' readonly' : ''}></label>
     ${isCol(b) ? '' : aSplitHtml('ses', bid, 'توزيع المبيعات على الفروع', s.sales_split, amt, 'المبيعات')}
@@ -4678,7 +4713,15 @@ function renderSetAccts() {
   const np = brs.filter(x => !x.credit);
   el.innerHTML = `<div class="set-card"><h3>طريقة إدخال المبيعات</h3>
     <p class="muted set-hint">الفرع المفعّل يكتب الموظف فيه: صافي المبيعات النقدية + صافي المبيعات البنكية، ومجموع المبيعات يُحسب تلقائياً ولا يُعدَّل.</p>
-    <div class="sp-set">${np.map(x => `<label class="dd-chk"><input type="checkbox" data-salespay="${x.id}"${x.sales_pay ? ' checked' : ''}> ${esc(label(x))}</label>`).join('')}</div></div>
+    <div class="sp-set">${np.map(x => `<label class="dd-chk"><input type="checkbox" data-salespay="${x.id}"${x.sales_pay ? ' checked' : ''}> ${esc(label(x))}</label>`).join('')}</div>
+    ${np.some(x => x.sales_pay) ? `<h4 style="margin:14px 0 4px">بنود المصروفات النقدية (القسم الأيسر عند الموظف)</h4>
+    <p class="muted set-hint">الموظفون (افصل بينهم بفاصلة): مربع "سحبية موظف" لكل اسم ويُسجل سحباً في مسير الرواتب لنفس الاسم في نفس الفرع. "دفعة للبازل" تُسجل تحصيلاً نقدياً في البازل الذهبي على حساب الفرع. الجمعية: المبلغ الافتراضي (فارغ = بدون جمعية). يحتاج ملف cashexp.sql.</p>
+    <div class="tbl-wrap"><table class="ld-tbl xcfg"><thead><tr><th>الفرع</th><th>الموظفون (سحبية)</th><th>حساب مندوب</th><th>دفعة للبازل</th><th>الجمعية</th></tr></thead><tbody>
+    ${np.filter(x => x.sales_pay).map(x => { const c = x.exp_cfg || {}; return `<tr><td>${esc(label(x))}</td>
+      <td><input class="in" data-xcfg="${x.id}" data-xf="staff" value="${esc((c.staff || []).join('، '))}" placeholder="مثل: رواد، وجدي"></td>
+      <td><input type="checkbox" data-xcfg="${x.id}" data-xf="rep"${c.rep ? ' checked' : ''} aria-label="حساب مندوب"></td>
+      <td><input type="checkbox" data-xcfg="${x.id}" data-xf="bazel"${c.bazel ? ' checked' : ''} aria-label="دفعة للبازل"></td>
+      <td><input class="in n sm" data-xcfg="${x.id}" data-xf="jam" inputmode="decimal" dir="ltr" value="${c.jam != null ? Number(c.jam) : ''}" placeholder="بدون"></td></tr>`; }).join('')}</tbody></table></div>` : ''}</div>
   <div class="set-card"><h3>توزيع فواتير الفرع على فروع فرعية</h3>
     <p class="muted set-hint">اربط الفرع الفرعي بفرع في البرنامج (مثل مورا البلد ← حلويات مورا - البلد) لتظهر فواتيره وسداداته تلقائياً في صفحة ذلك الفرع تحت "مشتريات من معمل البازل".</p>
     <p class="muted set-hint">عند إضافة فروع فرعية لأي فرع: يكتب الموظف إجمالي المبيعات ثم قيمة فاتورة كل فرع، والباقي يظهر تلقائياً في "أخرى" (مظلل بالأصفر). وللفروع الآجلة يوزّع التحصيل بنفس الطريقة. الفرع بدون فروع فرعية يبقى كما هو.</p>
@@ -4727,6 +4770,15 @@ async function accAction(t) {
     const { error } = await sb.from('branch_accounts').update({ active: true, sort_order: accOf(bid).length + 1 }).eq('id', Number(t.dataset.accon)); if (error) return toast(errMsg(error), 'err');
   }
   await loadAccounts(); renderSetAccts();
+}
+async function xcfgSave(t) {
+  const b = S.byId[Number(t.dataset.xcfg)]; if (!b) return; const c = { staff: [], rep: false, bazel: false, jam: null, ...(b.exp_cfg || {}) }, f = t.dataset.xf;
+  if (f === 'staff') c.staff = t.value.split(/[،,]/).map(x => x.trim()).filter(Boolean).slice(0, 12);
+  else if (f === 'jam') { const v = t.value.trim() === '' ? null : parseAmount(t.value); if (v != null && (isNaN(v) || v < 0)) { toast('اكتب مبلغ الجمعية رقماً', 'err'); return; } c.jam = v; }
+  else c[f] = t.checked;
+  const { error } = await sb.from('branches').update({ exp_cfg: c }).eq('id', b.id);
+  if (error) return toast(/exp_cfg|schema cache/i.test(error.message || '') ? 'شغّل ملف cashexp.sql أولاً' : errMsg(error), 'err');
+  b.exp_cfg = c; toast('تم حفظ بنود المصروفات');
 }
 async function accRep(c) {
   const a = S.accounts.find(x => x.id === Number(c.dataset.accrep)); if (!a) return;
@@ -6470,7 +6522,7 @@ function colPayTable(brs) {
       <td>${meth(x)}${dl ? `<small>${esc(dl)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</td>
       <td><span class="cp-src${x.src === 'الإدارة' ? ' a' : ''}">${x.src}</span></td>
       <td class="n"><b class="ok">${money(x.amt)}</b><i class="cp-bar" style="width:${Math.max(4, x.amt / mx * 100)}%"></i></td>
-      <td class="n muted">${money(cum)}</td>${VIEW ? '' : `<td class="n cp-act">${x.k[0] === '0' ? `<button class="btn btn-ghost btn-sm" data-editday="${x.bid}|${x.d}" title="تعديل التحصيل من إدخال اليوم">✎ تعديل</button>` : `<button class="btn btn-ghost btn-sm" data-mvedit="${x.r.id}">✎ تعديل</button><button class="icon-x sm" data-mvdel="${x.r.id}" aria-label="حذف الدفعة">×</button>`}</td>`}</tr>`; }).join('');
+      <td class="n muted">${money(cum)}</td>${VIEW ? '' : `<td class="n cp-act">${x.k[0] === '0' ? `<button class="btn btn-ghost btn-sm" data-editday="${x.bid}|${x.d}" title="تعديل التحصيل من إدخال اليوم">✎ تعديل</button>` : x.r.src_sale_id ? '<small class="muted" title="تُعدّل من مصروفات يوم الفرع">من مصروفات الفرع</small>' : `<button class="btn btn-ghost btn-sm" data-mvedit="${x.r.id}">✎ تعديل</button><button class="icon-x sm" data-mvdel="${x.r.id}" aria-label="حذف الدفعة">×</button>`}</td>`}</tr>`; }).join('');
   return `<section class="cp-box">
     <div class="sec-h"><h2>جدول دفعات التحصيل</h2><span class="muted">${rows.length} دفعة في ${days} يوم · متوسط الدفعة <b class="num">${money(Math.round(tot / rows.length))}</b></span></div>
     <div class="tbl-wrap"><table class="cp-tbl">
@@ -6637,7 +6689,7 @@ function cashDayHtml(x, list, brs) {
       <div><b>${esc(fmtLong(x.d))}</b></div><button class="btn btn-ghost btn-sm" data-cday="${next ? next.d : ''}"${next ? '' : ' disabled'}>اليوم التالي ←</button></div>
     <div class="cd-grid">${brs.map(b => { const v = x.by[b.id]; return `<div class="cd-card${v ? '' : ' off'}"><h4>${esc(cBrName(b.id))}</h4>${v ? `
       <div class="cd-l"><span>المبيعات النقدية</span><b class="num">${cMoney(v.cash)}</b></div>
-      ${v.items.map(e => `<div class="cd-l e"><span>${esc(e.t || 'مصروف')}</span><b class="num">${negMoney(Number(e.a) || 0)}</b></div>`).join('')}
+      ${v.items.map(e => `<div class="cd-l e"><span>${esc(expLbl(e))}</span><b class="num">${negMoney(Number(e.a) || 0)}</b></div>`).join('')}
       <div class="cd-l"><span>المصروفات النقدية</span><b class="num exp">${v.exp ? negMoney(v.exp) : '0'}</b></div>
       <div class="cd-l net"><span>صافي النقد المسلم</span><b class="num">${cMoney(v.cash - v.exp)}</b></div>` : '<p class="muted">لم تُدخل مبيعات هذا اليوم</p>'}</div>`; }).join('')}</div>
     <div class="cd-tot"><span>مجموع اليوم: نقدي <b class="num">${cMoney(x.cash)}</b> · مصروفات <b class="num">${x.exp ? negMoney(x.exp) : '0'}</b> · صافي <b class="num net">${cMoney(x.net)}</b></span><span class="muted">التراكمي حتى هذا اليوم: <b class="num">${cMoney(x.cum)}</b></span></div>
@@ -6735,13 +6787,24 @@ const payTok = () => PAYG || null;
 const ymOf = d => String(d).slice(0, 7);
 const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const ymName = ym => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-01T00:00:00Z'));
-const payRest = l => Math.round((Number(l.salary) - Number(l.transfer) - Number(l.advance) - Number(l.deduction)) * 100) / 100;
-function payTot(lines) { const t = { salary: 0, transfer: 0, advance: 0, deduction: 0, rest: 0, n: lines.length }; for (const l of lines) { t.salary += Number(l.salary); t.transfer += Number(l.transfer); t.advance += Number(l.advance); t.deduction += Number(l.deduction); t.rest += payRest(l); } for (const k in t) if (k !== 'n') t[k] = Math.round(t[k] * 100) / 100; return t; }
+const payRest = l => Math.round((Number(l.salary) - Number(l.transfer) - Number(l.advance) - (Number(l.shop) || 0) - Number(l.deduction)) * 100) / 100;
+// سحبيات الموظفين من مصروفات الفروع (pay_data.shop_w) ← تُربط بموظف المسير في نفس الفرع بالاسم
+const pNorm = v => String(v || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+function payShopMatch(D) {
+  const lines = D.lines || []; for (const l of lines) { l.shop = 0; l.shopDays = []; }
+  D.shopUn = [];
+  for (const w of D.shop_w || []) {
+    const n = pNorm(w.name), f = n.split(' ')[0], same = lines.filter(l => l.branch_id === w.branch_id);
+    const l = same.find(x => pNorm(x.name) === n) || same.find(x => pNorm(x.name).split(' ')[0] === f) || same.find(x => pNorm(x.name).includes(n));
+    if (l) { l.shop = Math.round(((l.shop || 0) + Number(w.amount)) * 100) / 100; l.shopDays.push(...(w.days || [])); } else D.shopUn.push(w);
+  }
+}
+function payTot(lines) { const t = { salary: 0, transfer: 0, advance: 0, shop: 0, deduction: 0, rest: 0, n: lines.length }; for (const l of lines) { t.salary += Number(l.salary); t.transfer += Number(l.transfer); t.advance += Number(l.advance); t.shop += Number(l.shop) || 0; t.deduction += Number(l.deduction); t.rest += payRest(l); } for (const k in t) if (k !== 'n') t[k] = Math.round(t[k] * 100) / 100; return t; }
 async function loadPay() {
   const p = S.pay; if (!p.month) p.month = ymOf(S.today || todayISO());
   const { data, error } = await sb.rpc('pay_data', { p_token: payTok(), p_month: p.month });
   if (error) throw error;
-  p.data = data; if (data.today) S.today = data.today;
+  p.data = data; payShopMatch(data); if (data.today) S.today = data.today;
   if (!PAYG) { const l = await sb.from('payroll_links').select('*').order('id', { ascending: false }); p.linksOk = !l.error; p.links = l.data || []; }
 }
 function payGroups() {
@@ -6770,19 +6833,20 @@ function renderPay() {
     <div class="pay-kpis">
       <div class="pk sal"><span>إجمالي الرواتب</span><b class="num">${money(T.salary)}</b><small>${T.n} موظف</small></div>
       <div class="pk"><span>الحوالات البنكية الثابتة</span><b class="num">${money(T.transfer)}</b></div>
-      <div class="pk"><span>السحب</span><b class="num">${money(T.advance)}</b></div>
+      <div class="pk"><span>السحب</span><b class="num">${money(T.advance + T.shop)}</b>${T.shop ? `<small>منها من مصروفات الفروع ${money(T.shop)}</small>` : ''}</div>
       <div class="pk"><span>الخصم</span><b class="num">${money(T.deduction)}</b></div>
       <div class="pk rest"><span>المتبقي للصرف</span><b class="num">${T.rest < 0 ? negMoney(-T.rest) : money(T.rest)}</b></div></div>
-    <p class="muted set-hint">المتبقي = الراتب الإجمالي − الحوالة البنكية الثابتة − السحب − الخصم. يُحفظ كل تعديل تلقائياً، وأي تعديل بعد الاعتماد يرجع المسير بانتظار إعادة الاعتماد.</p>
+    <p class="muted set-hint">المتبقي = الراتب الإجمالي − الحوالة البنكية الثابتة − السحب − الخصم. السحب يشمل تلقائياً "سحبية موظف" المسجلة في مصروفات الفرع خلال الشهر (+ من الفرع). يُحفظ كل تعديل تلقائياً، وأي تعديل بعد الاعتماد يرجع المسير بانتظار إعادة الاعتماد.</p>
+    ${(D.shopUn || []).length ? `<div class="st-note">سحبيات من مصروفات الفروع بدون موظف مطابق في المسير (أضف الموظف بنفس الاسم في فرعه): ${D.shopUn.map(w => `<b>${esc(w.name)}</b> (${esc((D.branches.find(b => b.id === w.branch_id) || {}).name || '')}) ${money(w.amount)}`).join(' · ')}</div>` : ''}
     ${groups.map(g => { const t = payTot(g.lines); return `<section class="pay-card" data-pg="${g.id ?? ''}">
       <div class="pay-ch">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : ''}<h3>${esc(g.name)}</h3><span class="muted">${t.n} موظف</span>
         <span class="pay-chs"><span class="p-sal">الرواتب <b class="num">${money(t.salary)}</b></span><span class="p-rest">المتبقي <b class="num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</b></span></span></div>
       <div class="tbl-wrap"><table class="pay-tbl"><thead><tr><th>#</th><th>الموظف</th><th class="n th-sal">الراتب الإجمالي</th><th class="n th-rest">المتبقي</th><th class="n">حوالة بنكية ثابتة</th><th class="n">سحب</th><th class="n">خصم</th><th>ملاحظة</th><th></th></tr></thead><tbody>
         ${g.lines.map((l, i) => { const r = payRest(l); return `<tr data-prow="${l.id}"><td class="muted">${i + 1}</td><td>${pIn(l, 'name')}</td><td class="n">${pIn(l, 'salary', 'sal')}</td>
           <td class="n"><span class="p-restc${r < 0 ? ' neg' : ''}" data-prest="${l.id}">${r < 0 ? negMoney(-r) : money(r)}</span></td>
-          <td class="n">${pIn(l, 'transfer')}</td><td class="n">${pIn(l, 'advance')}</td><td class="n">${pIn(l, 'deduction')}</td><td>${pIn(l, 'note', 'nt')}</td>
+          <td class="n">${pIn(l, 'transfer')}</td><td class="n">${pIn(l, 'advance')}${l.shop ? `<small class="p-shop" title="${esc(l.shopDays.map(x => `${fmtShort(x.d)}: ${money(x.a)}`).join('، '))}">+ من الفرع ${money(l.shop)}</small>` : ''}</td><td class="n">${pIn(l, 'deduction')}</td><td>${pIn(l, 'note', 'nt')}</td>
           <td><button class="icon-x sm" data-pdel="${l.id}" aria-label="حذف الموظف من المسير">×</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">لا يوجد موظفون في هذا الفرع.</td></tr>'}</tbody>
-        <tfoot><tr><td></td><td>المجموع</td><td class="n num">${money(t.salary)}</td><td class="n num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</td><td class="n num">${money(t.transfer)}</td><td class="n num">${money(t.advance)}</td><td class="n num">${money(t.deduction)}</td><td colspan="2"></td></tr></tfoot></table></div>
+        <tfoot><tr><td></td><td>المجموع</td><td class="n num">${money(t.salary)}</td><td class="n num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</td><td class="n num">${money(t.transfer)}</td><td class="n num">${money(t.advance + t.shop)}</td><td class="n num">${money(t.deduction)}</td><td colspan="2"></td></tr></tfoot></table></div>
       <div class="pay-add"><input class="in" data-pan="${g.id ?? ''}" maxlength="80" placeholder="اسم الموظف"><input class="in" data-pas="${g.id ?? ''}" inputmode="decimal" dir="ltr" placeholder="الراتب"><input class="in" data-pat="${g.id ?? ''}" inputmode="decimal" dir="ltr" placeholder="الحوالة الثابتة">
         <button class="btn btn-primary btn-sm" data-padd="${g.id ?? ''}">+ إضافة موظف</button></div></section>`; }).join('')}
     ${PAYG ? '' : payLinksHtml()}`;
@@ -6859,10 +6923,10 @@ function payPdfHtml() {
   const D = S.pay.data, T = payTot(D.lines || []), when = D.approved_at ? new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(D.approved_at)) : '';
   const m = v => '⁦' + (v < 0 ? '−' : '') + money(Math.abs(Math.round(v * 100) / 100)) + '⁩';
   return `<div class="pdf-head pdf-block"><div><h1>مسير رواتب شهر ${esc(ymName(D.month))}</h1><p class="t">${D.status === 'approved' ? `معتمد من: ${esc(D.approved_by || '')}` : 'مسودة غير معتمدة'}</p><p>${esc(when)}</p></div><div class="meta">عدد الموظفين<br>${T.n}</div></div>
-    <div class="pdf-tot pdf-block"><div class="main"><span>إجمالي الرواتب</span><b>${m(T.salary)}</b></div><div><span>الحوالات البنكية</span><b>${m(T.transfer)}</b></div><div><span>السحب</span><b>${m(T.advance)}</b></div><div><span>الخصم</span><b>${m(T.deduction)}</b></div><div><span>المتبقي للصرف</span><b>${m(T.rest)}</b></div></div>
+    <div class="pdf-tot pdf-block"><div class="main"><span>إجمالي الرواتب</span><b>${m(T.salary)}</b></div><div><span>الحوالات البنكية</span><b>${m(T.transfer)}</b></div><div><span>السحب</span><b>${m(T.advance + T.shop)}</b></div><div><span>الخصم</span><b>${m(T.deduction)}</b></div><div><span>المتبقي للصرف</span><b>${m(T.rest)}</b></div></div>
     ${payGroups().filter(g => g.lines.length).map(g => { const t = payTot(g.lines); return `<h2 class="pdf-block">${esc(g.name)}</h2><table><thead><tr><th>#</th><th>الموظف</th><th class="n">الراتب الإجمالي</th><th class="n">حوالة بنكية</th><th class="n">سحب</th><th class="n">خصم</th><th class="n">المتبقي</th><th>ملاحظة</th></tr></thead><tbody>
-      ${g.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${m(Number(l.salary))}</td><td class="n">${m(Number(l.transfer))}</td><td class="n">${m(Number(l.advance))}</td><td class="n">${m(Number(l.deduction))}</td><td class="n"><b>${m(payRest(l))}</b></td><td>${esc(l.note || '')}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td></td><td>المجموع</td><td class="n">${m(t.salary)}</td><td class="n">${m(t.transfer)}</td><td class="n">${m(t.advance)}</td><td class="n">${m(t.deduction)}</td><td class="n">${m(t.rest)}</td><td></td></tr></tfoot></table>`; }).join('')}
+      ${g.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${m(Number(l.salary))}</td><td class="n">${m(Number(l.transfer))}</td><td class="n">${m(Number(l.advance) + (Number(l.shop) || 0))}</td><td class="n">${m(Number(l.deduction))}</td><td class="n"><b>${m(payRest(l))}</b></td><td>${esc([l.shop ? `سحب من الفرع ${money(l.shop)}` : '', l.note || ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td></td><td>المجموع</td><td class="n">${m(t.salary)}</td><td class="n">${m(t.transfer)}</td><td class="n">${m(t.advance + t.shop)}</td><td class="n">${m(t.deduction)}</td><td class="n">${m(t.rest)}</td><td></td></tr></tfoot></table>`; }).join('')}
     <div class="pdf-sign pdf-block"><div>المحاسب: ${esc(D.approved_by || '................')}</div><div>التوقيع: ................</div><div>الإدارة: ................</div></div>
     <p class="foot pdf-block">برنامج إدارة مبيعات الفروع · مسير الرواتب</p>`;
 }
@@ -7877,7 +7941,7 @@ function syncEntryCredit() {
   $('eColWrap').hidden = !c;
   const sp = isSP(b); $('eSP').hidden = !sp; $('eAmount').readOnly = sp; $('eAmount').classList.toggle('auto', sp);
   if (sp) { $('eAC').value = ''; $('eAB').value = ''; $('eAmount').value = ''; }
-  $('eExp').innerHTML = sp ? aExpHtml('e', []) : ''; if (sp) aExpRead('e');
+  $('eExp').innerHTML = sp ? aExpHtml('e', [], b.exp_cfg, true) : ''; if (sp) aExpRead('e');
   $('eAmountLbl').textContent = c ? 'المبيعات الآجلة (ريال)' : sp ? 'مجموع المبيعات (تلقائي)' : 'إجمالي المبيعات (ريال)';
 }
 // نقدي + بنكي ← المجموع تلقائياً

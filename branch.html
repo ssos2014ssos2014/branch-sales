@@ -81,6 +81,23 @@
   .exp-r input:focus { outline: none; border-color: var(--ink); background: var(--surface); }
   .exp-x { width: 36px; height: 40px; border: 0; border-radius: var(--r-sm); background: var(--rose-soft); color: var(--rose); font-size: 20px; cursor: pointer; }
   .exp-add { margin-top: 8px; width: 100%; border-style: dashed; }
+  .exp.two .exp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; align-items: start; }
+  .exp-col { min-width: 0; } .exp.two .exp-col { border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--surface); }
+  .exp.two .exp-col.o { display: grid; gap: 10px; background: var(--bg); }
+  .exp-ch { font-weight: 700; font-size: 14px; margin-bottom: 6px; display: flex; flex-direction: column; } .exp-ch small { font-weight: 400; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .exp.two .exp-r { grid-template-columns: 1fr 32px; gap: 5px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+  .exp.two .exp-r:last-child { border-bottom: 0; padding-bottom: 0; }
+  .exp.two .exp-r .exp-t { grid-column: 1 / -1; grid-row: 2; }
+  .exp.two .exp-x { width: 32px; }
+  .exp-sec + .exp-sec { border-top: 1px dashed var(--line); padding-top: 10px; }
+  .exp-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; }
+  .s-r .exp-g { grid-template-columns: 1fr; }
+  .exp.two .exp-add { font-size: 14px; padding: 8px 6px; }
+  .exp-box { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .exp-box span { font-size: 12.5px; font-weight: 600; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .exp-box input { width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 9px 6px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); text-align: center; }
+  .exp-box input.exp-a { font-family: var(--font-head); font-size: 17px; } .exp-box input:focus { outline: none; border-color: var(--ink); }
+  .s-w .exp-box input.exp-a { border-color: #a78bfa; } .s-b .exp-box input.exp-a { border-color: #d97706; } .s-r .exp-box input.exp-a { border-color: #0ea5e9; }
+  @media (max-width: 360px) { .exp.two .exp-cols { grid-template-columns: 1fr; } }
   .exp-tot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 15px; }
   .exp-tot b { font-family: var(--font-head); font-size: 18px; }
   .exp-hr { border: 0; border-top: 2px solid var(--ink); opacity: .55; margin: 12px 0; }
@@ -403,7 +420,7 @@
 const token = new URLSearchParams(location.search).get('t');
 const root = document.getElementById('root');
 let SPL = { s: {}, c: {} }, CSPL = { s: {}, c: {} }, SP2 = { cash: '', bank: '' }, CSP2 = { cash: '', bank: '' };
-let EXP = [{ a: '', t: '' }], CEXP = [];
+let EXP = [], CEXP = [];
 const salesPay = () => !!(info && info.sales_pay && !info.credit);
 let info = null, map = {}, viewMonth = null, selected = null, amountStr = '', colStr = '', PAY = { cash: '', bank: '', card: '' }, step = 'form', firstLoad = true, busy = false, lastDone = null;
 const DOW = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
@@ -418,6 +435,8 @@ async function load() {
   if (data && data.invoice_mode) { location.replace('invoice.html?t=' + encodeURIComponent(token)); return; }
   info = data; map = {};
   for (const e of info.entries) map[e.date] = e;
+  XCFG = null;
+  if (info.sales_pay && !info.credit) { const r = await sb.rpc('branch_exp_cfg', { p_token: token }); if (!r.error && r.data && typeof r.data === 'object') XCFG = r.data; }
   BZ = null; REPS = new Set();
   if (info.credit) { const r = await sb.rpc('bz_data', { p_token: token }); if (!r.error && r.data && (r.data.reps || []).length) { BZ = r.data; REPS = new Set(BZ.reps.map(x => x.id)); } }
   if (!viewMonth) viewMonth = monthStart(info.today);
@@ -686,7 +705,7 @@ function renderForm() {
         ? `<div class="pair"><div><span>المبيعات (آجل)</span><b class="num">${money(amt)}</b></div><div><span>مجموع التحصيل</span><b class="num">${money(col)}</b></div></div>
            ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}`
         : `<p class="big num">${money(amt)} <span class="cur">ريال</span></p>${salesPay() ? (() => { const ex = expCalc(null, '', EXP, payNum(SP2.cash) || 0); return `<div class="pay-sum">نقدي <b class="num">${money(payNum(SP2.cash) || 0)}</b> · بنكي <b class="num">${money(payNum(SP2.bank) || 0)}</b></div>
-          ${ex.items.length ? `<div class="exp-conf">${ex.items.map(x => `<div><span>${esc(x.t)}</span><b class="num">${money(x.a)}</b></div>`).join('')}<div class="t"><span>إجمالي المصروفات</span><b class="num">${money(ex.sum)}</b></div></div>` : ''}
+          ${ex.items.length ? `<div class="exp-conf">${ex.items.map(x => `<div><span>${esc(expLbl(x))}</span><b class="num">${money(x.a)}</b></div>`).join('')}<div class="t"><span>إجمالي المصروفات</span><b class="num">${money(ex.sum)}</b></div></div>` : ''}
           <div class="net-box sm"><span>صافي المبلغ النقدي المسلم</span><b class="num">${money(ex.net)}</b><small>ريال</small></div>`; })() : ''}`}
       ${hasAcc() ? `${colOnly() ? '' : `<div class="spl-sum"><span>فواتير الفروع:</span> ${esc(splitText(splitArg(splitCalc(null, 'sp', amt, SPL.s, '').vals), amt)) || '—'}</div>`}
         ${info.credit && col ? `<div class="spl-sum"><span>${colOnly() ? 'مصدر التحصيل' : 'تحصيل الفروع'}:</span> ${esc(splitText(splitArg(splitCalc(null, 'sc', col, SPL.c, '').vals), col)) || '—'}</div>` : ''}` : ''}
@@ -733,6 +752,7 @@ function renderForm() {
       if (firstSp) splitCalc(el, 'sp', totS(), SPL.s, 'المبيعات');
       expCalc(el, 'fe', EXP, payNum(SP2.cash));
     };
+    if (!EXP._ok) EXP = expInit(null, true);
     mountExp(el.querySelector('#fExp'), 'fe', EXP, () => payNum(SP2.cash), () => (firstSp ? firstSp.focus() : el.querySelector('#nextBtn').click()));
     sc.oninput = () => { SP2.cash = sc.value; upd(); }; sbk.oninput = () => { SP2.bank = sbk.value; upd(); };
     sc.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sbk.focus(); } };
@@ -789,13 +809,40 @@ function entryPay(e) {
 }
 
 // ---------- المصروفات النقدية وصافي النقد المسلم ----------
+// الأنواع: p مشتريات (الوصف) | w سحبية موظف (تُسجل سحباً في مسير الرواتب) | r حساب مندوب (اسم الشركة)
+//          b دفعة للبازل (تُسجل تحصيلاً نقدياً في البازل الذهبي) | j جمعية — الإعداد لكل فرع في XCFG
+let XCFG = null;
+const EKN = { w: 'سحبية موظف', r: 'حساب مندوب', b: 'دفعة للبازل', j: 'جمعية' };
+const expLbl = x => !x.k || x.k === 'p' ? x.t : x.k === 'w' ? `سحبية موظف: ${x.t}` : x.k === 'r' ? `حساب مندوب: ${x.t}` : EKN[x.k];
+const numS = v => v == null || v === '' ? '' : String(Number(v));
+function expInit(saved, fresh) {
+  const sv = saved || [], c = XCFG || {};
+  const list = sv.filter(x => !x.k || x.k === 'p').map(x => ({ k: 'p', a: numS(x.a), t: x.t }));
+  if (!list.length) list.push({ k: 'p', a: '', t: '' });
+  const staff = [...(c.staff || [])]; for (const x of sv) if (x.k === 'w' && !staff.includes(x.t)) staff.push(x.t);
+  for (const n of staff) { const v = sv.filter(y => y.k === 'w' && y.t === n).reduce((a, y) => a + Number(y.a), 0); list.push({ k: 'w', t: n, a: v ? String(r2(v)) : '' }); }
+  const rs = sv.filter(y => y.k === 'r'); if (rs.length) rs.forEach(y => list.push({ k: 'r', a: numS(y.a), t: y.t })); else if (c.rep) list.push({ k: 'r', a: '', t: '' });
+  const b = sv.find(y => y.k === 'b'); if (b || c.bazel) list.push({ k: 'b', t: EKN.b, a: b ? numS(b.a) : '' });
+  const jm = sv.find(y => y.k === 'j'); if (jm || c.jam != null) list.push({ k: 'j', t: EKN.j, a: jm ? numS(jm.a) : fresh && c.jam != null ? String(c.jam) : '' });
+  list._ok = true; return list;
+}
+const expIn = (i, x, ph, lbl) => `<input class="exp-a" data-ei="${i}" data-ek="a" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="${ph || 'المبلغ'}" aria-label="${esc(lbl)}" value="${esc(x.a)}">`;
 function expHtml(pre, list) {
-  return `<div class="exp" id="${pre}-exp"><div class="amt-lbl">مصروفات نقدية <small>(اختياري، يمكن إضافة أكثر من مصروف)</small></div>
-    <div class="exp-rows">${list.map((x, i) => `<div class="exp-r">
-      <input class="exp-a" data-ei="${i}" data-ek="a" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="المبلغ" aria-label="مبلغ المصروف ${i + 1}" value="${esc(x.a)}">
-      <input class="exp-t" data-ei="${i}" data-ek="t" maxlength="120" autocomplete="off" placeholder="وصف المصروف، مثل: خضار" aria-label="وصف المصروف ${i + 1}" value="${esc(x.t)}">
-      <button type="button" class="exp-x" data-edel="${i}" aria-label="حذف المصروف ${i + 1}">×</button></div>`).join('')}</div>
-    <button type="button" class="btn btn-ghost exp-add" data-eadd="1">+ إضافة مصروف</button>
+  const ix = list.map((x, i) => [x, i]), P = ix.filter(([x]) => !x.k || x.k === 'p'), O = k => ix.filter(([x]) => x.k === k);
+  const two = ix.some(([x]) => x.k && x.k !== 'p');
+  const pRows = P.map(([x, i], n) => `<div class="exp-r">${expIn(i, x, 'المبلغ', `مبلغ المصروف ${n + 1}`)}
+      <input class="exp-t" data-ei="${i}" data-ek="t" maxlength="120" autocomplete="off" placeholder="وصف المصروف، مثل: خضار" aria-label="وصف المصروف ${n + 1}" value="${esc(x.t)}">
+      <button type="button" class="exp-x" data-edel="${i}" aria-label="حذف المصروف ${n + 1}">×</button></div>`).join('');
+  const box = (i, x, lbl, ph) => `<label class="exp-box"><span>${esc(lbl)}</span>${expIn(i, x, ph, lbl)}</label>`;
+  const sec = (k, title, sub, body) => O(k).length ? `<div class="exp-sec s-${k}"><div class="exp-ch">${title}${sub ? `<small>${sub}</small>` : ''}</div>${body}</div>` : '';
+  const left = two ? `<div class="exp-col o">
+      ${sec('w', 'سحبية موظف', 'تُسجل سحباً من راتبه في مسير الشهر', `<div class="exp-g">${O('w').map(([x, i]) => box(i, x, x.t, '0')).join('')}</div>`)}
+      ${sec('r', 'حساب مندوب', '', O('r').map(([x, i]) => `<div class="exp-g">${box(i, x, 'المبلغ', '0')}<label class="exp-box"><span>اسم الشركة</span><input class="exp-t" data-ei="${i}" data-ek="t" maxlength="80" autocomplete="off" placeholder="الشركة" aria-label="اسم الشركة" value="${esc(x.t)}"></label></div>`).join(''))}
+      ${sec('b', 'دفعة للبازل', 'تُسجل تحصيلاً نقدياً في البازل الذهبي', `<div class="exp-g">${O('b').map(([x, i]) => box(i, x, 'المبلغ', '0')).join('')}</div>`)}
+      ${sec('j', 'جمعية', '', `<div class="exp-g">${O('j').map(([x, i]) => box(i, x, 'المبلغ', '0')).join('')}</div>`)}</div>` : '';
+  return `<div class="exp${two ? ' two' : ''}" id="${pre}-exp"><div class="amt-lbl">مصروفات نقدية <small>(اختياري)</small></div>
+    <div class="exp-cols"><div class="exp-col p">${two ? '<div class="exp-ch">مشتريات</div>' : ''}<div class="exp-rows">${pRows}</div>
+      <button type="button" class="btn btn-ghost exp-add" data-eadd="1">+ إضافة مصروف</button></div>${left}</div>
     <div class="exp-tot"><span>إجمالي المصروفات النقدية</span><b class="num" id="${pre}-etot">0</b></div>
     <hr class="exp-hr">
     <div class="net-box" id="${pre}-netbox"><span>صافي المبلغ النقدي المسلم</span><b class="num" id="${pre}-net">0</b><small>ريال</small></div>
@@ -803,13 +850,13 @@ function expHtml(pre, list) {
 }
 // يرجع { ok, msg, items, sum, net }
 function expCalc(root, pre, list, cash) {
-  let sum = 0, msg = ''; const items = [];
-  list.forEach((x, i) => {
-    const a = payNum(x.a), t = String(x.t || '').trim();
-    if (isNaN(a) || a < 0) { msg = msg || `اكتب مبلغ المصروف ${i + 1} رقماً فقط`; return; }
-    if (!a) { if (t && !msg) msg = `اكتب مبلغ المصروف "${t}"`; return; }
-    if (!t) { msg = msg || `اكتب وصف المصروف ${i + 1} (${money(a)} ريال)`; }
-    sum += a; items.push({ a: r2(a), t });
+  let sum = 0, msg = '', n = 0; const items = [];
+  list.forEach(x => {
+    const k = x.k || 'p', a = payNum(x.a), t = String(x.t || '').trim(), nm = k === 'p' ? `المصروف ${++n}` : k === 'w' ? `سحبية ${t}` : EKN[k];
+    if (isNaN(a) || a < 0) { msg = msg || `اكتب مبلغ ${nm} رقماً فقط`; return; }
+    if (!a) { if (t && (k === 'p' || k === 'r') && !msg) msg = k === 'r' ? 'اكتب مبلغ حساب المندوب' : `اكتب مبلغ المصروف "${t}"`; return; }
+    if (!t) msg = msg || (k === 'r' ? `اكتب اسم الشركة لحساب المندوب (${money(a)} ريال)` : `اكتب وصف المصروف ${n} (${money(a)} ريال)`);
+    sum += a; items.push(k === 'p' ? { a: r2(a), t } : { a: r2(a), t, k });
   });
   const c = isNaN(cash) ? 0 : cash, net = r2(c - sum);
   if (!msg && net < -0.004) msg = `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`;
@@ -825,8 +872,8 @@ function mountExp(box, pre, list, getCash, onEnterLast) {
     const ins = [...root.querySelectorAll('[data-ei]')], i = ins.indexOf(t); ins[i + 1] ? ins[i + 1].focus() : onEnterLast && onEnterLast(); };
   root.onclick = e => {
     const b = e.target.closest('[data-eadd],[data-edel]'); if (!b) return;
-    if (b.dataset.eadd) { list.push({ a: '', t: '' }); mountExp(box, pre, list, getCash, onEnterLast); const ins = box.querySelectorAll('.exp-a'); ins[ins.length - 1].focus(); }
-    else { list.splice(Number(b.dataset.edel), 1); mountExp(box, pre, list, getCash, onEnterLast); }
+    if (b.dataset.eadd) { list.push({ k: 'p', a: '', t: '' }); mountExp(box, pre, list, getCash, onEnterLast); const ins = box.querySelectorAll('.exp-col.p .exp-a'); ins[ins.length - 1].focus(); }
+    else { list.splice(Number(b.dataset.edel), 1); if (!list.some(x => !x.k || x.k === 'p')) list.unshift({ k: 'p', a: '', t: '' }); mountExp(box, pre, list, getCash, onEnterLast); }
   };
   expCalc(box, pre, list, getCash());
 }
@@ -899,7 +946,7 @@ async function submit() {
   busy = false;
   if (error) { toast(errMsg(error), 'err'); step = 'form'; await load(); return; }
   lastDone = { date: selected, amount: amt, collected: col, pay: pv };
-  selected = null; amountStr = ''; colStr = ''; PAY = { cash: '', bank: '', card: '' }; SPL = { s: {}, c: {} }; SP2 = { cash: '', bank: '' }; EXP = [{ a: '', t: '' }]; step = 'done';
+  selected = null; amountStr = ''; colStr = ''; PAY = { cash: '', bank: '', card: '' }; SPL = { s: {}, c: {} }; SP2 = { cash: '', bank: '' }; EXP = []; step = 'done';
   await load();
 }
 
@@ -961,7 +1008,7 @@ function openCorr(d) {
       <label class="field"><span>صافي المبيعات البنكية</span><input id="cspBank" inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(CSP2.bank)}"></label></div>`;
     document.getElementById('corrAmountLbl').textContent = 'مجموع المبيعات (يُحسب تلقائياً)';
     cAmt.readOnly = true; cAmt.classList.add('auto');
-    CEXP = (e.expenses || []).map(x => ({ a: String(Number(x.a)), t: x.t })); if (!CEXP.length) CEXP.push({ a: '', t: '' });
+    CEXP = expInit(e.expenses, false);
     const ceBox = document.getElementById('corrExp');
     mountExp(ceBox, 'ce', CEXP, () => payNum(CSP2.cash));
     const upd = () => { const c = payNum(CSP2.cash), k = payNum(CSP2.bank); cAmt.value = String(r2((isNaN(c) ? 0 : c) + (isNaN(k) ? 0 : k))); if (cAmt.oninput) cAmt.oninput(); expCalc(ceBox, 'ce', CEXP, c); };
@@ -1554,7 +1601,7 @@ function salesReportText(d) {
   if (e.amt_cash != null && !info.credit) {
     L.push(`     • صافي النقدي: ${money(e.amt_cash)}`, `     • صافي البنكي: ${money(e.amt_bank)}`);
     const ex = e.expenses || [], es = ex.reduce((a, x) => a + Number(x.a), 0);
-    if (ex.length) { L.push('━━━━━━━━━━━━', '🧾 *مصروفات نقدية*', ...ex.map(x => `     • ${x.t}: ${money(x.a)}`), `     • الإجمالي: ${money(es)}`); }
+    if (ex.length) { L.push('━━━━━━━━━━━━', '🧾 *مصروفات نقدية*', ...ex.map(x => `     • ${expLbl(x)}: ${money(x.a)}`), `     • الإجمالي: ${money(es)}`); }
     L.push(`✅ *صافي النقد المسلم: ${money(Number(e.amt_cash) - es)} ريال*`);
   }
   if (info.credit) {
@@ -1736,6 +1783,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-04 ب</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-05 أ</p>
 </body>
 </html>
