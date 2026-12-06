@@ -1377,7 +1377,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-06 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-06 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1498,6 +1498,11 @@
     </div>
   </form>
 </dialog>
+<dialog id="rcDlg" class="entry-dlg" style="max-width:560px">
+  <div class="pay-h"><h2 style="font-size:19px">سند التحصيل</h2><button class="icon-x" id="rcClose" aria-label="إغلاق">×</button></div>
+  <div id="rcPrev" style="max-height:62vh;overflow:auto;padding:2px"></div>
+  <div class="dlg-actions" style="margin-top:12px"><button class="btn btn-wa" id="rcSend">إرسال السند للواتساب</button><button class="btn btn-ghost" id="rcDl">تنزيل PDF</button></div>
+</dialog>
 <dialog id="debtDlg" class="entry-dlg rec-dlg">
   <div class="pay-h"><h2 style="font-size:19px">سداد المديونيات</h2><button class="icon-x" id="debtClose" aria-label="إغلاق">×</button></div>
   <p class="muted set-hint">أضف صاحب المديونية وقيمتها، ثم السدادات: الفرع المسدد ونقدي أو بنكي. كل سداد يظهر مصروفاً عند الفرع المسدد في تقرير الدخل والمصروفات.</p>
@@ -1606,6 +1611,7 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script src="recon.js"></script>
+<script src="receipt.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const S = {
@@ -2650,11 +2656,12 @@ async function moveAction(t) {
   if (pr) { row.col_cash = pr.v.cash; row.col_bank = pr.v.bank; row.col_card = pr.v.card; }
   const spre = kind === 'collect' ? 'mvsc' : 'mvsr';
   if (ASPL[spre] && $(spre + '-asp')) { const x = aSplitCalc(spre); if (!x.ok) { t.disabled = false; return toast(x.msg, 'err'); } if (Object.keys(x.vals).length) row.split = x.vals; }
-  const { error } = await sb.from('credit_moves').insert(row);
+  const { data: ins, error } = await sb.from('credit_moves').insert(row).select().single();
   t.disabled = false;
   if (error) return toast(errMsg(error), 'err');
   toast(kind === 'return' ? `تم تسجيل مردود بمبلغ ${money(a)} ريال` : `تمت إضافة تحصيل ${money(a)} ريال`);
   await loadMoves(); renderAll();
+  if (kind === 'collect' && ins) rcptForMove(ins);
 }
 
 // =====================================================================
@@ -5831,6 +5838,38 @@ async function debtAction(t) {
   if (error) return toast(errMsg(error), 'err');
   await loadDebts(); renderDebts(); await loadDpay(); if (S.detail) renderDetail();
 }
+
+// =====================================================================
+//  سند التحصيل (receipt.js): لأي دفعة تحصيل — من الدافع (بشعاره إن كان من فروعنا) إلى الفرع المستلم، بدون الرصيد
+// =====================================================================
+function rcptParty(id) {
+  const a = (S.accounts || []).find(x => String(x.id) === String(id)), lb = a && a.linked_branch_id ? S.byId[a.linked_branch_id] : null;
+  return { name: lb ? label(lb) : a ? a.name : 'عميل', logo: lb ? lb.logo : null, badge: lb ? lb.badge : null };
+}
+function rcptBuild(x) {
+  const b = S.byId[x.bid]; if (!b) return [];
+  const to = { name: label(b), logo: b.logo, badge: b.badge }, r = x.r || {}, amt = Number(x.amt) || 0;
+  const by = x.src === 'الإدارة' ? 'الإدارة' : `موظف ${label(b)}`, base = x.k[0] === '1' ? String(r.id) : `${x.bid}${x.d.replace(/-/g, '').slice(2)}`;
+  const M = { cash: Number(r.col_cash) || 0, bank: Number(r.col_bank) || 0, card: Number(r.col_card) || 0 }, mk = Object.keys(M).filter(k => M[k] > 0);
+  const ent = Object.entries(x.sp || {}).filter(([, v]) => Number(v) > 0), spSum = ent.reduce((a, [, v]) => a + Number(v), 0);
+  const one = (from, a, no, full) => ({ no, date: x.d, amount: a, from, to, note: x.note || '', by,
+    cash: full ? M.cash : mk.length === 1 && mk[0] === 'cash' ? a : 0, bank: full ? M.bank : mk.length === 1 && mk[0] === 'bank' ? a : 0, card: full ? M.card : mk.length === 1 && mk[0] === 'card' ? a : 0 });
+  if (ent.length <= 1 && Math.abs(spSum - amt) < 0.01) return [one(ent.length ? rcptParty(ent[0][0]) : { name: 'عميل' }, amt, base, true)];
+  if (!ent.length) return [one({ name: 'عميل' }, amt, base, true)];
+  const out = ent.map(([id, v], i) => one(rcptParty(id), Number(v), `${base}-${i + 1}`, false)), rest = Math.round((amt - spSum) * 100) / 100;
+  if (rest > 0.004) out.push(one({ name: 'أخرى' }, rest, `${base}-${out.length + 1}`, false));
+  return out;
+}
+let RC = null;
+function rcptOpen(list, bid) {
+  if (!window.Receipt) return toast('ارفع ملف receipt.js مع index.html', 'err');
+  if (!list.length) return toast('لا توجد دفعة', 'err');
+  const b = S.byId[bid] || {}; RC = { list, wa: b.sales_wa_link || (S.settings && S.settings.admin_wa_link) || '' };
+  $('rcPrev').innerHTML = Receipt.html(list) + (list.length > 1 ? `<p class="muted set-hint" style="margin-top:8px">الدفعة موزعة على ${list.length} جهات، لكل جهة سند في نفس الملف.</p>` : '');
+  if (!$('rcDlg').open) $('rcDlg').showModal();
+}
+function rcptByKey(key) { const x = colPayRows(S.branches).find(y => y.k === key); if (x) rcptOpen(rcptBuild(x), x.bid); }
+function rcptForMove(m) { if (m) rcptOpen(rcptBuild({ d: m.move_date, bid: m.branch_id, amt: Number(m.amount), r: m, sp: m.split, src: m.entered_by === 'admin' ? 'الإدارة' : 'إدخال الفرع', note: m.note, k: '1' + m.id }), m.branch_id); }
 // ---------- مطابقة مخزون فرع التوزيع (recon.js) ----------
 function openRec() {
   if (!window.Recon) return toast('ارفع ملف recon.js مع index.html', 'err');
@@ -6797,7 +6836,7 @@ function colPayTable(brs) {
       <td>${meth(x)}${dl ? `<small>${esc(dl)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</td>
       <td><span class="cp-src${x.src === 'الإدارة' ? ' a' : ''}">${x.src}</span></td>
       <td class="n"><b class="ok">${money(x.amt)}</b><i class="cp-bar" style="width:${Math.max(4, x.amt / mx * 100)}%"></i></td>
-      <td class="n muted">${money(cum)}</td>${VIEW ? '' : `<td class="n cp-act">${x.k[0] === '0' ? `<button class="btn btn-ghost btn-sm" data-editday="${x.bid}|${x.d}" title="تعديل التحصيل من إدخال اليوم">✎ تعديل</button>` : x.r.src_sale_id ? '<small class="muted" title="تُعدّل من مصروفات يوم الفرع">من مصروفات الفرع</small>' : `<button class="btn btn-ghost btn-sm" data-mvedit="${x.r.id}">✎ تعديل</button><button class="icon-x sm" data-mvdel="${x.r.id}" aria-label="حذف الدفعة">×</button>`}</td>`}</tr>`; }).join('');
+      <td class="n muted">${money(cum)}</td>${VIEW ? '' : `<td class="n cp-act"><button class="btn btn-ghost btn-sm" data-rcpt="${x.k}" title="سند التحصيل: عرض وإرسال">🧾 سند</button>${x.k[0] === '0' ? `<button class="btn btn-ghost btn-sm" data-editday="${x.bid}|${x.d}" title="تعديل التحصيل من إدخال اليوم">✎ تعديل</button>` : x.r.src_sale_id ? '<small class="muted" title="تُعدّل من مصروفات يوم الفرع">من مصروفات الفرع</small>' : `<button class="btn btn-ghost btn-sm" data-mvedit="${x.r.id}">✎ تعديل</button><button class="icon-x sm" data-mvdel="${x.r.id}" aria-label="حذف الدفعة">×</button>`}</td>`}</tr>`; }).join('');
   return `<section class="cp-box">
     <div class="sec-h"><h2>جدول دفعات التحصيل</h2><span class="muted">${rows.length} دفعة في ${days} يوم · متوسط الدفعة <b class="num">${money(Math.round(tot / rows.length))}</b></span></div>
     <div class="tbl-wrap"><table class="cp-tbl">
@@ -8150,6 +8189,10 @@ $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targ
 $('shForm').addEventListener('submit', saveShipEdit); $('shCancel').onclick = () => $('shDlg').close();
 $('bzForm').addEventListener('submit', saveBz); $('bzCancel').onclick = () => $('bzDlg').close(); $('bzDel').onclick = delBz; $('bzBody').addEventListener('input', bzCalc);
 $('recBtn').onclick = openRec;
+$('rcClose').onclick = () => $('rcDlg').close();
+$('rcSend').onclick = () => RC && Receipt.send(RC.list, $('rcSend'), RC.wa);
+$('rcDl').onclick = () => RC && Receipt.download(RC.list, $('rcDl'));
+document.addEventListener('click', e => { const t = e.target.closest('[data-rcpt]'); if (t) rcptByKey(t.dataset.rcpt); });
 $('debtBtn').onclick = openDebts; $('debtClose').onclick = () => $('debtDlg').close();
 $('debtBox').addEventListener('click', e => { const t = e.target.closest('[data-dbadd],[data-dbpay],[data-dbpdel],[data-dbdel],[data-dbedit]'); if (t) debtAction(t); });
 $('bxBtn').onclick = () => openBx(); $('bxCancel').onclick = () => $('bxDlg').close(); $('bxForm').addEventListener('submit', saveBx);
@@ -8284,11 +8327,12 @@ $('colForm').onsubmit = async e => {
   const row = { branch_id: bid, move_date: d, kind: 'collect', amount: pr.sum, col_cash: pr.v.cash, col_bank: pr.v.bank, col_card: pr.v.card, note: $('cNote').value.trim() || null, entered_by: 'admin' };
   if (ASPL.csx && $('csx-asp')) { const x = aSplitCalc('csx'); if (!x.ok) { st.textContent = x.msg; return; } if (Object.keys(x.vals).length) row.split = x.vals; }
   $('cSave').disabled = true;
-  const { error } = await sb.from('credit_moves').insert(row);
+  const { data: ins, error } = await sb.from('credit_moves').insert(row).select().single();
   $('cSave').disabled = false;
   if (error) { st.textContent = errMsg(error); return; }
   colDlg.close(); toast(`تمت إضافة تحصيل ${money(pr.sum)} ريال لـ ${label(S.byId[bid])}`);
   await loadMoves(); renderAll();
+  if (ins) rcptForMove(ins);
 };
 // ---------- قائمة الأدوات ----------
 function closeMore() { const m = $('moreMenu'); if (!m || m.hidden) return; m.hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); }

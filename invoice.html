@@ -153,6 +153,9 @@
   .pdist .dist-b { max-width: 100%; min-width: 0; white-space: normal; text-align: start; line-height: 1.35; } .pdist .dist-b .bdg { flex: none; } .pdist .dist-b span { min-width: 0; }
   .done-h { flex-wrap: wrap; }
   .tabs button[data-tab="rec"][aria-pressed="true"] { background: #1d4ed8; color: #fff; }
+  .rc-dlg { width: min(560px, calc(100vw - 20px)); max-height: 92vh; border: 0; border-radius: 18px; padding: 14px; background: var(--surface, #fff); color: var(--ink); }
+  .rc-dlg::backdrop { background: rgba(0,0,0,.45); } .rc-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 17px; }
+  #rcPrev { max-height: 64vh; overflow: auto; } .inv-row.col { gap: 8px; }
   .bdg { height: 24px; width: auto; border-radius: 6px; vertical-align: middle; margin-inline-start: 6px; background: #fff; }
   .pdfd .pd-meta p { margin: 0; } .pdfd .pd-meta .wi img.pd-bdg { width: auto; height: 26px; border-radius: 6px; padding: 0; border: 0; vertical-align: middle; }
   @media (max-width: 560px) { .tabs.many { grid-template-columns: repeat(4, 1fr) !important; } .tabs.many button { font-size: 13px; padding: 9px 2px; } } .pdfd .pd-meta .wi { display: flex; align-items: center; gap: 10px; } .pdfd .pd-meta .wi img { width: 52px; height: 52px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #e6e1da; }
@@ -167,13 +170,14 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-04 ح</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-06 أ</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script src="recon.js"></script>
+<script src="receipt.js"></script>
 <script>
 const QS = new URLSearchParams(location.search), token = QS.get('s') || QS.get('t');
 const $ = id => document.getElementById(id);
@@ -218,6 +222,7 @@ function lineOf(P, id) { const it = itemOf(id); return P.lines[id] || (P.lines[i
 async function load() {
   if (!token) { $('view').innerHTML = '<p class="empty">الرابط ناقص. افتح الرابط الصحيح.</p>'; return; }
   const { data, error } = await sb.rpc('inv_data', { p_token: token });
+  if (!ACCL) sb.rpc('acc_logos', { p_token: token }).then(r => { if (!r.error && r.data) ACCL = r.data; });
   if (error) { $('view').innerHTML = `<p class="empty">${esc(errMsg(error))}</p>`; return; }
   D = data; D.role = TABS[data.role] ? data.role : 'sales'; D.customers = D.customers.filter(c => !c.dist);   // فرع التوزيع بالتحويل المخزني فقط
   D.dists = D.dists || []; D.ships = D.ships || [];
@@ -533,7 +538,7 @@ async function submitCol() {
   const { data, error } = await sb.rpc('inv_collect', { p_token: token, p_account: c.id, p_date: COL.date, p_cash: v.cash, p_bank: v.bank, p_card: v.card, p_note: COL.note || null });
   COL.busy = false;
   if (error) { $('colGo').disabled = false; err.textContent = errMsg(error); return; }
-  const dn = { id: data && data.id, date: COL.date, cust: c.name, cash: v.cash, bank: v.bank, card: v.card, total: t, note: COL.note, rest: c.balance != null ? Math.round((c.balance - t) * 100) / 100 : null };
+  const dn = { id: data && data.id, acc: c.id, date: COL.date, cust: c.name, cash: v.cash, bank: v.bank, card: v.card, total: t, note: COL.note };
   COL = { cust: null, date: COL.date, cash: '', bank: '', card: '', note: '', busy: false, done: dn };
   await load(); toast(`تم تسجيل تحصيل ${money(t)} ريال من ${c.name}`);
 }
@@ -559,7 +564,7 @@ function renderList(v) {
     <p class="muted" style="font-size:12px;margin:8px 0">آخر 45 يوماً</p>
     <div class="inv-list">${rows.length ? rows.map(r => r.t === 'inv'
       ? `<button class="inv-row" data-open="${r.x.id}"><span><b>فاتورة ${r.x.no}</b> · ${esc((custOf(r.x.account_id) || {}).name || '')}<small>${esc(fmtShort(r.d))} · ${(r.x.lines || []).length} صنف</small></span><span class="num">${money(r.x.total)}</span></button>`
-      : `<div class="inv-row col"><span><b>تحصيل</b> · ${esc((custOf(r.acc) || {}).name || '')}<small>${esc(fmtShort(r.d))}${r.x.by === 'admin' ? ' · من الإدارة' : ''}${r.x.note ? ' · ' + esc(r.x.note) : ''}</small></span><span class="num" style="color:var(--accent)">${money(r.amount)}</span></div>`).join('')
+      : `<div class="inv-row col">${window.Receipt ? `<button class="btn btn-ghost btn-sm" data-rcl="${r.x.id}|${r.acc}" title="سند التحصيل" style="flex:none">🧾 سند</button>` : ''}<span><b>تحصيل</b> · ${esc((custOf(r.acc) || {}).name || '')}<small>${esc(fmtShort(r.d))}${r.x.by === 'admin' ? ' · من الإدارة' : ''}${r.x.note ? ' · ' + esc(r.x.note) : ''}</small></span><span class="num" style="color:var(--accent)">${money(r.amount)}</span></div>`).join('')
       : '<p class="empty">لا توجد فواتير.</p>'}</div></div>`;
   $('listCust').onchange = e => { LIST.cust = e.target.value; render(); };
 }
@@ -654,6 +659,28 @@ function colDoc(x) {
     rows: rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${r[0]}</td><td class="n"><b>${money(r[1])} ريال</b></td></tr>`),
     foot: [['إجمالي المبلغ المستلم', money(x.total) + ' ريال', 1], ...(x.rest != null ? [['المتبقي على العميل بعد السند', money(x.rest) + ' ريال']] : [])] });
 }
+
+// ---------- سند التحصيل (receipt.js): من العميل (بشعاره إن كان من فروعنا) إلى المصنع، بدون الرصيد ----------
+let ACCL = null;
+function fRcpt(x) {
+  const a = (ACCL && ACCL.accounts || []).find(y => y.id === Number(x.acc));
+  return { no: x.id ? String(x.id) : '', date: x.date, amount: x.amount, cash: x.cash, bank: x.bank, card: x.card, note: x.note || '',
+    from: { name: (a && a.name) || x.cust || 'عميل', logo: a && a.logo, badge: a && a.badge }, to: { name: D.branch.name, logo: D.branch.logo, badge: D.branch.badge },
+    by: x.mine || x.by === 'branch' || x.by === 'supervisor' ? (x.mine ? D.label : 'موظف ' + D.branch.name) : 'الإدارة', title: x.mine ? D.title : '' };
+}
+function fRcptOpen(r) {
+  let d = document.getElementById('rcDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'rcDlg'; d.className = 'rc-dlg';
+    d.innerHTML = `<div class="rc-h"><b>سند التحصيل</b><button class="btn btn-ghost btn-sm" id="rcX" aria-label="إغلاق">×</button></div><div id="rcPrev"></div>
+      <div class="acts" style="margin-top:10px"><button class="btn btn-wa" id="rcSend">إرسال للواتساب</button><button class="btn btn-ghost" id="rcDl">تنزيل PDF</button></div>`;
+    document.body.appendChild(d); d.querySelector('#rcX').onclick = () => d.close();
+  }
+  d.querySelector('#rcPrev').innerHTML = Receipt.html(r);
+  d.querySelector('#rcSend').onclick = e => Receipt.send(r, e.currentTarget, D.wa);
+  d.querySelector('#rcDl').onclick = e => Receipt.download(r, e.currentTarget);
+  d.showModal();
+}
 async function sendPdf(html, name, btn) {
   const txt = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'جارٍ تجهيز التقرير…'; }
   let f; try { f = await htmlToPdf(html, name); } catch (e) { toast(errMsg(e), 'err'); }
@@ -678,7 +705,10 @@ document.addEventListener('click', async e => {
   if (d.change) { SALE.cust = null; return render(); }
   if (d.again) { ({ exp: EXP, tr: TR, sale: SALE })[d.again].done = null; return render(); }
   if (d.wa) { const x = ({ exp: EXP, tr: TR })[d.wa].done; return sendPdf(x.pdf, x.name, b); }
-  if (d.wcol) return sendPdf(colDoc(COL.done), `سند تحصيل ${COL.done.id}.pdf`, b);
+  if (d.wcol) { const x = COL.done; return window.Receipt ? Receipt.send(fRcpt({ id: x.id, acc: x.acc, cust: x.cust, date: x.date, amount: x.total, cash: x.cash, bank: x.bank, card: x.card, note: x.note, by: 'branch', mine: true }), b, D.wa) : sendPdf(colDoc(x), `سند تحصيل ${x.id}.pdf`, b); }
+  if (d.rcl) { const [mid, acc] = d.rcl.split('|').map(Number), m = (D.collections || []).find(x => x.id === mid); if (!m) return; const amt = Number((m.split || {})[acc]) || Number(m.amount) || 0, full = Math.abs(amt - Number(m.amount)) < 0.01;
+    const one = full ? m : (() => { const mk = ['cash', 'bank', 'card'].filter(k => Number(m[k]) > 0); return mk.length === 1 ? { [mk[0]]: amt } : {}; })();
+    return fRcptOpen(fRcpt({ id: m.id, acc, cust: (custOf(acc) || {}).name, date: m.date, amount: amt, cash: Number(one.cash) || 0, bank: Number(one.bank) || 0, card: Number(one.card) || 0, note: m.note, by: m.by })); }
   if (d.colnew) { COL.done = null; return render(); }
   if (d.wship) { const s = D.ships.find(x => x.id === Number(d.wship)); if (s) sendPdf(shipDoc(s, (s.lines || []).map(l => ({ name: l.name, q: Number(l.qty), it: itemOf(l.item_id) || { unit: l.unit } }))), `${shipName(s)}.pdf`, b); return; }
   if (d.cpick) { COL.cust = Number(d.cpick); return render(); }

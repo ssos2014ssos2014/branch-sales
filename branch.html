@@ -90,6 +90,9 @@
   .exp.two .exp-r .exp-t { grid-column: 1 / -1; grid-row: 2; }
   .exp.two .exp-x { width: 32px; }
   .exp-sec + .exp-sec { border-top: 1px dashed var(--line); padding-top: 10px; }
+  .rc-dlg { width: min(560px, calc(100vw - 20px)); max-height: 92vh; border: 0; border-radius: 18px; padding: 14px; background: var(--surface); color: var(--ink); }
+  .rc-dlg::backdrop { background: rgba(0,0,0,.45); } .rc-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 17px; }
+  #rcPrev { max-height: 64vh; overflow: auto; }
   .cust-box { margin-top: 8px; border-radius: 14px; padding: 10px 12px; background: #f5f3ff; border: 1.5px solid #8b5cf6; color: #4c1d95; display: grid; gap: 3px; font-size: 14px; line-height: 1.5; }
   .cust-box > b { font-size: 15px; } .cust-box p { margin: 0; } .cust-box small { color: #6d28d9; }
   .net-box.cust { background: #7c3aed !important; color: #fff; border-color: #7c3aed; }
@@ -421,6 +424,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
+<script src="receipt.js"></script>
 <script>
 const token = new URLSearchParams(location.search).get('t');
 const root = document.getElementById('root');
@@ -442,6 +446,7 @@ async function load() {
   for (const e of info.entries) map[e.date] = e;
   XCFG = null;
   CUST = null;
+  if (info.credit && !ACCL) { const r = await sb.rpc('acc_logos', { p_token: token }); if (!r.error && r.data) ACCL = r.data; }
   if (info.sales_pay && !info.credit) {
     const [r, c] = await Promise.all([sb.rpc('branch_exp_cfg', { p_token: token }), sb.rpc('branch_custody', { p_token: token })]);
     if (!r.error && r.data && typeof r.data === 'object') XCFG = r.data;
@@ -700,8 +705,10 @@ function renderForm() {
         : `${money(lastDone.amount)} ريال`}</p>
       ${info.sales_link ? `<button class="btn btn-wa btn-block btn-lg" id="salesShare">إرسال تقرير المبيعات على قروب الواتساب</button>
         <p class="muted" style="font-size:13px;margin:6px 0 12px">رسالة مختصرة بتاريخ يوم المبيعات ${esc(fmtShort(lastDone.date))}</p>` : ''}
+      ${info.credit && lastDone.collected > 0 && window.Receipt ? `<button class="btn btn-wa btn-block" id="rcShare" style="margin-bottom:8px">إرسال سند التحصيل للواتساب</button>` : ''}
       <button class="btn btn-ghost btn-block" id="again">إدخال يوم آخر</button></div>`;
     el.querySelector('#again').onclick = () => { step = 'form'; renderForm(); };
+    const rs = el.querySelector('#rcShare'); if (rs) { const d = lastDone.date; rs.onclick = () => { const e = map[d]; if (e) Receipt.send(bRcpt(e), rs, info.sales_link); }; }
     const ss = el.querySelector('#salesShare');
     if (ss) { const d = lastDone.date; ss.onclick = () => shareSalesReport(d, ss); }
     return;
@@ -998,11 +1005,43 @@ function renderList() {
     <div class="entry">
       <div class="d"><b>${esc(fmtShort(e.date))}</b><small>${esc(fmtDayName(e.date))}</small>${e.by === 'admin' ? '<span class="by-adm">أدخلته الإدارة</span>' : ''}</div>
       <div class="a num">${money(e.amount)}${info.credit ? `<small>تحصيل ${money(e.collected)}</small>${Number(e.collected) ? `<small class="pay-mini">${esc(entryPay(e))}</small>` : ''}` : ''}${e.amt_cash != null && !info.credit ? `<small class="pay-mini">نقدي ${money(e.amt_cash)} · بنكي ${money(e.amt_bank)}</small>${expMini(e) ? `<small class="pay-mini">${esc(expMini(e))}</small>` : ''}` : ''}${hasAcc() && e.split && !colOnly() ? `<small class="spl-mini">${esc(splitText(e.split, e.amount))}</small>` : ''}${hasAcc() && colOnly() && e.col_split ? `<small class="spl-mini">من: ${esc(splitText(e.col_split, e.collected))}</small>` : ''}</div>
-      <div class="e-acts">${info.sales_link ? `<button class="btn btn-ghost btn-sm e-rep" data-srep="${e.date}" title="إرسال تقرير مبيعات هذا اليوم على القروب">تقرير</button>` : ''}
+      <div class="e-acts">${info.credit && Number(e.collected) > 0 && window.Receipt ? `<button class="btn btn-ghost btn-sm" data-rc="${e.date}" title="سند التحصيل: عرض وإرسال">🧾 سند</button>` : ''}${info.sales_link ? `<button class="btn btn-ghost btn-sm e-rep" data-srep="${e.date}" title="إرسال تقرير مبيعات هذا اليوم على القروب">تقرير</button>` : ''}
       ${e.pending ? `<span class="tag">التعديل قيد المراجعة</span>` : `<button class="btn btn-ghost btn-sm" data-c="${e.date}">طلب تعديل</button>`}</div>
     </div>`).join('');
   el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => openCorr(b.dataset.c));
   el.querySelectorAll('[data-srep]').forEach(b => b.onclick = () => shareSalesReport(b.dataset.srep, b));
+  el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { const e = map[b.dataset.rc]; if (e) rcOpen(bRcpt(e)); });
+}
+// ---------- سند التحصيل (receipt.js): من الدافع إلى الفرع، بدون الرصيد ----------
+let ACCL = null;
+function rcParty(id) {
+  const a = (ACCL && ACCL.accounts || []).find(x => String(x.id) === String(id)) || (info.accounts || []).find(x => String(x.id) === String(id));
+  return a ? { name: a.name, logo: a.logo || null, badge: a.badge || null } : { name: 'عميل' };
+}
+function bRcpt(e) {
+  const to = { name: branchLabel(), logo: info.logo, badge: ACCL && ACCL.badge }, amt = Number(e.collected) || 0;
+  const by = e.by === 'admin' ? 'الإدارة' : `موظف ${branchLabel()}`, base = `${(ACCL && ACCL.id) || ''}${e.date.replace(/-/g, '').slice(2)}`;
+  const M = { cash: Number(e.cash) || 0, bank: Number(e.bank) || 0, card: Number(e.card) || 0 }, mk = Object.keys(M).filter(k => M[k] > 0);
+  const ent = Object.entries(e.col_split || {}).filter(([, v]) => Number(v) > 0), spSum = ent.reduce((a, [, v]) => a + Number(v), 0);
+  const one = (from, a, no, full) => ({ no, date: e.date, amount: a, from, to, by, note: '',
+    cash: full ? M.cash : mk.length === 1 && mk[0] === 'cash' ? a : 0, bank: full ? M.bank : mk.length === 1 && mk[0] === 'bank' ? a : 0, card: full ? M.card : mk.length === 1 && mk[0] === 'card' ? a : 0 });
+  if (!ent.length || (ent.length === 1 && Math.abs(spSum - amt) < 0.01)) return [one(ent.length ? rcParty(ent[0][0]) : { name: 'عميل' }, amt, base, true)];
+  const out = ent.map(([id, v], i) => one(rcParty(id), Number(v), `${base}-${i + 1}`, false)), rest = r2(amt - spSum);
+  if (rest > 0.004) out.push(one({ name: 'أخرى' }, rest, `${base}-${out.length + 1}`, false));
+  return out;
+}
+function rcOpen(list) {
+  let d = document.getElementById('rcDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'rcDlg'; d.className = 'rc-dlg';
+    d.innerHTML = `<div class="rc-h"><b>سند التحصيل</b><button class="btn btn-ghost btn-sm" data-x="1" aria-label="إغلاق">×</button></div><div id="rcPrev"></div>
+      <div class="row2" style="margin-top:10px"><button class="btn btn-wa" id="rcSend">إرسال للواتساب</button><button class="btn btn-ghost" id="rcDl">تنزيل PDF</button></div>`;
+    document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => d.close();
+  }
+  d.querySelector('#rcPrev').innerHTML = Receipt.html(list);
+  d.querySelector('#rcSend').onclick = e => Receipt.send(list, e.currentTarget, info.sales_link);
+  d.querySelector('#rcDl').onclick = e => Receipt.download(list, e.currentTarget);
+  d.showModal();
 }
 
 // ---------- طلب التعديل ----------
@@ -1824,6 +1863,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-06 أ</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-06 ب</p>
 </body>
 </html>
