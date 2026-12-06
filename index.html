@@ -1377,7 +1377,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-05 هـ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-06 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1663,7 +1663,7 @@ async function loadBranches() {
   if (error && /invoice_mode|choc_/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay,split_mode').order('sort_order').order('id'));
   if (error && /split_mode/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols + ',sales_pay').order('sort_order').order('id'));
   if (error && /sales_pay/.test(error.message || '')) ({ data, error } = await sb.from('branches').select(cols).order('sort_order').order('id'));
-  if (!error && data && !VIEW) { const x = await sb.from('branches').select('id,exp_cfg'); if (!x.error) { const m = Object.fromEntries((x.data || []).map(r => [r.id, r.exp_cfg])); for (const b of data) b.exp_cfg = m[b.id] || null;
+  if (!error && data && !VIEW) { let x = await sb.from('branches').select('id,exp_cfg,custody'); if (x.error) x = await sb.from('branches').select('id,exp_cfg'); if (!x.error) { const m = Object.fromEntries((x.data || []).map(r => [r.id, r])); for (const b of data) { b.exp_cfg = (m[b.id] || {}).exp_cfg || null; b.custody = (m[b.id] || {}).custody != null ? Number(m[b.id].custody) : null; }
     const cur = (S.today || todayISO()).slice(0, 7), pl = await sb.from('payroll_lines').select('branch_id,name,month,sort_order,id').lte('month', cur).order('month', { ascending: false }).order('sort_order').order('id').limit(2000);
     if (!pl.error) { const lm = {}, st = {}; for (const l of pl.data || []) { if (!l.branch_id || !String(l.name || '').trim()) continue; if (!lm[l.branch_id]) lm[l.branch_id] = l.month; if (l.month === lm[l.branch_id]) (st[l.branch_id] = st[l.branch_id] || []).push(l.name.trim()); }
       for (const b of data) if (b.exp_cfg && st[b.id] && st[b.id].length) b.exp_cfg = { ...b.exp_cfg, staff: st[b.id], staffPay: true }; } } }
@@ -2579,6 +2579,7 @@ function bindSettingsView() {
     if (t.dataset.acclink) return accLink(t);
     if (t.dataset.accrep) return accRep(t);
     if (t.dataset.xcfg) return xcfgSave(t);
+    if (t.dataset.cust) return custSave(t);
     if (t.dataset.salespay) return (async () => { const id = Number(t.dataset.salespay), v = t.checked;
       const { error } = await sb.from('branches').update({ sales_pay: v }).eq('id', id);
       if (error) { t.checked = !v; return toast(/sales_pay|schema cache/i.test(error.message || '') ? 'شغّل ملف salespay.sql أولاً' : errMsg(error), 'err'); }
@@ -4513,26 +4514,26 @@ function salesPayBox(brs) {
 const aExpRow = (pre, x = {}) => `<div class="aex-r"><input class="in" data-aex="${pre}" data-k="a" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="المبلغ" value="${x.a != null && x.a !== '' ? Number(x.a) : ''}"><input class="in" data-aex="${pre}" data-k="t" maxlength="120" autocomplete="off" placeholder="وصف المصروف" value="${esc(x.t || '')}"><button type="button" class="icon-x sm" data-aexdel="${pre}" aria-label="حذف المصروف">×</button></div>`;
 // أنواع المصروفات: p مشتريات | w سحبية موظف | r حساب مندوب | b دفعة للبازل | j جمعية (branches.exp_cfg)
 const EKN = { w: 'سحبية موظف', r: 'حساب مندوب', b: 'دفعة للبازل', j: 'جمعية' };
-const expLbl = x => !x || !x.k || x.k === 'p' ? (x && x.t) || 'مصروف' : x.k === 'w' ? `سحبية موظف: ${x.t}` : x.k === 'r' ? `حساب مندوب: ${x.t}` : EKN[x.k];
+const expLbl = x => !x || !x.k || x.k === 'p' ? (x && x.t) || 'مصروف' : x.k === 'w' ? `سحبية موظف: ${x.t}` : x.k === 'r' ? `حساب مندوب: ${x.t}` : x.k === 'b' ? `دفعة للبازل${x.t && x.t !== EKN.b ? ': ' + x.t : ''}` : EKN[x.k];
 function aExpFixed(list, cfg, fresh) {
   const sv = list || [], c = cfg || {}, out = [];
   const staff = [...(c.staff || [])]; for (const x of sv) if (x.k === 'w' && !staff.includes(x.t)) staff.push(x.t);
   for (const n of staff) { const v = sv.filter(y => y.k === 'w' && y.t === n).reduce((a, y) => a + Number(y.a), 0); out.push({ k: 'w', t: n, a: v || '' }); }
   const rs = sv.filter(y => y.k === 'r'); if (rs.length) rs.forEach(y => out.push({ ...y })); else if (c.rep) out.push({ k: 'r', t: '', a: '' });
-  const b = sv.find(y => y.k === 'b'); if (b || c.bazel) out.push({ k: 'b', t: EKN.b, a: b ? b.a : '' });
+  const b = sv.find(y => y.k === 'b'); if (b || c.bazel) out.push({ k: 'b', t: b && b.t !== EKN.b ? b.t : '', a: b ? b.a : '' });
   const jm = sv.find(y => y.k === 'j'); if (jm || c.jam != null) out.push({ k: 'j', t: EKN.j, a: jm ? jm.a : fresh && c.jam != null ? c.jam : '' });
   return out;
 }
-function aExpHtml(pre, list, cfg, fresh) {
+function aExpHtml(pre, list, cfg, fresh, cust) {
   const P = (list || []).filter(x => !x.k || x.k === 'p'), F = aExpFixed(list, cfg, fresh);
   const fv = x => x.a != null && x.a !== '' ? Number(x.a) : '';
-  return `<div class="aex${F.length ? ' two' : ''}" id="${pre}-aex"><b class="aex-h">مصروفات نقدية</b><div class="aex-cols"><div class="aex-p">${F.length ? '<b class="aex-st">مشتريات</b>' : ''}<div class="aex-rows">${(P.length ? P : [{}]).map(x => aExpRow(pre, x)).join('')}</div>
+  return `<div class="aex${F.length ? ' two' : ''}" id="${pre}-aex" data-cust="${Number(cust) || 0}"><b class="aex-h">مصروفات نقدية</b><div class="aex-cols"><div class="aex-p">${F.length ? '<b class="aex-st">مشتريات</b>' : ''}<div class="aex-rows">${(P.length ? P : [{}]).map(x => aExpRow(pre, x)).join('')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-aexadd="${pre}">+ إضافة مصروف</button></div>
-    ${F.length ? `<div class="aex-o">${F.map(x => `<div class="aex-f k-${x.k}" data-xk="${x.k}" data-xt="${esc(x.k === 'r' ? '' : x.t)}"><span class="aex-fl">${x.k === 'w' ? `سحبية: <b>${esc(x.t)}</b>` : esc(EKN[x.k])}</span>
+    ${F.length ? `<div class="aex-o">${F.map(x => `<div class="aex-f k-${x.k}" data-xk="${x.k}" data-xt="${esc(x.k === 'r' || x.k === 'b' ? '' : x.t)}"><span class="aex-fl">${x.k === 'w' ? `سحبية: <b>${esc(x.t)}</b>` : esc(EKN[x.k])}</span>
       <input class="in" data-aex="${pre}" data-k="a" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0" value="${fv(x)}" aria-label="${esc(expLbl(x))}">
-      ${x.k === 'r' ? `<input class="in" data-aex="${pre}" data-k="t" maxlength="80" autocomplete="off" placeholder="اسم الشركة" value="${esc(x.t || '')}">` : ''}</div>`).join('')}
+      ${x.k === 'r' || x.k === 'b' ? `<input class="in" data-aex="${pre}" data-k="t" maxlength="80" autocomplete="off" placeholder="${x.k === 'r' ? 'اسم الشركة' : 'وصف الدفعة (اختياري)'}" value="${esc(x.t || '')}">` : ''}</div>`).join('')}
       <small class="muted">السحبية تُسجل في مسير الرواتب، ودفعة البازل تحصيلاً نقدياً في البازل الذهبي.</small></div>` : ''}</div>
-    <div class="aex-net"><span>صافي النقد المسلم</span><b class="num" id="${pre}-anet">0</b></div><small class="asp-e" id="${pre}-aerr"></small></div>`;
+    <div class="aex-net"><span>صافي النقد المسلم</span><b class="num" id="${pre}-anet">0</b></div>${Number(cust) ? `<small class="muted">عهدة الفرع ${money(cust)}: يُسمح بالسالب ويُخصم من العهدة.</small>` : ''}<small class="asp-e" id="${pre}-aerr"></small></div>`;
 }
 function aExpRead(pre) {
   const box = $(pre + '-aex'); if (!box) return { ok: true, items: [], sum: 0, none: true };
@@ -4548,11 +4549,12 @@ function aExpRead(pre) {
     const k = row.dataset.xk, a = payNum(row.querySelector('[data-k="a"]').value), ti = row.querySelector('[data-k="t"]'), t = ti ? ti.value.trim() : row.dataset.xt;
     if (isNaN(a) || a < 0) { msg = msg || `اكتب مبلغ ${EKN[k]} رقماً فقط`; return; }
     if (!a) { if (k === 'r' && t && !msg) msg = 'اكتب مبلغ حساب المندوب'; return; }
-    if (!t) msg = msg || 'اكتب اسم الشركة لحساب المندوب';
-    sum += a; items.push({ a: Math.round(a * 100) / 100, t, k });
+    if (!t && k === 'r') msg = msg || 'اكتب اسم الشركة لحساب المندوب';
+    sum += a; items.push({ a: Math.round(a * 100) / 100, t: k === 'b' ? (t || EKN.b) : t, k });
   });
   const net = Math.round((c - sum) * 100) / 100;
-  if (!msg && net < -0.004) msg = `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`;
+  const cu = Number(box.dataset.cust) || 0;
+  if (!msg && net < -0.004 && -net > cu + 0.004) msg = cu ? `المصروفات تزيد عن المبيعات النقدية والعهدة (${money(cu)})` : `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`;
   $(pre + '-anet').textContent = net < 0 ? negMoney(-net) : money(net); $(pre + '-aerr').textContent = msg;
   return { ok: !msg, msg, items, sum, net };
 }
@@ -4724,7 +4726,7 @@ function openSaleEdit(bid, d) {
   $('seBody').innerHTML = `${s0.bz ? `<p class="muted set-hint">فواتير المناديب لهذا اليوم (${money(s0.bz)}) غير داخلة هنا، وتُعدّل من كرت "فواتير المناديب".</p>` : ''}
     ${isSP(b) ? `<div class="sp2"><label class="field"><span>صافي المبيعات النقدية</span><input class="in" id="seAC" data-sp2="se" inputmode="decimal" dir="ltr" value="${s.amt_cash != null ? Number(s.amt_cash) : ''}"></label>
       <label class="field"><span>صافي المبيعات البنكية</span><input class="in" id="seAB" data-sp2="se" inputmode="decimal" dir="ltr" value="${s.amt_bank != null ? Number(s.amt_bank) : ''}"></label></div>
-      ${aExpHtml('se', s.expenses, b.exp_cfg, false)}
+      ${aExpHtml('se', s.expenses, b.exp_cfg, false, b.custody)}
       ${s.amt_cash == null && s.amt_bank == null ? `<p class="muted" style="font-size:12px">هذا اليوم مسجل بدون تفصيل (${money(s.amount)}). اكتب النقدي والبنكي ليُحسب المجموع منهما.</p>` : ''}` : ''}
     <label class="field"><span>${b.credit ? 'المبيعات الآجلة (ريال)' : isSP(b) ? 'مجموع المبيعات (تلقائي)' : 'إجمالي المبيعات (ريال)'}</span><input class="in${isSP(b) ? ' auto' : ''}" id="seAmount" inputmode="decimal" dir="ltr" value="${Number(s.amount)}"${isSP(b) ? ' readonly' : ''}></label>
     ${isCol(b) ? '' : aSplitHtml('ses', bid, 'توزيع المبيعات على الفروع', s.sales_split, amt, 'المبيعات')}
@@ -4768,12 +4770,13 @@ function renderSetAccts() {
     <div class="sp-set">${np.map(x => `<label class="dd-chk"><input type="checkbox" data-salespay="${x.id}"${x.sales_pay ? ' checked' : ''}> ${esc(label(x))}</label>`).join('')}</div>
     ${np.some(x => x.sales_pay) ? `<h4 style="margin:14px 0 4px">بنود المصروفات النقدية (القسم الأيسر عند الموظف)</h4>
     <p class="muted set-hint">الموظفون: تلقائياً موظفو الفرع في مسير الرواتب (نفس الأسماء والعدد)، ولكل موظف مربع "سحبية موظف" يُسجل سحباً عليه في المسير. إن لم يكن للفرع موظفون في المسير تُكتب الأسماء هنا بفاصلة. "دفعة للبازل" تُسجل تحصيلاً نقدياً في البازل الذهبي على حساب الفرع. الجمعية: المبلغ الافتراضي (فارغ = بدون جمعية). يحتاج ملف cashexp.sql.</p>
-    <div class="tbl-wrap"><table class="ld-tbl xcfg"><thead><tr><th>الفرع</th><th>الموظفون (سحبية)</th><th>حساب مندوب</th><th>دفعة للبازل</th><th>الجمعية</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="ld-tbl xcfg"><thead><tr><th>الفرع</th><th>الموظفون (سحبية)</th><th>حساب مندوب</th><th>دفعة للبازل</th><th>الجمعية</th><th>عهدة الفرع</th></tr></thead><tbody>
     ${np.filter(x => x.sales_pay).map(x => { const c = x.exp_cfg || {}; return `<tr><td>${esc(label(x))}</td>
       <td>${c.staffPay ? `<span class="muted" style="font-size:12px">من مسير الرواتب: ${esc((c.staff || []).join('، '))}</span>` : `<input class="in" data-xcfg="${x.id}" data-xf="staff" value="${esc((c.staff || []).join('، '))}" placeholder="مثل: رواد، وجدي">`}</td>
       <td><input type="checkbox" data-xcfg="${x.id}" data-xf="rep"${c.rep ? ' checked' : ''} aria-label="حساب مندوب"></td>
       <td><input type="checkbox" data-xcfg="${x.id}" data-xf="bazel"${c.bazel ? ' checked' : ''} aria-label="دفعة للبازل"></td>
-      <td><input class="in n sm" data-xcfg="${x.id}" data-xf="jam" inputmode="decimal" dir="ltr" value="${c.jam != null ? Number(c.jam) : ''}" placeholder="بدون"></td></tr>`; }).join('')}</tbody></table></div>` : ''}</div>
+      <td><input class="in n sm" data-xcfg="${x.id}" data-xf="jam" inputmode="decimal" dir="ltr" value="${c.jam != null ? Number(c.jam) : ''}" placeholder="بدون"></td>
+      <td><input class="in n sm" data-cust="${x.id}" inputmode="decimal" dir="ltr" value="${x.custody != null ? Number(x.custody) : ''}" placeholder="بدون"></td></tr>`; }).join('')}</tbody></table></div>` : ''}</div>
   <div class="set-card"><h3>توزيع فواتير الفرع على فروع فرعية</h3>
     <p class="muted set-hint">اربط الفرع الفرعي بفرع في البرنامج (مثل مورا البلد ← حلويات مورا - البلد) لتظهر فواتيره وسداداته تلقائياً في صفحة ذلك الفرع تحت "مشتريات من معمل البازل".</p>
     <p class="muted set-hint">عند إضافة فروع فرعية لأي فرع: يكتب الموظف إجمالي المبيعات ثم قيمة فاتورة كل فرع، والباقي يظهر تلقائياً في "أخرى" (مظلل بالأصفر). وللفروع الآجلة يوزّع التحصيل بنفس الطريقة. الفرع بدون فروع فرعية يبقى كما هو.</p>
@@ -4822,6 +4825,13 @@ async function accAction(t) {
     const { error } = await sb.from('branch_accounts').update({ active: true, sort_order: accOf(bid).length + 1 }).eq('id', Number(t.dataset.accon)); if (error) return toast(errMsg(error), 'err');
   }
   await loadAccounts(); renderSetAccts();
+}
+async function custSave(t) {
+  const b = S.byId[Number(t.dataset.cust)]; if (!b) return; const v = t.value.trim() === '' ? null : parseAmount(t.value);
+  if (v != null && (isNaN(v) || v < 0)) return toast('اكتب مبلغ العهدة رقماً', 'err');
+  const { error } = await sb.from('branches').update({ custody: v }).eq('id', b.id);
+  if (error) return toast(/custody|schema cache/i.test(error.message || '') ? 'شغّل ملف custody.sql أولاً' : errMsg(error), 'err');
+  b.custody = v; toast(v ? `عهدة ${label(b)}: ${money(v)}` : 'أُلغيت العهدة');
 }
 async function xcfgSave(t) {
   const b = S.byId[Number(t.dataset.xcfg)]; if (!b) return; const c = { staff: [], rep: false, bazel: false, jam: null, ...(b.exp_cfg || {}) }, f = t.dataset.xf, pay = c.staffPay; delete c.staffPay;
@@ -8215,7 +8225,7 @@ function syncEntryCredit() {
   $('eColWrap').hidden = !c;
   const sp = isSP(b); $('eSP').hidden = !sp; $('eAmount').readOnly = sp; $('eAmount').classList.toggle('auto', sp);
   if (sp) { $('eAC').value = ''; $('eAB').value = ''; $('eAmount').value = ''; }
-  $('eExp').innerHTML = sp ? aExpHtml('e', [], b.exp_cfg, true) : ''; if (sp) aExpRead('e');
+  $('eExp').innerHTML = sp ? aExpHtml('e', [], b.exp_cfg, true, b.custody) : ''; if (sp) aExpRead('e');
   $('eAmountLbl').textContent = c ? 'المبيعات الآجلة (ريال)' : sp ? 'مجموع المبيعات (تلقائي)' : 'إجمالي المبيعات (ريال)';
 }
 // نقدي + بنكي ← المجموع تلقائياً

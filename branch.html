@@ -90,6 +90,11 @@
   .exp.two .exp-r .exp-t { grid-column: 1 / -1; grid-row: 2; }
   .exp.two .exp-x { width: 32px; }
   .exp-sec + .exp-sec { border-top: 1px dashed var(--line); padding-top: 10px; }
+  .cust-box { margin-top: 8px; border-radius: 14px; padding: 10px 12px; background: #f5f3ff; border: 1.5px solid #8b5cf6; color: #4c1d95; display: grid; gap: 3px; font-size: 14px; line-height: 1.5; }
+  .cust-box > b { font-size: 15px; } .cust-box p { margin: 0; } .cust-box small { color: #6d28d9; }
+  .net-box.cust { background: #7c3aed !important; color: #fff; border-color: #7c3aed; }
+  .s-b .exp-g { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .net-box.cust span, .net-box.cust small, .net-box.cust b { color: #fff !important; }
   .exp-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; }
   .s-r .exp-g { grid-template-columns: 1fr; }
   .exp.two .exp-add { font-size: 14px; padding: 8px 6px; }
@@ -436,7 +441,12 @@ async function load() {
   info = data; map = {};
   for (const e of info.entries) map[e.date] = e;
   XCFG = null;
-  if (info.sales_pay && !info.credit) { const r = await sb.rpc('branch_exp_cfg', { p_token: token }); if (!r.error && r.data && typeof r.data === 'object') XCFG = r.data; }
+  CUST = null;
+  if (info.sales_pay && !info.credit) {
+    const [r, c] = await Promise.all([sb.rpc('branch_exp_cfg', { p_token: token }), sb.rpc('branch_custody', { p_token: token })]);
+    if (!r.error && r.data && typeof r.data === 'object') XCFG = r.data;
+    if (!c.error && c.data && Number(c.data.custody) > 0) CUST = { amt: Number(c.data.custody), days: c.data.days || [] };
+  }
   BZ = null; REPS = new Set();
   if (info.credit) { const r = await sb.rpc('bz_data', { p_token: token }); if (!r.error && r.data && (r.data.reps || []).length) { BZ = r.data; REPS = new Set(BZ.reps.map(x => x.id)); } }
   if (!viewMonth) viewMonth = monthStart(info.today);
@@ -706,7 +716,7 @@ function renderForm() {
            ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}`
         : `<p class="big num">${money(amt)} <span class="cur">ريال</span></p>${salesPay() ? (() => { const ex = expCalc(null, '', EXP, payNum(SP2.cash) || 0); return `<div class="pay-sum">نقدي <b class="num">${money(payNum(SP2.cash) || 0)}</b> · بنكي <b class="num">${money(payNum(SP2.bank) || 0)}</b></div>
           ${ex.items.length ? `<div class="exp-conf">${ex.items.map(x => `<div><span>${esc(expLbl(x))}</span><b class="num">${money(x.a)}</b></div>`).join('')}<div class="t"><span>إجمالي المصروفات</span><b class="num">${money(ex.sum)}</b></div></div>` : ''}
-          <div class="net-box sm"><span>صافي المبلغ النقدي المسلم</span><b class="num">${money(ex.net)}</b><small>ريال</small></div>`; })() : ''}`}
+          <div class="net-box sm${ex.net < -0.004 ? ' cust' : ''}"><span>صافي المبلغ النقدي المسلم</span><b class="num">${ex.net < 0 ? '−' + money(-ex.net) : money(ex.net)}</b><small>ريال</small></div>${custHtml(ex.ci)}`; })() : ''}`}
       ${hasAcc() ? `${colOnly() ? '' : `<div class="spl-sum"><span>فواتير الفروع:</span> ${esc(splitText(splitArg(splitCalc(null, 'sp', amt, SPL.s, '').vals), amt)) || '—'}</div>`}
         ${info.credit && col ? `<div class="spl-sum"><span>${colOnly() ? 'مصدر التحصيل' : 'تحصيل الفروع'}:</span> ${esc(splitText(splitArg(splitCalc(null, 'sc', col, SPL.c, '').vals), col)) || '—'}</div>` : ''}` : ''}
       <p class="warn">بعد الإرسال لا يمكن إدخال هذا التاريخ مرة أخرى، والتصحيح يكون بطلب تعديل للإدارة.</p>
@@ -753,6 +763,7 @@ function renderForm() {
       expCalc(el, 'fe', EXP, payNum(SP2.cash));
     };
     if (!EXP._ok) EXP = expInit(null, true);
+    EXPD.fe = () => selected;
     mountExp(el.querySelector('#fExp'), 'fe', EXP, () => payNum(SP2.cash), () => (firstSp ? firstSp.focus() : el.querySelector('#nextBtn').click()));
     sc.oninput = () => { SP2.cash = sc.value; upd(); }; sbk.oninput = () => { SP2.bank = sbk.value; upd(); };
     sc.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sbk.focus(); } };
@@ -813,7 +824,33 @@ function entryPay(e) {
 //          b دفعة للبازل (تُسجل تحصيلاً نقدياً في البازل الذهبي) | j جمعية — الإعداد لكل فرع في XCFG
 let XCFG = null;
 const EKN = { w: 'سحبية موظف', r: 'حساب مندوب', b: 'دفعة للبازل', j: 'جمعية' };
-const expLbl = x => !x.k || x.k === 'p' ? x.t : x.k === 'w' ? `سحبية موظف: ${x.t}` : x.k === 'r' ? `حساب مندوب: ${x.t}` : EKN[x.k];
+const expLbl = x => !x.k || x.k === 'p' ? x.t : x.k === 'w' ? `سحبية موظف: ${x.t}` : x.k === 'r' ? `حساب مندوب: ${x.t}` : x.k === 'b' ? `دفعة للبازل${x.t && x.t !== EKN.b ? ': ' + x.t : ''}` : EKN[x.k];
+// ---------- عهدة الفرع: السالب يُخصم من العهدة ويُعوَّض من النقد المسلم في الأيام التالية ----------
+let CUST = null;   // { amt, days: [[تاريخ, صافي النقد]] }
+const EXPD = {};    // تاريخ اليوم لكل نموذج مصروفات
+function custDef(date) {
+  if (!CUST || !(CUST.amt > 0)) return null; let D = 0;
+  for (const [d, n] of CUST.days) { if (d >= date) break; D = Math.max(0, D - Number(n)); }
+  return r2(D);
+}
+function custInfo(date, net) {
+  const D = custDef(date); if (D == null || !date) return null; const C = CUST.amt, now = r2(C - D);
+  if (net < -0.004) { const x = r2(-net); return { over: x, now, after: r2(now - x), def: r2(D + x), deliver: 0, repay: 0, bad: x > now + 0.004 }; }
+  const repay = r2(Math.min(D, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2(net - repay), def: r2(D - repay), C };
+}
+function custHtml(ci) {
+  if (!ci) return '';
+  if (ci.over) return `<div class="cust-box"><b>سيتم خصم المبلغ الزائد من العهدة</b>
+    <p>العهدة الآن <b class="num">${money(ci.now)}</b> − المبلغ الزائد <b class="num">${money(ci.over)}</b> = <b class="num">${money(ci.after)}</b></p>
+    <small>(سيتم تعويض العهدة من المبيعات النقدية القادمة)</small>
+    <p>الكاش المسلم <b class="num">0</b> والعهدة سالب <b class="num">${money(ci.def)}</b></p></div>`;
+  if (ci.repay) return `<div class="cust-box"><b>${money(ci.repay)} ريال تسديد سالب العهدة</b>
+    <p>والنقد المسلم <b class="num">${money(ci.deliver)}</b> ريال</p>
+    <small>${ci.def > 0.004 ? `العهدة ما زالت ناقصة ${money(ci.def)} ريال` : `اكتملت العهدة ${money(CUST.amt)} ريال`}</small></div>`;
+  return '';
+}
+const custLines = ci => !ci ? [] : ci.over ? [`🟣 سيتم خصم ${money(ci.over)} ريال من العهدة (العهدة الآن ${money(ci.now)} − ${money(ci.over)} = ${money(ci.after)})`, `     الكاش المسلم 0 والعهدة سالب ${money(ci.def)} (تُعوَّض من المبيعات النقدية القادمة)`]
+  : ci.repay ? [`🟣 ${money(ci.repay)} ريال تسديد سالب العهدة، والنقد المسلم ${money(ci.deliver)} ريال`] : [];
 const numS = v => v == null || v === '' ? '' : String(Number(v));
 function expInit(saved, fresh) {
   const sv = saved || [], c = XCFG || {};
@@ -822,7 +859,7 @@ function expInit(saved, fresh) {
   const staff = [...(c.staff || [])]; for (const x of sv) if (x.k === 'w' && !staff.includes(x.t)) staff.push(x.t);
   for (const n of staff) { const v = sv.filter(y => y.k === 'w' && y.t === n).reduce((a, y) => a + Number(y.a), 0); list.push({ k: 'w', t: n, a: v ? String(r2(v)) : '' }); }
   const rs = sv.filter(y => y.k === 'r'); if (rs.length) rs.forEach(y => list.push({ k: 'r', a: numS(y.a), t: y.t })); else if (c.rep) list.push({ k: 'r', a: '', t: '' });
-  const b = sv.find(y => y.k === 'b'); if (b || c.bazel) list.push({ k: 'b', t: EKN.b, a: b ? numS(b.a) : '' });
+  const b = sv.find(y => y.k === 'b'); if (b || c.bazel) list.push({ k: 'b', t: b && b.t !== EKN.b ? b.t : '', a: b ? numS(b.a) : '' });
   const jm = sv.find(y => y.k === 'j'); if (jm || c.jam != null) list.push({ k: 'j', t: EKN.j, a: jm ? numS(jm.a) : fresh && c.jam != null ? String(c.jam) : '' });
   list._ok = true; return list;
 }
@@ -838,7 +875,7 @@ function expHtml(pre, list) {
   const left = two ? `<div class="exp-col o">
       ${sec('w', 'سحبية موظف', 'تُسجل سحباً من راتبه في مسير الشهر', `<div class="exp-g">${O('w').map(([x, i]) => box(i, x, x.t, '0')).join('')}</div>`)}
       ${sec('r', 'حساب مندوب', '', O('r').map(([x, i]) => `<div class="exp-g">${box(i, x, 'المبلغ', '0')}<label class="exp-box"><span>اسم الشركة</span><input class="exp-t" data-ei="${i}" data-ek="t" maxlength="80" autocomplete="off" placeholder="الشركة" aria-label="اسم الشركة" value="${esc(x.t)}"></label></div>`).join(''))}
-      ${sec('b', 'دفعة للبازل', 'تُسجل تحصيلاً نقدياً في البازل الذهبي', `<div class="exp-g">${O('b').map(([x, i]) => box(i, x, 'المبلغ', '0')).join('')}</div>`)}
+      ${sec('b', 'دفعة للبازل', 'تُسجل تحصيلاً نقدياً في البازل الذهبي', O('b').map(([x, i]) => `<div class="exp-g">${box(i, x, 'المبلغ', '0')}<label class="exp-box"><span>الوصف</span><input class="exp-t" data-ei="${i}" data-ek="t" maxlength="80" autocomplete="off" placeholder="وصف الدفعة" aria-label="وصف دفعة البازل" value="${esc(x.t)}"></label></div>`).join(''))}
       ${sec('j', 'جمعية', '', `<div class="exp-g">${O('j').map(([x, i]) => box(i, x, 'المبلغ', '0')).join('')}</div>`)}</div>` : '';
   return `<div class="exp${two ? ' two' : ''}" id="${pre}-exp"><div class="amt-lbl">مصروفات نقدية <small>(اختياري)</small></div>
     <div class="exp-cols"><div class="exp-col p">${two ? '<div class="exp-ch">مشتريات</div>' : ''}<div class="exp-rows">${pRows}</div>
@@ -846,6 +883,7 @@ function expHtml(pre, list) {
     <div class="exp-tot"><span>إجمالي المصروفات النقدية</span><b class="num" id="${pre}-etot">0</b></div>
     <hr class="exp-hr">
     <div class="net-box" id="${pre}-netbox"><span>صافي المبلغ النقدي المسلم</span><b class="num" id="${pre}-net">0</b><small>ريال</small></div>
+    <div id="${pre}-cust"></div>
     <small class="spl-e" id="${pre}-eerr" role="alert"></small></div>`;
 }
 // يرجع { ok, msg, items, sum, net }
@@ -854,15 +892,17 @@ function expCalc(root, pre, list, cash) {
   list.forEach(x => {
     const k = x.k || 'p', a = payNum(x.a), t = String(x.t || '').trim(), nm = k === 'p' ? `المصروف ${++n}` : k === 'w' ? `سحبية ${t}` : EKN[k];
     if (isNaN(a) || a < 0) { msg = msg || `اكتب مبلغ ${nm} رقماً فقط`; return; }
-    if (!a) { if (t && (k === 'p' || k === 'r') && !msg) msg = k === 'r' ? 'اكتب مبلغ حساب المندوب' : `اكتب مبلغ المصروف "${t}"`; return; }
-    if (!t) msg = msg || (k === 'r' ? `اكتب اسم الشركة لحساب المندوب (${money(a)} ريال)` : `اكتب وصف المصروف ${n} (${money(a)} ريال)`);
-    sum += a; items.push(k === 'p' ? { a: r2(a), t } : { a: r2(a), t, k });
+    if (!a) { if (t && (k === 'p' || k === 'r' || k === 'b') && !msg) msg = k === 'r' ? 'اكتب مبلغ حساب المندوب' : k === 'b' ? 'اكتب مبلغ دفعة البازل' : `اكتب مبلغ المصروف "${t}"`; return; }
+    if (!t && k !== 'b') msg = msg || (k === 'r' ? `اكتب اسم الشركة لحساب المندوب (${money(a)} ريال)` : `اكتب وصف المصروف ${n} (${money(a)} ريال)`);
+    sum += a; items.push(k === 'p' ? { a: r2(a), t } : { a: r2(a), t: k === 'b' ? (t || EKN.b) : t, k });
   });
-  const c = isNaN(cash) ? 0 : cash, net = r2(c - sum);
-  if (!msg && net < -0.004) msg = `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`;
+  const c = isNaN(cash) ? 0 : cash, net = r2(c - sum), ci = custInfo((EXPD[pre] || (() => selected))(), net);
+  if (!msg && net < -0.004) { if (!ci) msg = `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`; else if (ci.bad) msg = `المبلغ الزائد (${money(ci.over)}) أكبر من المتبقي في العهدة (${money(ci.now)})`; }
   const q = id => root && root.querySelector('#' + id);
-  if (q(pre + '-etot')) { q(pre + '-etot').textContent = money(sum); q(pre + '-net').textContent = net < 0 ? '−' + money(-net) : money(net); q(pre + '-netbox').classList.toggle('bad', net < -0.004); q(pre + '-eerr').textContent = msg; }
-  return { ok: !msg, msg, items, sum: r2(sum), net };
+  if (q(pre + '-etot')) { q(pre + '-etot').textContent = money(sum); q(pre + '-net').textContent = net < 0 ? '−' + money(-net) : money(net);
+    q(pre + '-netbox').classList.toggle('bad', net < -0.004 && (!ci || ci.bad)); q(pre + '-netbox').classList.toggle('cust', net < -0.004 && !!ci && !ci.bad);
+    q(pre + '-eerr').textContent = msg; if (q(pre + '-cust')) q(pre + '-cust').innerHTML = custHtml(ci); }
+  return { ok: !msg, msg, items, sum: r2(sum), net, ci };
 }
 function mountExp(box, pre, list, getCash, onEnterLast) {
   box.innerHTML = expHtml(pre, list);
@@ -1010,6 +1050,7 @@ function openCorr(d) {
     cAmt.readOnly = true; cAmt.classList.add('auto');
     CEXP = expInit(e.expenses, false);
     const ceBox = document.getElementById('corrExp');
+    EXPD.ce = () => e.date;
     mountExp(ceBox, 'ce', CEXP, () => payNum(CSP2.cash));
     const upd = () => { const c = payNum(CSP2.cash), k = payNum(CSP2.bank); cAmt.value = String(r2((isNaN(c) ? 0 : c) + (isNaN(k) ? 0 : k))); if (cAmt.oninput) cAmt.oninput(); expCalc(ceBox, 'ce', CEXP, c); };
     const ic = document.getElementById('cspCash'), ib = document.getElementById('cspBank');
@@ -1602,7 +1643,7 @@ function salesReportText(d) {
     L.push(`     • صافي النقدي: ${money(e.amt_cash)}`, `     • صافي البنكي: ${money(e.amt_bank)}`);
     const ex = e.expenses || [], es = ex.reduce((a, x) => a + Number(x.a), 0);
     if (ex.length) { L.push('━━━━━━━━━━━━', '🧾 *مصروفات نقدية*', ...ex.map(x => `     • ${expLbl(x)}: ${money(x.a)}`), `     • الإجمالي: ${money(es)}`); }
-    L.push(`✅ *صافي النقد المسلم: ${money(Number(e.amt_cash) - es)} ريال*`);
+    { const nt = r2(Number(e.amt_cash) - es); L.push(`✅ *صافي النقد المسلم: ${nt < 0 ? '−' + money(-nt) : money(nt)} ريال*`); L.push(...custLines(custInfo(e.date, nt))); }
   }
   if (info.credit) {
     const col = Number(e.collected) || 0;
@@ -1783,6 +1824,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-05 أ</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-06 أ</p>
 </body>
 </html>
