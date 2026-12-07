@@ -921,6 +921,19 @@
   .db-add.cx-addr { grid-template-columns: 1.4fr 145px .9fr 1.3fr 1.8fr auto auto; } @media (max-width: 760px) { .db-add.cx-addr { grid-template-columns: 1fr 1fr; } }
   .cx-who { display: block; font-size: 12.5px; color: #6d28d9; font-weight: 500; margin-top: 2px; }
   .cx-cr { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; margin: 0 0 10px; } .cx-cr span { background: #f5f3ff; color: #4c1d95; border-radius: 99px; padding: 3px 10px; }
+  .cp-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .cp-acts select.in { width: 90px !important; } .cp-acts input.in[type="date"] { width: 140px !important; } .cp-acts input.in[data-f="amount"] { width: 90px !important; }
+  .cp-tbl input[data-cpdue] { width: 100px; } .cp-card .month-nav { display: flex; align-items: center; gap: 8px; }
+  /* ضبط الهوامش: لا شيء يخرج عن عرض الشاشة — الجداول تتمرر داخل إطارها */
+  html, body { overflow-x: clip; }
+  .tbl-wrap, .auto-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .auto-wrap { margin: 0 0 4px; }
+  main, section, .acc-box, .panel, .card, dialog, .entry-dlg { max-width: 100%; }
+  dialog .tbl-wrap, dialog .auto-wrap { max-width: calc(100vw - 48px); }
+  .cm-two > *, .inc-cols > *, .fin-grid > *, .fc-cols > *, .cx-addr > *, .db-add > *, .sp2 > *, .grid > * { min-width: 0; }
+  .cl-row > div, .cl-row > * { min-width: 0; } .cl-url, code { overflow-wrap: anywhere; word-break: break-all; }
+  img, svg, canvas { max-width: 100%; }
+  td, th { overflow-wrap: break-word; } td.n, th.n, td.num { overflow-wrap: normal; }
+  .pdf th, .pdf td { overflow-wrap: break-word; } .pdf th.n { white-space: normal; }
   .cx-filter { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; } .cx-filter button { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
   .cx-filter button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
   .bx-btn { background: #fff7ed; border-color: #ea580c; color: #c2410c; } .bx-btn:hover { background: #ffedd5; }
@@ -1390,7 +1403,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-07 ج</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-07 د</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1746,7 +1759,7 @@ async function reload() {
     ]);
     if (pend.error) throw pend.error;
     await loadBz();
-    await loadBexp(); await loadDpay(); await loadCxp();
+    await loadBexp(); await loadDpay(); await loadCxp(); await loadCp();
     setSales(mergeBz(sales));
     await loadPrior();
     S.pending = pend.data || []; S.recent = rec.data || [];
@@ -2041,6 +2054,7 @@ function detailFinance(brs) {
   const cm = brs.reduce((a, b) => a + commitMonthly(b.id), 0);
   return `<div class="fin-grid">${targetCard(brs)}${profitCard(brs)}</div>
     ${commitSection(brs)}
+    ${commitPayCard(brs)}
     ${paceChart(brs)}`;
 }
 const ICON_DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
@@ -3114,11 +3128,30 @@ function renderReports() {
   bindBack();
 }
 async function repBuild() { return htmlToPdf(REP.html, `${repTitle()} ${S.from} - ${S.to}.pdf`); }
+
+// ---------- ضبط الهوامش: أي جدول خارج إطار التمرير يُلفّ تلقائياً حتى لا يخرج عن الشاشة ----------
+function wrapTables(root) {
+  (root || document).querySelectorAll('table').forEach(t => {
+    if (t.closest('.tbl-wrap,.auto-wrap,.rc-tw,.pdf,.rcp,.rcp-pdf,.pdfd,.no-wrap')) return;
+    const p = t.parentElement; if (!p) return; const ox = getComputedStyle(p).overflowX; if (ox === 'auto' || ox === 'scroll') return;
+    const w = document.createElement('div'); w.className = 'auto-wrap'; p.insertBefore(w, t); w.appendChild(t);
+  });
+}
+let _wrapT = 0; new MutationObserver(() => { clearTimeout(_wrapT); _wrapT = setTimeout(() => wrapTables(), 60); }).observe(document.body, { childList: true, subtree: true });
+// تقارير PDF: الجدول الأعرض من الصفحة يُصغَّر خطه وحشوه حتى يدخل في عرض الصفحة
+function pdfFit(el) {
+  const avail = el.clientWidth - (parseFloat(getComputedStyle(el).paddingLeft) || 0) - (parseFloat(getComputedStyle(el).paddingRight) || 0);
+  el.querySelectorAll('table').forEach(t => {
+    let fs = 12.5; let guard = 0;
+    while (t.scrollWidth > avail + 1 && fs >= 8 && guard++ < 12) { t.querySelectorAll('th,td').forEach(c => { c.style.fontSize = fs + 'px'; c.style.padding = '4px 4px'; c.style.whiteSpace = c.tagName === 'TH' ? 'normal' : c.style.whiteSpace; }); fs -= 0.75; }
+  });
+}
 async function htmlToPdf(html, fileName) {
   for (const s of REP_LIBS) await repLoadScript(s);
   const el = document.createElement('div'); el.className = 'pdf'; el.innerHTML = html; document.body.appendChild(el);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    pdfFit(el);
     await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
     const SCALE = 2, W_PX = 794, PAGE_PX = Math.round(W_PX * 297 / 210), TOP = 46, BOT = 52;
     const canvas = await window.html2canvas(el, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false });
@@ -3466,6 +3499,7 @@ async function htmlToPng(html, name) {
   const el = document.createElement('div'); el.className = 'pdf'; el.innerHTML = html; document.body.appendChild(el);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    pdfFit(el);
     await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
     const canvas = await window.html2canvas(el, { scale: el.offsetHeight > 6000 ? 1.25 : 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
     const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
@@ -5713,6 +5747,8 @@ function incomeStats(brs) {
     for (const mv of S.moves || []) { if (mv.branch_id !== acc.branch_id || mv.kind !== 'collect' || mv.src_sale_id) continue; const v = Number((mv.split || {})[key]) || 0; if (v <= 0) continue;
       payTo(mv.move_date, acc.linked_branch_id, srcB, v, Number(mv.col_cash) || 0, (Number(mv.col_bank) || 0) + (Number(mv.col_card) || 0), true, mv.note || ''); }
   }
+  for (const p of (S.cp && S.cp.pays) || []) { if (!ids.has(p.branch_id) || p.p_date < S.from || p.p_date > S.to) continue; const x = (S.fin.commitments || []).find(c => c.id === p.commitment_id);
+    const nm = x ? cpName(x) : 'التزام شهري'; r.ex.push({ d: p.p_date, b: p.branch_id, k: 'm', who: nm, lbl: `${nm} (${fmtMonth(p.month + '-01')})`, a: Number(p.amount) || 0, m: p.method, src: 'الالتزامات الشهرية' }); }
   for (const x of S.cxp || []) { const c = x.credit_exps || {}; if (!ids.has(c.branch_id)) continue;
     r.ex.push({ d: x.p_date, b: c.branch_id, k: 'c', who: c.descr, lbl: c.descr + (c.creditor ? ` (سداد لـ ${c.creditor})` : ''), a: Number(x.amount) || 0, m: x.method, src: 'مصروفات آجلة' }); }
   for (const x of S.dpay || []) if (ids.has(x.branch_id)) { const n = (x.debts && x.debts.name) || 'مديونية';
@@ -5735,7 +5771,7 @@ function incomeStats(brs) {
   r.ex.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   const sum = f => r2c(r.ex.filter(f).reduce((s, x) => s + x.a, 0));
   r.exCash = sum(x => x.m === 'cash'); r.exBank = sum(x => x.m === 'bank'); r.exAll = r2c(r.exCash + r.exBank);
-  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['s', 'سدادات للموردين'], ['d', 'سداد مديونيات'], ['c', 'مصروفات آجلة مسددة'], ['f', 'دفعات التمويل الأسبوعية'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
+  const G = [['p', 'مشتريات'], ['w', 'سحبيات الموظفين'], ['r', 'حساب مندوب'], ['b', 'دفعة للبازل'], ['j', 'جمعية'], ['s', 'سدادات للموردين'], ['m', 'الالتزامات الشهرية'], ['d', 'سداد مديونيات'], ['c', 'مصروفات آجلة مسددة'], ['f', 'دفعات التمويل الأسبوعية'], ['x', 'مصروفات الإدارة'], ['t', 'حوالات']];
   r.gCash = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'cash' && x.k === k) })).filter(g => g.a);
   r.gBank = G.map(([k, n]) => ({ k, n, a: sum(x => x.m === 'bank' && x.k === k) })).filter(g => g.a);
   const ws = {}; for (const x of r.ex) if (x.k === 'w') ws[x.who] = r2c((ws[x.who] || 0) + x.a); r.staff = Object.entries(ws);
@@ -5753,7 +5789,7 @@ function incomeCard(brs) {
   const subRows = m => ks => { const o = {}; for (const x of r.ex) if (ks.includes(x.k) && x.m === m) o[x.who] = r2c((o[x.who] || 0) + x.a); return Object.entries(o).map(([n, a]) => `<div class="r s"><span>${esc(n)}</span><b class="num">${money(a)}</b></div>`).join(''); };
   const col = (title, c, inc, groups, exT, net, extra, subs) => `<div class="inc-col" style="--cc:${c}"><h4>${title}<span class="num">${money(inc)}</span></h4>
     <div class="r"><span>الدخل ${title === 'النقدي' ? 'النقدي' : 'البنكي'}</span><b class="num">${money(inc)}</b></div>
-    ${groups.map(g => `<div class="r"><span>${esc(g.n)}</span><b class="num neg">${negMoney(g.a)}</b></div>${g.k === 'w' && extra ? extra : ''}${g.k === 's' && subs ? subs(['s']) : ''}${g.k === 'd' && subs ? subs(['d']) : ''}${g.k === 'c' && subs ? subs(['c']) : ''}`).join('') || '<div class="r s"><span>لا توجد مصروفات</span><b>0</b></div>'}
+    ${groups.map(g => `<div class="r"><span>${esc(g.n)}</span><b class="num neg">${negMoney(g.a)}</b></div>${g.k === 'w' && extra ? extra : ''}${g.k === 's' && subs ? subs(['s']) : ''}${g.k === 'd' && subs ? subs(['d']) : ''}${g.k === 'c' && subs ? subs(['c']) : ''}${g.k === 'm' && subs ? subs(['m']) : ''}`).join('') || '<div class="r s"><span>لا توجد مصروفات</span><b>0</b></div>'}
     <div class="r tot"><span>إجمالي المصروفات ${title === 'النقدي' ? 'النقدية' : 'البنكية'}</span><b class="num neg">${negMoney(exT)}</b></div>
     <div class="r net"><span>الصافي ${title === 'النقدي' ? 'النقدي' : 'البنكي'}</span><b class="num${net < 0 ? ' neg' : ''}">${incM(net)}</b></div></div>`;
   const staffRows = r.staff.map(([n, a]) => `<div class="r s"><span>${esc(n)}</span><b class="num">${money(a)}</b></div>`).join('');
@@ -5774,7 +5810,7 @@ function incPdfHtml(brs, name) {
   const pk = m => k => { const o = {}; for (const x of r.ex) if (x.k === k && x.m === m) o[x.who] = r2c((o[x.who] || 0) + x.a); return Object.entries(o); };
   const grp = (t, c, inc, gs, exT, net, staff, pays) => `<h2 class="pdf-block" style="background:${c};color:#fff;padding:7px 12px;border-radius:8px">${t}</h2><table class="pdf-block"><tbody>
     <tr><td>الدخل ${t === 'النقدي' ? 'النقدي' : 'البنكي'}</td><td class="n"><b>${pdfMoney(inc)}</b></td></tr>
-    ${gs.map(g => `<tr><td>${esc(g.n)}</td><td class="n">${negP(g.a)}</td></tr>${(g.k === 'w' ? staff : g.k === 's' || g.k === 'd' || g.k === 'c' ? pays(g.k) : null) ? (g.k === 'w' ? staff : pays(g.k)).map(([n, a]) => `<tr><td style="padding-inline-start:24px;color:#6d645c">${esc(n)}</td><td class="n" style="color:#6d645c">${pdfMoney(a)}</td></tr>`).join('') : ''}`).join('') || '<tr><td>لا توجد مصروفات</td><td class="n">0</td></tr>'}
+    ${gs.map(g => `<tr><td>${esc(g.n)}</td><td class="n">${negP(g.a)}</td></tr>${(g.k === 'w' ? staff : g.k === 's' || g.k === 'd' || g.k === 'c' || g.k === 'm' ? pays(g.k) : null) ? (g.k === 'w' ? staff : pays(g.k)).map(([n, a]) => `<tr><td style="padding-inline-start:24px;color:#6d645c">${esc(n)}</td><td class="n" style="color:#6d645c">${pdfMoney(a)}</td></tr>`).join('') : ''}`).join('') || '<tr><td>لا توجد مصروفات</td><td class="n">0</td></tr>'}
     <tr style="background:#f4f1ee;font-weight:700"><td>إجمالي المصروفات ${t === 'النقدي' ? 'النقدية' : 'البنكية'}</td><td class="n">${negP(exT)}</td></tr>
     <tr style="background:${c};color:#fff;font-weight:800"><td>الصافي ${t === 'النقدي' ? 'النقدي' : 'البنكي'}</td><td class="n">${sgnP(net)}</td></tr></tbody></table>`;
   return `${repHead('تقرير الدخل والمصروفات', name, logo)}
@@ -5990,6 +6026,71 @@ async function cxAction(t) {
   } else return;
   if (error) return toast(/credit_exp|schema cache|target|creditor/i.test(error.message || '') ? 'شغّل ملفي cexp2.sql و cexp3.sql أولاً' : errMsg(error), 'err');
   await loadCx(); renderCx(); await loadCxp(); await loadFin(); if (S.detail) renderDetail();
+}
+
+// =====================================================================
+//  سداد الالتزامات الشهرية (commit_dues + commit_pays): المبلغ الفعلي للشهر قابل للتعديل، تم السداد/سداد جزئي نقدي أو بنكي
+// =====================================================================
+S.cp = { dues: [], pays: [], ok: false, month: null };
+async function loadCp() {
+  if (VIEW) { S.cp.ok = false; return; }
+  try {
+    const [d, p] = await Promise.all([sb.from('commit_dues').select('*'), fetchAll(() => sb.from('commit_pays').select('*').order('p_date').order('id'))]);
+    S.cp.ok = !d.error; S.cp.dues = d.data || []; S.cp.pays = p || [];
+  } catch (e) { S.cp.ok = false; S.cp.dues = []; S.cp.pays = []; }
+}
+const cpMonth = () => S.cp.month || (S.from || todayISO()).slice(0, 7);
+const cpDue = (x, m) => { const o = S.cp.dues.find(d => d.commitment_id === x.id && d.month === m); return o ? Number(o.amount) : Number(x.amount); };
+const cpPaid = (x, m) => r2c(S.cp.pays.filter(p => p.commitment_id === x.id && p.month === m).reduce((a, p) => a + Number(p.amount), 0));
+const cpName = x => { const c = S.fin.cats.find(k => k.id === x.cat_id); return `${c ? c.name : 'التزام'}${x.name ? ' - ' + x.name : ''}`; };
+const ymShift = (m, n) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
+function commitPayCard(brs) {
+  if (VIEW || !S.fin.ok || !S.cp.ok) return '';
+  const m = cpMonth(), multi = brs.length > 1, today = S.today || todayISO();
+  const items = S.fin.commitments.filter(x => brs.some(b => b.id === x.branch_id) && Number(x.amount) > 0 && !S.fin.cats.some(c => c.id === x.cat_id && isSalCat(c)));
+  if (!items.length) return '';
+  const L = items.map(x => { const due = cpDue(x, m), paid = cpPaid(x, m); return { x, due, paid, rest: r2c(due - paid) }; });
+  const T = L.reduce((a, r) => ({ due: a.due + r.due, paid: a.paid + r.paid }), { due: 0, paid: 0 });
+  return `<section class="acc-box cp-card"><div class="pay-h"><h3>سداد الالتزامات الشهرية</h3>
+      <div class="month-nav"><button class="nav" data-cpm="-1" aria-label="الشهر السابق">›</button><b>${esc(fmtMonth(m + '-01'))}</b><button class="nav" data-cpm="1" aria-label="الشهر التالي">‹</button></div></div>
+    <p class="muted set-hint">عدّل "المبلغ الفعلي" لهذا الشهر إذا كان الالتزام تقريبياً (مثل الكهرباء)، ثم "تم السداد" أو "سداد جزئي" نقدي أو بنكي. السداد يظهر في مصروفات الفرع. الرواتب تُسدد من مسير الرواتب.</p>
+    <div class="cm-kpis"><div><span>التزامات الشهر</span><b class="num">${money(r2c(T.due))}</b></div><div><span>المسدد</span><b class="num" style="color:#15803d">${money(r2c(T.paid))}</b></div><div class="t"><span>المتبقي</span><b class="num">${money(r2c(T.due - T.paid))}</b></div></div>
+    <div class="tbl-wrap"><table class="ld-tbl cp-tbl"><thead><tr><th>الالتزام</th><th class="n">المبلغ الفعلي للشهر</th><th class="n">المسدد</th><th>الحالة والسداد</th></tr></thead><tbody>
+    ${L.map(({ x, due, paid, rest }) => { const ps = S.cp.pays.filter(p => p.commitment_id === x.id && p.month === m), done = rest <= 0.004 && due > 0;
+      return `<tr><td><b>${esc(cpName(x))}</b>${multi ? `<small class="muted" style="display:block">${esc(label(S.byId[x.branch_id]))}</small>` : ''}${Math.abs(due - Number(x.amount)) > 0.004 ? `<small class="muted" style="display:block">الأساسي ${money(x.amount)}</small>` : ''}</td>
+        <td class="n"><input class="in n sm" data-cpdue="${x.id}" inputmode="decimal" dir="ltr" value="${due}" aria-label="المبلغ الفعلي لـ ${esc(cpName(x))}"></td>
+        <td class="n num">${money(paid)}</td>
+        <td>${done ? '<span class="inc-tag cash">✓ تم السداد</span>' : `<div class="cp-acts" data-cpr="${x.id}"><select class="in" data-f="method" aria-label="طريقة السداد"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
+            <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد"><button class="btn btn-primary btn-sm" data-cpfull="${x.id}">تم السداد${rest > 0 ? ` (${money(rest)})` : ''}</button>
+            <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="جزئي"><button class="btn btn-ghost btn-sm" data-cppart="${x.id}">سداد جزئي</button></div>`}
+          ${ps.length ? `<div class="cx-pd">${ps.map(p => `<span>${esc(fmtShort(p.p_date))}: <b class="num">${money(p.amount)}</b> <span class="inc-tag ${p.method}">${p.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="icon-x sm" data-cpdel="${p.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td>المجموع</td><td class="n">${money(r2c(T.due))}</td><td class="n">${money(r2c(T.paid))}</td><td></td></tr></tfoot></table></div></section>`;
+}
+async function cpAction(t) {
+  const d = t.dataset, m = cpMonth(); let error;
+  if (d.cpm) { S.cp.month = ymShift(m, Number(d.cpm)); return renderDetail(); }
+  if (d.cpfull || d.cppart) {
+    const x = S.fin.commitments.find(c => c.id === Number(d.cpfull || d.cppart)); if (!x) return;
+    const box = t.closest('[data-cpr]'), g = f => box.querySelector(`[data-f="${f}"]`).value, rest = r2c(cpDue(x, m) - cpPaid(x, m));
+    const a = d.cpfull ? rest : parseAmount(g('amount') || '');
+    if (isNaN(a) || a <= 0) return toast(d.cpfull ? 'لا يوجد مبلغ متبقٍ' : 'اكتب مبلغ السداد الجزئي', 'err');
+    if (a > rest + 0.004) return toast(`المبلغ أكبر من المتبقي (${money(rest)}). عدّل المبلغ الفعلي للشهر أولاً إن لزم`, 'err');
+    ({ error } = await sb.from('commit_pays').insert({ commitment_id: x.id, branch_id: x.branch_id, month: m, p_date: g('date') || (S.today || todayISO()), method: g('method'), amount: r2c(a) }));
+    if (!error) toast(`تم ${d.cpfull ? 'السداد' : 'السداد الجزئي'}: ${cpName(x)} (${g('method') === 'bank' ? 'بنكي' : 'نقدي'})`);
+  } else if (d.cpdel) {
+    if (!confirm('حذف هذا السداد؟ يُحذف من مصروفات الفرع أيضاً.')) return;
+    ({ error } = await sb.from('commit_pays').delete().eq('id', Number(d.cpdel)));
+  } else return;
+  if (error) return toast(/commit_pays|schema cache/i.test(error.message || '') ? 'شغّل ملف cpay.sql أولاً' : errMsg(error), 'err');
+  await loadCp(); renderDetail();
+}
+async function cpDueSave(t) {
+  const x = S.fin.commitments.find(c => c.id === Number(t.dataset.cpdue)); if (!x) return true; const m = cpMonth(), v = parseAmount(t.value || '');
+  if (isNaN(v) || v < 0) { toast('اكتب المبلغ رقماً', 'err'); t.value = cpDue(x, m); return true; }
+  if (v < cpPaid(x, m) - 0.004) { toast(`المبلغ أقل من المسدد (${money(cpPaid(x, m))})`, 'err'); t.value = cpDue(x, m); return true; }
+  const { error } = await sb.from('commit_dues').upsert({ commitment_id: x.id, month: m, amount: r2c(v) });
+  if (error) { toast(/commit_dues|schema cache/i.test(error.message || '') ? 'شغّل ملف cpay.sql أولاً' : errMsg(error), 'err'); return true; }
+  toast(`المبلغ الفعلي لـ ${cpName(x)} في ${fmtMonth(m + '-01')}: ${money(v)}`); await loadCp(); renderDetail(); return true;
 }
 // ---------- مطابقة مخزون فرع التوزيع (recon.js) ----------
 function openRec() {
@@ -7043,8 +7144,9 @@ function renderDetail() {
     ${anyCredit ? colPayTable(creditBrs) : ''}
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
-  $('detail').onchange = e => bzChange(e.target) || distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-bxopen]'); if (!t) return;
+  $('detail').onchange = e => (e.target.dataset.cpdue ? cpDueSave(e.target) : false) || bzChange(e.target) || distChange(e.target);
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-bxopen],[data-cpm],[data-cpfull],[data-cppart],[data-cpdel]'); if (!t) return;
+    if (t.dataset.cpm || t.dataset.cpfull || t.dataset.cppart || t.dataset.cpdel) return cpAction(t);
     if (t.dataset.bxdel) return bxDel(Number(t.dataset.bxdel));
     if (t.dataset.bxopen) return openBx(Number(t.dataset.bxopen));
     if (t.dataset.incpdf) return incPdf(t.dataset.incpdf, t, S.detail);

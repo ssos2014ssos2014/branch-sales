@@ -163,6 +163,11 @@
     body * { visibility: hidden; } .receipt, .receipt * { visibility: visible; }
     .receipt { position: absolute; inset: 0 0 auto 0; border: 0; }
   }
+  /* ضبط الهوامش: لا شيء يخرج عن عرض الشاشة */
+  html, body { overflow-x: clip; }
+  .auto-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  img, svg, canvas { max-width: 100%; }
+  td, th { overflow-wrap: break-word; } td.n, th.n, td.num { overflow-wrap: normal; }
 </style>
 </head>
 <body>
@@ -170,7 +175,7 @@
   <header class="head" id="head"></header>
   <nav class="tabs" id="tabs" role="group" aria-label="الأقسام"></nav>
   <section id="view"><p class="empty">جارٍ التحميل…</p></section>
-  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-06 أ</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin-top:18px">إصدار الواجهة: 2026-12-07 أ</p>
 </main>
 <div class="bar" id="bar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
@@ -587,11 +592,27 @@ function custPicker(sel) {
 // =================== تقارير PDF للقروب ===================
 const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'];
 const loadScript = src => new Promise((ok, no) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('تعذّر تحميل أداة PDF. تحقق من الاتصال بالإنترنت.')); document.head.appendChild(s); });
+
+// ---------- ضبط الهوامش: أي جدول خارج إطار التمرير يُلفّ تلقائياً حتى لا يخرج عن الشاشة ----------
+function wrapTables(root) {
+  (root || document).querySelectorAll('table').forEach(t => {
+    if (t.closest('.tbl-wrap,.auto-wrap,.rc-tw,.pdf,.pdfd,.rcp,.rcp-pdf,.no-wrap')) return;
+    const p = t.parentElement; if (!p) return; const ox = getComputedStyle(p).overflowX; if (ox === 'auto' || ox === 'scroll') return;
+    const w = document.createElement('div'); w.className = 'auto-wrap'; p.insertBefore(w, t); w.appendChild(t);
+  });
+}
+let _wrapT = 0; new MutationObserver(() => { clearTimeout(_wrapT); _wrapT = setTimeout(() => wrapTables(), 60); }).observe(document.body, { childList: true, subtree: true });
+function pdfFit(el) {
+  const cs = getComputedStyle(el), avail = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  el.querySelectorAll('table').forEach(t => { let fs = 12.5, g = 0;
+    while (t.scrollWidth > avail + 1 && fs >= 8 && g++ < 12) { t.querySelectorAll('th,td').forEach(c => { c.style.fontSize = fs + 'px'; c.style.padding = '4px 4px'; if (c.tagName === 'TH') c.style.whiteSpace = 'normal'; }); fs -= 0.75; } });
+}
 async function htmlToPdf(html, fileName) {
   for (const s of PDF_LIBS) await loadScript(s);
   const el = document.createElement('div'); el.className = 'pdfd'; el.innerHTML = html; document.body.appendChild(el);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    pdfFit(el);
     await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
     const SCALE = 2, W = 794, PAGE = Math.round(W * 297 / 210), TOP = 40, BOT = 48;
     const canvas = await window.html2canvas(el, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false });

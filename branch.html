@@ -314,6 +314,7 @@
   .resend-box .late-ic { color: #9a5b00; font-size: 18px; }
   .rs-item { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.25); }
   .e-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .entry { flex-wrap: wrap; } .entry .e-acts { min-width: 0; } @media (max-width: 480px) { .entry .e-acts { flex-basis: 100%; justify-content: flex-start; } }
   .e-rep { color: #1f7a3e; border-color: #1f7a3e55; }
   .late-top + .rs-item { border-top: none; padding-top: 0; }
   .rs-note { margin-top: 4px; font-size: 14px; background: rgba(255,255,255,.14); border-radius: var(--r-sm); padding: 6px 10px; }
@@ -396,6 +397,11 @@
   .fatal { text-align: center; padding: 40px 16px; }
   .fatal h1 { font-size: 22px; margin-bottom: 8px; }
   .skeleton { height: 340px; border-radius: var(--r-lg); background: var(--surface); margin-top: 16px; opacity: .6; }
+  /* ضبط الهوامش: لا شيء يخرج عن عرض الشاشة */
+  html, body { overflow-x: clip; }
+  .auto-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  img, svg, canvas { max-width: 100%; }
+  td, th { overflow-wrap: break-word; } td.n, th.n, td.num { overflow-wrap: normal; }
 </style>
 </head>
 <body>
@@ -1599,6 +1605,21 @@ async function buildPdf(opts) {
   const day = opts.batch ? opts.batch.date : opts.month.slice(0, 7);
   return buildPdfDoc(pdfHtml(opts), `توالف ${branchLabel()} ${day}.pdf`);
 }
+
+// ---------- ضبط الهوامش: أي جدول خارج إطار التمرير يُلفّ تلقائياً حتى لا يخرج عن الشاشة ----------
+function wrapTables(root) {
+  (root || document).querySelectorAll('table').forEach(t => {
+    if (t.closest('.tbl-wrap,.auto-wrap,.rc-tw,.pdf,.pdfd,.rcp,.rcp-pdf,.no-wrap')) return;
+    const p = t.parentElement; if (!p) return; const ox = getComputedStyle(p).overflowX; if (ox === 'auto' || ox === 'scroll') return;
+    const w = document.createElement('div'); w.className = 'auto-wrap'; p.insertBefore(w, t); w.appendChild(t);
+  });
+}
+let _wrapT = 0; new MutationObserver(() => { clearTimeout(_wrapT); _wrapT = setTimeout(() => wrapTables(), 60); }).observe(document.body, { childList: true, subtree: true });
+function pdfFit(el) {
+  const cs = getComputedStyle(el), avail = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  el.querySelectorAll('table').forEach(t => { let fs = 12.5, g = 0;
+    while (t.scrollWidth > avail + 1 && fs >= 8 && g++ < 12) { t.querySelectorAll('th,td').forEach(c => { c.style.fontSize = fs + 'px'; c.style.padding = '4px 4px'; if (c.tagName === 'TH') c.style.whiteSpace = 'normal'; }); fs -= 0.75; } });
+}
 async function buildPdfDoc(html, fileName) {
   for (const s of PDF_LIBS) await loadScript(s);
   const el = document.createElement('div');
@@ -1606,6 +1627,7 @@ async function buildPdfDoc(html, fileName) {
   document.body.appendChild(el);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    pdfFit(el);
     await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
     const SCALE = 2, W_PX = 794, PAGE_PX = Math.round(W_PX * 297 / 210), TOP = 46, BOT = 52;
     const canvas = await window.html2canvas(el, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false });
@@ -1863,6 +1885,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-06 ب</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-07 أ</p>
 </body>
 </html>
