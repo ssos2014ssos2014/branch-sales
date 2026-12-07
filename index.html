@@ -1387,7 +1387,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-07 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-07 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1897,8 +1897,10 @@ S.view = 'overview'; S.setTab = 'targets'; S.commitBranch = null; S.fundMonth = 
 async function loadFin() {
   try {
     const q = t => sb.from(t).select('*');
-    const [c, cm, so, pa, lo, lp] = await Promise.all([q('commit_cats').order('sort_order').order('id'), q('commitments').order('id'),
-      q('fund_sources').order('sort_order').order('id'), q('fund_payments'), q('loans').order('due_day').order('id'), q('loan_payments')]);
+    const [c, cm, so, pa, lo, lp, cxf] = await Promise.all([q('commit_cats').order('sort_order').order('id'), q('commitments').order('id'),
+      q('fund_sources').order('sort_order').order('id'), q('fund_payments'), q('loans').order('due_day').order('id'), q('loan_payments'),
+      VIEW ? Promise.resolve({ data: [] }) : sb.from('credit_exp_pays').select('id,p_date,amount,method,payer,credit_exps!inner(target,descr)').eq('credit_exps.target', 'fund')]);
+    S.cxFund = cxf && !cxf.error ? cxf.data || [] : [];
     const err = [c, cm, so, pa, lo, lp].find(r => r.error);
     if (err) throw err.error;
     setFin({ cats: c.data, commitments: cm.data, sources: so.data, payments: pa.data, loans: lo.data, loan_payments: lp.data, opening: S.settings.fund_opening });
@@ -2190,8 +2192,9 @@ function fundStats(m) {
   const loans = S.fin.loans.filter(l => loanActiveIn(l, m));
   let outDue = 0, outPaid = 0;
   for (const l of loans) { const p = loanPayOf(l.id, m); outDue += payState(p, l.amount).due; if (p) outPaid += Number(p.amount); }
-  const balance = S.fin.opening + S.fin.payments.reduce((a, p) => a + Number(p.amount), 0) - S.fin.loanPays.reduce((a, p) => a + Number(p.amount), 0);
-  return { srcs, loans, inDue, inPaid, outDue, outPaid, balance };
+  const cxOut = (S.cxFund || []).reduce((a, p) => a + Number(p.amount), 0);   // مصروفات آجلة مسددة من حساب التمويلات
+  const balance = S.fin.opening + S.fin.payments.reduce((a, p) => a + Number(p.amount), 0) - S.fin.loanPays.reduce((a, p) => a + Number(p.amount), 0) - cxOut;
+  return { cxOut, srcs, loans, inDue, inPaid, outDue, outPaid, balance };
 }
 function daysTag(d, paid) {
   if (paid) return '<span></span>';
@@ -2250,7 +2253,7 @@ function renderFund() {
     ${pct != null ? `<div class="t-bar${cls === 'out' ? ' alt' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div>` : ''}<p class="fc-note">${sub}</p></div></div>`;
   el.innerHTML = `${backHead('دفعات التمويل الأسبوعية', `<div class="month-nav"><button class="nav" data-fm="-1" aria-label="الشهر السابق">›</button><b>${esc(fmtMonth(m))}</b><button class="nav" data-fm="1" aria-label="الشهر التالي">‹</button></div>`)}
     <section class="fund-kpis">
-      ${kpi('bal', 'bank', 'رصيد حساب التمويلات', f.balance, `إيداعات ${esc(fmtMonth(m))}: ${money(f.inPaid)} من ${money(f.inDue)} (${fmtPct(pctOf(f.inPaid, f.inDue))})`, pctOf(f.inPaid, f.inDue))}
+      ${kpi('bal', 'bank', 'رصيد حساب التمويلات', f.balance, `إيداعات ${esc(fmtMonth(m))}: ${money(f.inPaid)} من ${money(f.inDue)} (${fmtPct(pctOf(f.inPaid, f.inDue))})${f.cxOut ? ` · بعد خصم مصروفات آجلة مسددة ${money(f.cxOut)}` : ''}`, pctOf(f.inPaid, f.inDue))}
       ${kpi('out', 'doc', 'إجمالي الأقساط المسددة', f.outPaid, `من ${money(f.outDue)} أقساط ${esc(fmtMonth(m))} (${fmtPct(pctOf(f.outPaid, f.outDue))}) · كل ما سُدد: ${money(allLoanPaid)}`, pctOf(f.outPaid, f.outDue))}
     </section>
     <div class="fund-cols">
@@ -5708,7 +5711,7 @@ function incomeStats(brs) {
       payTo(mv.move_date, acc.linked_branch_id, srcB, v, Number(mv.col_cash) || 0, (Number(mv.col_bank) || 0) + (Number(mv.col_card) || 0), true, mv.note || ''); }
   }
   for (const x of S.cxp || []) { const c = x.credit_exps || {}; if (!ids.has(c.branch_id)) continue;
-    r.ex.push({ d: x.p_date, b: c.branch_id, k: 'c', who: c.descr, lbl: c.descr, a: Number(x.amount) || 0, m: x.method, src: 'مصروفات آجلة' }); }
+    r.ex.push({ d: x.p_date, b: c.branch_id, k: 'c', who: c.descr, lbl: c.descr + (x.payer ? ` (المسدد: ${x.payer})` : ''), a: Number(x.amount) || 0, m: x.method, src: 'مصروفات آجلة' }); }
   for (const x of S.dpay || []) if (ids.has(x.branch_id)) { const n = (x.debts && x.debts.name) || 'مديونية';
     r.ex.push({ d: x.p_date, b: x.branch_id, k: 'd', who: n, lbl: `سداد مديونية: ${n}${x.note ? ` (${x.note})` : ''}`, a: Number(x.amount) || 0, m: x.method, src: 'سداد المديونيات' }); }
   // دفعات التمويل الأسبوعية المسددة = سداد بنكي على الفرع
@@ -5901,6 +5904,8 @@ async function loadCx() {
   S.cx.ok = !a.error; S.cx.err = a.error ? a.error.message : ''; S.cx.list = a.data || []; S.cx.pays = b.data || [];
 }
 async function openCx() { $('cxBox').innerHTML = '<p class="muted">جارٍ التحميل…</p>'; if (!$('cxDlg').open) $('cxDlg').showModal(); await loadCx(); renderCx(); }
+const cxTargetName = x => x.target === 'fund' ? 'حساب التمويلات' : (S.byId[x.branch_id] ? label(S.byId[x.branch_id]) : '');
+const cxTargetOpts = sel => `<option value="">اختر الفرع</option><option value="fund"${sel === 'fund' ? ' selected' : ''}>🏦 حساب التمويلات</option>${activeBranches().map(b => `<option value="${b.id}"${String(sel) === String(b.id) ? ' selected' : ''}>${esc(label(b))}</option>`).join('')}`;
 function renderCx() {
   const C = S.cx, el = $('cxBox');
   if (!C.ok) { el.innerHTML = `<p class="st-note">${/credit_exps|schema cache/i.test(C.err) ? 'شغّل ملف cexp.sql في Supabase مرة واحدة.' : esc(C.err)}</p>`; return; }
@@ -5908,44 +5913,71 @@ function renderCx() {
   const rows = C.list.map(x => ({ x, p: paid(x.id), rest: r2c(Number(x.amount) - paid(x.id)) }));
   const open = rows.filter(r => r.rest > 0.004), T = { open: r2c(open.reduce((a, r) => a + r.rest, 0)), n: open.length };
   const shown = rows.filter(r => C.f === 'all' || (C.f === 'open' ? r.rest > 0.004 : r.rest <= 0.004));
-  const brs = activeBranches(), today = S.today || todayISO();
+  const today = S.today || todayISO();
   el.innerHTML = `<div class="db-k"><div><span>المصروفات الآجلة غير المسددة</span><b class="num" style="color:#6d28d9">${money(T.open)}</b></div><div><span>عددها</span><b class="num">${T.n}</b></div><div><span>المسدد (كل الفترات)</span><b class="num" style="color:#15803d">${money(r2c(C.pays.reduce((a, p) => a + Number(p.amount), 0)))}</b></div></div>
-    <div class="db-add" style="grid-template-columns:1.5fr 150px 1fr 2fr auto"><select class="in" id="cxBr" aria-label="الفرع"><option value="">اختر الفرع</option>${brs.map(b => `<option value="${b.id}">${esc(label(b))}</option>`).join('')}</select>
-      <input class="in" type="date" id="cxDate" value="${today}" max="${today}" aria-label="التاريخ"><input class="in" id="cxAmt" inputmode="decimal" dir="ltr" placeholder="المبلغ"><input class="in" id="cxDesc" maxlength="160" placeholder="الوصف (يظهر في مصروفات الفرع)"><button class="btn btn-primary btn-sm" data-cxadd="1">+ إضافة</button></div>
+    <div class="db-add" style="grid-template-columns:1.5fr 150px 1fr 2fr auto"><select class="in" id="cxBr" aria-label="الفرع أو حساب التمويلات">${cxTargetOpts('')}</select>
+      <input class="in" type="date" id="cxDate" value="${today}" max="${today}" aria-label="التاريخ"><input class="in" id="cxAmt" inputmode="decimal" dir="ltr" placeholder="المبلغ"><input class="in" id="cxDesc" maxlength="160" placeholder="الوصف (يظهر في المصروفات)"><button class="btn btn-primary btn-sm" data-cxadd="1">+ إضافة</button></div>
     <div class="cx-filter">${[['open', `غير المسددة (${T.n})`], ['done', 'المسددة'], ['all', 'الكل']].map(([k, n]) => `<button data-cxf="${k}" aria-pressed="${C.f === k}">${n}</button>`).join('')}</div>
-    ${shown.map(({ x, p, rest }) => { const b = S.byId[x.branch_id], ps = C.pays.filter(y => y.cexp_id === x.id), done = rest <= 0.004;
-      return `<div class="cx-row${done ? ' done' : ''}"><div class="cx-top"><h4>${esc(x.descr)}<span class="br">${esc(b ? label(b) : '')} · ${esc(fmtShort(x.e_date))}</span></h4>
+    ${shown.map(({ x, p, rest }) => { const ps = C.pays.filter(y => y.cexp_id === x.id), done = rest <= 0.004;
+      const head = C.edit === x.id
+        ? `<div class="db-add cx-ed" data-cxe="${x.id}" style="grid-template-columns:1.5fr 150px 1fr 2fr auto auto;margin:0"><select class="in" data-f="target">${cxTargetOpts(x.target === 'fund' ? 'fund' : x.branch_id)}</select>
+            <input class="in" type="date" data-f="date" value="${x.e_date}" max="${today}"><input class="in" data-f="amount" inputmode="decimal" dir="ltr" value="${Number(x.amount)}"><input class="in" data-f="descr" maxlength="160" value="${esc(x.descr)}">
+            <button class="btn btn-primary btn-sm" data-cxesave="${x.id}">حفظ</button><button class="btn btn-ghost btn-sm" data-cxecancel="1">إلغاء</button></div>`
+        : `<div class="cx-top"><h4>${esc(x.descr)}<span class="br">${x.target === 'fund' ? '🏦 ' : ''}${esc(cxTargetName(x))} · ${esc(fmtShort(x.e_date))}</span></h4>
           <span>المبلغ <b class="num">${money(x.amount)}</b></span>${p ? `<span>المسدد <b class="num" style="color:#15803d">${money(p)}</b></span>` : ''}<span>${done ? '<span class="inc-tag cash">✓ تم السداد</span>' : `المتبقي <b class="num" style="color:#6d28d9">${money(rest)}</b>`}</span>
-          <button class="icon-x sm" data-cxdel="${x.id}" aria-label="حذف المصروف">×</button></div>
+          <button class="btn btn-ghost btn-sm" data-cxedit="${x.id}">✎ تعديل</button><button class="icon-x sm" data-cxdel="${x.id}" aria-label="حذف المصروف">×</button></div>`;
+      return `<div class="cx-row${done ? ' done' : ''}">${head}
         ${done ? '' : `<div class="cx-acts" data-cxr="${x.id}"><select class="in" data-f="method" aria-label="النوع"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
           <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد">
+          <input class="in" data-f="payer" maxlength="80" placeholder="اسم المسدد" aria-label="اسم المسدد" style="width:150px !important">
           <button class="btn btn-primary btn-sm" data-cxfull="${x.id}">تم السداد (${money(rest)})</button>
-          <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="مبلغ جزئي" style="max-width:120px"><button class="btn btn-ghost btn-sm" data-cxpart="${x.id}">سداد جزئي</button></div>`}
-        ${ps.length ? `<div class="cx-pd">${ps.map(y => `<span>${esc(fmtShort(y.p_date))}: <b class="num">${money(y.amount)}</b> <span class="inc-tag ${y.method}">${y.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="icon-x sm" data-cxpdel="${y.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</div>`; }).join('') || '<p class="muted">لا توجد مصروفات هنا.</p>'}`;
+          <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="مبلغ جزئي"><button class="btn btn-ghost btn-sm" data-cxpart="${x.id}">سداد جزئي</button></div>`}
+        ${ps.length ? `<div class="cx-pd">${ps.map(y => C.pedit === y.id
+          ? `<span class="cx-acts" data-cxpe="${y.id}" style="margin:0"><input class="in" type="date" data-f="date" value="${y.p_date}" max="${today}"><select class="in" data-f="method"><option value="cash"${y.method === 'cash' ? ' selected' : ''}>نقدي</option><option value="bank"${y.method === 'bank' ? ' selected' : ''}>بنكي</option></select>
+              <input class="in" data-f="amount" inputmode="decimal" dir="ltr" value="${Number(y.amount)}"><input class="in" data-f="payer" maxlength="80" value="${esc(y.payer || '')}" placeholder="اسم المسدد" style="width:150px !important">
+              <button class="btn btn-primary btn-sm" data-cxpsave="${y.id}">حفظ</button><button class="btn btn-ghost btn-sm" data-cxecancel="1">إلغاء</button></span>`
+          : `<span>${esc(fmtShort(y.p_date))}: <b class="num">${money(y.amount)}</b> <span class="inc-tag ${y.method}">${y.method === 'bank' ? 'بنكي' : 'نقدي'}</span>${y.payer ? ` · المسدد: <b>${esc(y.payer)}</b>` : ''} <button class="btn btn-ghost btn-sm" data-cxpedit="${y.id}" aria-label="تعديل السداد">✎</button><button class="icon-x sm" data-cxpdel="${y.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</div>`; }).join('') || '<p class="muted">لا توجد مصروفات هنا.</p>'}`;
 }
+const cxTarget = v => v === 'fund' ? { target: 'fund', branch_id: null } : { target: 'branch', branch_id: Number(v) };
 async function cxAction(t) {
   const d = t.dataset; let error;
   if (d.cxf) { S.cx.f = d.cxf; return renderCx(); }
+  if (d.cxedit) { S.cx.edit = Number(d.cxedit); S.cx.pedit = null; return renderCx(); }
+  if (d.cxpedit) { S.cx.pedit = Number(d.cxpedit); S.cx.edit = null; return renderCx(); }
+  if (d.cxecancel) { S.cx.edit = S.cx.pedit = null; return renderCx(); }
   if (d.cxadd) {
-    const bid = Number($('cxBr').value), a = parseAmount($('cxAmt').value || ''), ds = $('cxDesc').value.trim(), dt = $('cxDate').value;
-    if (!bid) return toast('اختر الفرع', 'err'); if (isNaN(a) || a <= 0) { $('cxAmt').focus(); return toast('اكتب المبلغ', 'err'); } if (!ds) { $('cxDesc').focus(); return toast('اكتب الوصف', 'err'); }
-    ({ error } = await sb.from('credit_exps').insert({ branch_id: bid, e_date: dt || (S.today || todayISO()), amount: r2c(a), descr: ds })); if (!error) toast('تمت إضافة المصروف الآجل');
+    const tv = $('cxBr').value, a = parseAmount($('cxAmt').value || ''), ds = $('cxDesc').value.trim(), dt = $('cxDate').value;
+    if (!tv) return toast('اختر الفرع أو حساب التمويلات', 'err'); if (isNaN(a) || a <= 0) { $('cxAmt').focus(); return toast('اكتب المبلغ', 'err'); } if (!ds) { $('cxDesc').focus(); return toast('اكتب الوصف', 'err'); }
+    ({ error } = await sb.from('credit_exps').insert({ ...cxTarget(tv), e_date: dt || (S.today || todayISO()), amount: r2c(a), descr: ds })); if (!error) toast('تمت إضافة المصروف الآجل');
+  } else if (d.cxesave) {
+    const box = t.closest('[data-cxe]'), g = f => box.querySelector(`[data-f="${f}"]`).value, id = Number(d.cxesave);
+    const a = parseAmount(g('amount') || ''), paidNow = S.cx.pays.filter(p => p.cexp_id === id).reduce((s2, p) => s2 + Number(p.amount), 0);
+    if (!g('target')) return toast('اختر الفرع أو حساب التمويلات', 'err'); if (isNaN(a) || a <= 0) return toast('اكتب المبلغ', 'err'); if (!g('descr').trim()) return toast('اكتب الوصف', 'err');
+    if (a < paidNow - 0.004) return toast(`المبلغ أقل من المسدد (${money(paidNow)})`, 'err');
+    ({ error } = await sb.from('credit_exps').update({ ...cxTarget(g('target')), e_date: g('date'), amount: r2c(a), descr: g('descr').trim() }).eq('id', id));
+    if (!error) { S.cx.edit = null; toast('تم تعديل المصروف'); }
+  } else if (d.cxpsave) {
+    const box = t.closest('[data-cxpe]'), g = f => box.querySelector(`[data-f="${f}"]`).value, id = Number(d.cxpsave), y = S.cx.pays.find(p => p.id === id); if (!y) return;
+    const x = S.cx.list.find(e => e.id === y.cexp_id), others = S.cx.pays.filter(p => p.cexp_id === y.cexp_id && p.id !== id).reduce((s2, p) => s2 + Number(p.amount), 0), a = parseAmount(g('amount') || '');
+    if (isNaN(a) || a <= 0) return toast('اكتب المبلغ', 'err'); if (x && a > Number(x.amount) - others + 0.004) return toast(`المبلغ أكبر من المتبقي (${money(Number(x.amount) - others)})`, 'err');
+    ({ error } = await sb.from('credit_exp_pays').update({ p_date: g('date'), method: g('method'), amount: r2c(a), payer: g('payer').trim() || null }).eq('id', id));
+    if (!error) { S.cx.pedit = null; toast('تم تعديل السداد'); }
   } else if (d.cxfull || d.cxpart) {
     const id = Number(d.cxfull || d.cxpart), box = t.closest('[data-cxr]'), g = f => box.querySelector(`[data-f="${f}"]`).value;
     const x = S.cx.list.find(y => y.id === id); if (!x) return;
     const rest = r2c(Number(x.amount) - S.cx.pays.filter(p => p.cexp_id === id).reduce((a, p) => a + Number(p.amount), 0));
     const a = d.cxfull ? rest : parseAmount(g('amount') || '');
     if (isNaN(a) || a <= 0) return toast('اكتب مبلغ السداد الجزئي', 'err'); if (a > rest + 0.004) return toast(`المبلغ أكبر من المتبقي (${money(rest)})`, 'err');
-    ({ error } = await sb.from('credit_exp_pays').insert({ cexp_id: id, p_date: g('date') || (S.today || todayISO()), method: g('method'), amount: r2c(a) }));
-    if (!error) toast(`تم ${d.cxfull ? 'السداد' : 'السداد الجزئي'} (${g('method') === 'bank' ? 'بنكي' : 'نقدي'}) وظهر في مصروفات ${label(S.byId[x.branch_id])}`);
+    ({ error } = await sb.from('credit_exp_pays').insert({ cexp_id: id, p_date: g('date') || (S.today || todayISO()), method: g('method'), amount: r2c(a), payer: g('payer').trim() || null }));
+    if (!error) toast(`تم ${d.cxfull ? 'السداد' : 'السداد الجزئي'} (${g('method') === 'bank' ? 'بنكي' : 'نقدي'}) وظهر في مصروفات ${cxTargetName(x)}`);
   } else if (d.cxpdel) {
-    if (!confirm('حذف هذا السداد؟ يُحذف من مصروفات الفرع أيضاً.')) return; ({ error } = await sb.from('credit_exp_pays').delete().eq('id', Number(d.cxpdel)));
+    if (!confirm('حذف هذا السداد؟ يُحذف من المصروفات أيضاً.')) return; ({ error } = await sb.from('credit_exp_pays').delete().eq('id', Number(d.cxpdel)));
   } else if (d.cxdel) {
     const x = S.cx.list.find(y => y.id === Number(d.cxdel)); if (!x || !confirm(`حذف المصروف الآجل "${x.descr}" مع سداداته؟`)) return;
     ({ error } = await sb.from('credit_exps').delete().eq('id', x.id));
   } else return;
-  if (error) return toast(/credit_exp|schema cache/i.test(error.message || '') ? 'شغّل ملف cexp.sql أولاً' : errMsg(error), 'err');
-  await loadCx(); renderCx(); await loadCxp(); if (S.detail) renderDetail();
+  if (error) return toast(/credit_exp|schema cache|target|payer/i.test(error.message || '') ? 'شغّل ملف cexp2.sql أولاً' : errMsg(error), 'err');
+  await loadCx(); renderCx(); await loadCxp(); await loadFin(); if (S.detail) renderDetail();
 }
 // ---------- مطابقة مخزون فرع التوزيع (recon.js) ----------
 function openRec() {
@@ -8271,7 +8303,7 @@ $('rcSend').onclick = () => RC && Receipt.send(RC.list, $('rcSend'), RC.wa);
 $('rcDl').onclick = () => RC && Receipt.download(RC.list, $('rcDl'));
 document.addEventListener('click', e => { const t = e.target.closest('[data-rcpt]'); if (t) rcptByKey(t.dataset.rcpt); });
 $('cxBtn').onclick = openCx; $('cxClose').onclick = () => $('cxDlg').close();
-$('cxBox').addEventListener('click', e => { const t = e.target.closest('[data-cxf],[data-cxadd],[data-cxfull],[data-cxpart],[data-cxpdel],[data-cxdel]'); if (t) cxAction(t); });
+$('cxBox').addEventListener('click', e => { const t = e.target.closest('[data-cxf],[data-cxadd],[data-cxfull],[data-cxpart],[data-cxpdel],[data-cxdel],[data-cxedit],[data-cxpedit],[data-cxecancel],[data-cxesave],[data-cxpsave]'); if (t) cxAction(t); });
 $('debtBtn').onclick = openDebts; $('debtClose').onclick = () => $('debtDlg').close();
 $('debtBox').addEventListener('click', e => { const t = e.target.closest('[data-dbadd],[data-dbpay],[data-dbpdel],[data-dbdel],[data-dbedit]'); if (t) debtAction(t); });
 $('bxBtn').onclick = () => openBx(); $('bxCancel').onclick = () => $('bxDlg').close(); $('bxForm').addEventListener('submit', saveBx);
