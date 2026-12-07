@@ -922,7 +922,7 @@
   .cx-who { display: block; font-size: 12.5px; color: #6d28d9; font-weight: 500; margin-top: 2px; }
   .cx-cr { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; margin: 0 0 10px; } .cx-cr span { background: #f5f3ff; color: #4c1d95; border-radius: 99px; padding: 3px 10px; }
   .cp-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .cp-acts select.in { width: 90px !important; } .cp-acts input.in[type="date"] { width: 140px !important; } .cp-acts input.in[data-f="amount"] { width: 90px !important; }
-  .cp-tbl input[data-cpdue] { width: 100px; } .cp-card .month-nav { display: flex; align-items: center; gap: 8px; }
+  .cp-tbl input[data-cpdue], .cp-tbl input[data-cpsal] { width: 100px; } .cp-tbl tr.cp-sep td { background: #f5f0ff; color: #5b21b6; font-weight: 800; font-size: 13px; } .pay-tbl .p-paid small { display: block; } .cp-card .month-nav { display: flex; align-items: center; gap: 8px; }
   /* ضبط الهوامش: لا شيء يخرج عن عرض الشاشة — الجداول تتمرر داخل إطارها */
   html, body { overflow-x: clip; }
   .tbl-wrap, .auto-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -1403,7 +1403,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-07 د</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-07 هـ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5749,6 +5749,8 @@ function incomeStats(brs) {
   }
   for (const p of (S.cp && S.cp.pays) || []) { if (!ids.has(p.branch_id) || p.p_date < S.from || p.p_date > S.to) continue; const x = (S.fin.commitments || []).find(c => c.id === p.commitment_id);
     const nm = x ? cpName(x) : 'التزام شهري'; r.ex.push({ d: p.p_date, b: p.branch_id, k: 'm', who: nm, lbl: `${nm} (${fmtMonth(p.month + '-01')})`, a: Number(p.amount) || 0, m: p.method, src: 'الالتزامات الشهرية' }); }
+  for (const p of (S.cp && S.cp.sp) || []) { if (!ids.has(p.branch_id) || p.p_date < S.from || p.p_date > S.to) continue; const nm = `راتب - ${p.name || 'موظف'}`;
+    r.ex.push({ d: p.p_date, b: p.branch_id, k: 'm', who: nm, lbl: `${nm} (${fmtMonth(p.month + '-01')})`, a: Number(p.amount) || 0, m: p.method, src: 'الالتزامات الشهرية' }); }
   for (const x of S.cxp || []) { const c = x.credit_exps || {}; if (!ids.has(c.branch_id)) continue;
     r.ex.push({ d: x.p_date, b: c.branch_id, k: 'c', who: c.descr, lbl: c.descr + (c.creditor ? ` (سداد لـ ${c.creditor})` : ''), a: Number(x.amount) || 0, m: x.method, src: 'مصروفات آجلة' }); }
   for (const x of S.dpay || []) if (ids.has(x.branch_id)) { const n = (x.debts && x.debts.name) || 'مديونية';
@@ -6031,13 +6033,23 @@ async function cxAction(t) {
 // =====================================================================
 //  سداد الالتزامات الشهرية (commit_dues + commit_pays): المبلغ الفعلي للشهر قابل للتعديل، تم السداد/سداد جزئي نقدي أو بنكي
 // =====================================================================
-S.cp = { dues: [], pays: [], ok: false, month: null };
+S.cp = { dues: [], pays: [], ok: false, month: null, sp: [], spOk: false, pd: null, pdErr: '' };
 async function loadCp() {
   if (VIEW) { S.cp.ok = false; return; }
   try {
     const [d, p] = await Promise.all([sb.from('commit_dues').select('*'), fetchAll(() => sb.from('commit_pays').select('*').order('p_date').order('id'))]);
     S.cp.ok = !d.error; S.cp.dues = d.data || []; S.cp.pays = p || [];
   } catch (e) { S.cp.ok = false; S.cp.dues = []; S.cp.pays = []; }
+  try { S.cp.sp = (await fetchAll(() => sb.from('payroll_pays').select('*').order('p_date').order('id'))) || []; S.cp.spOk = true; } catch (e) { S.cp.spOk = false; S.cp.sp = []; }
+  await loadCpPay();
+}
+// رواتب شهر الالتزامات من مسير الرواتب (pay_data) — مصدر واحد: أي تعديل هنا يُحفظ في المسير
+async function loadCpPay() {
+  const m = cpMonth(); S.cp.pdErr = '';
+  try {
+    if (m < ymOf(S.today || todayISO())) { const ex = await sb.from('payroll').select('month').eq('month', m); if (!ex.error && !(ex.data || []).length) { S.cp.pd = { month: m, lines: [] }; return; } }
+    const { data, error } = await sb.rpc('pay_data', { p_token: null, p_month: m }); if (error) throw error; payShopMatch(data); S.cp.pd = data; }
+  catch (e) { S.cp.pd = null; S.cp.pdErr = errMsg(e); }
 }
 const cpMonth = () => S.cp.month || (S.from || todayISO()).slice(0, 7);
 const cpDue = (x, m) => { const o = S.cp.dues.find(d => d.commitment_id === x.id && d.month === m); return o ? Number(o.amount) : Number(x.amount); };
@@ -6048,12 +6060,25 @@ function commitPayCard(brs) {
   if (VIEW || !S.fin.ok || !S.cp.ok) return '';
   const m = cpMonth(), multi = brs.length > 1, today = S.today || todayISO();
   const items = S.fin.commitments.filter(x => brs.some(b => b.id === x.branch_id) && Number(x.amount) > 0 && !S.fin.cats.some(c => c.id === x.cat_id && isSalCat(c)));
-  if (!items.length) return '';
+  const pd = S.cp.pd && S.cp.pd.month === m ? S.cp.pd : null, sal = pd ? (pd.lines || []).filter(l => brs.some(b => b.id === l.branch_id)) : [];
+  if (!items.length && !sal.length && !S.cp.pdErr) return '';
   const L = items.map(x => { const due = cpDue(x, m), paid = cpPaid(x, m); return { x, due, paid, rest: r2c(due - paid) }; });
-  const T = L.reduce((a, r) => ({ due: a.due + r.due, paid: a.paid + r.paid }), { due: 0, paid: 0 });
+  // الراتب: المستحق = الراتب − الخصم، المسدد = الحوالة الثابتة + السحب + السحب من الفرع + المسدد هنا
+  const SL = sal.map(l => { const due = r2c(Number(l.salary) - Number(l.deduction)), rest = payRest(l); return { l, due, paid: r2c(due - rest), rest }; });
+  const T = [...L, ...SL].reduce((a, r) => ({ due: a.due + r.due, paid: a.paid + r.paid }), { due: 0, paid: 0 });
+  const acts = (attr, id, rest) => `<div class="cp-acts" data-cpr="${id}"><select class="in" data-f="method" aria-label="طريقة السداد"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
+            <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد"><button class="btn btn-primary btn-sm" data-${attr}full="${id}">تم السداد${rest > 0 ? ` (${money(rest)})` : ''}</button>
+            <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="جزئي"><button class="btn btn-ghost btn-sm" data-${attr}part="${id}">سداد جزئي</button></div>`;
+  const salRows = SL.map(({ l, due, paid, rest }) => { const done = rest <= 0.004 && due > 0, br = [Number(l.transfer) ? `حوالة ثابتة ${money(l.transfer)}` : '', Number(l.advance) + (Number(l.shop) || 0) ? `سحب ${money(Number(l.advance) + (Number(l.shop) || 0))}` : '', Number(l.deduction) ? `خصم ${money(l.deduction)}` : ''].filter(Boolean).join(' · ');
+      return `<tr class="cp-sal"><td><b>راتب - ${esc(l.name)}</b>${multi ? `<small class="muted" style="display:block">${esc(label(S.byId[l.branch_id]))}</small>` : ''}${br ? `<small class="muted" style="display:block">${br}</small>` : ''}</td>
+        <td class="n"><input class="in n sm" data-cpsal="${l.id}" inputmode="decimal" dir="ltr" value="${Number(l.salary)}" aria-label="راتب ${esc(l.name)}"></td>
+        <td class="n num">${money(paid)}</td>
+        <td>${done ? '<span class="inc-tag cash">✓ تم السداد</span>' : acts('cps', l.id, rest)}
+          ${(l.pays || []).length ? `<div class="cx-pd">${l.pays.map(p => `<span>${esc(fmtShort(p.p_date))}: <b class="num">${money(p.amount)}</b> <span class="inc-tag ${p.method}">${p.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="icon-x sm" data-cpsdel="${p.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</td></tr>`; }).join('');
   return `<section class="acc-box cp-card"><div class="pay-h"><h3>سداد الالتزامات الشهرية</h3>
       <div class="month-nav"><button class="nav" data-cpm="-1" aria-label="الشهر السابق">›</button><b>${esc(fmtMonth(m + '-01'))}</b><button class="nav" data-cpm="1" aria-label="الشهر التالي">‹</button></div></div>
-    <p class="muted set-hint">عدّل "المبلغ الفعلي" لهذا الشهر إذا كان الالتزام تقريبياً (مثل الكهرباء)، ثم "تم السداد" أو "سداد جزئي" نقدي أو بنكي. السداد يظهر في مصروفات الفرع. الرواتب تُسدد من مسير الرواتب.</p>
+    <p class="muted set-hint">عدّل "المبلغ الفعلي" لهذا الشهر إذا كان الالتزام تقريبياً (مثل الكهرباء)، ثم "تم السداد" أو "سداد جزئي" نقدي أو بنكي. السداد يظهر في مصروفات الفرع. الرواتب من مسير رواتب نفس الشهر: تعديل الراتب أو سداده هنا يُحفظ مباشرة في المسير (المسدد يشمل الحوالة الثابتة والسحب).</p>
+    ${S.cp.pdErr ? `<p class="st-note">تعذر تحميل رواتب هذا الشهر من المسير: ${esc(S.cp.pdErr)}</p>` : ''}${SL.length && !S.cp.spOk ? '<p class="st-note">لتسجيل سداد الرواتب شغّل ملف salpay.sql مرة واحدة.</p>' : ''}
     <div class="cm-kpis"><div><span>التزامات الشهر</span><b class="num">${money(r2c(T.due))}</b></div><div><span>المسدد</span><b class="num" style="color:#15803d">${money(r2c(T.paid))}</b></div><div class="t"><span>المتبقي</span><b class="num">${money(r2c(T.due - T.paid))}</b></div></div>
     <div class="tbl-wrap"><table class="ld-tbl cp-tbl"><thead><tr><th>الالتزام</th><th class="n">المبلغ الفعلي للشهر</th><th class="n">المسدد</th><th>الحالة والسداد</th></tr></thead><tbody>
     ${L.map(({ x, due, paid, rest }) => { const ps = S.cp.pays.filter(p => p.commitment_id === x.id && p.month === m), done = rest <= 0.004 && due > 0;
@@ -6063,12 +6088,14 @@ function commitPayCard(brs) {
         <td>${done ? '<span class="inc-tag cash">✓ تم السداد</span>' : `<div class="cp-acts" data-cpr="${x.id}"><select class="in" data-f="method" aria-label="طريقة السداد"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
             <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد"><button class="btn btn-primary btn-sm" data-cpfull="${x.id}">تم السداد${rest > 0 ? ` (${money(rest)})` : ''}</button>
             <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="جزئي"><button class="btn btn-ghost btn-sm" data-cppart="${x.id}">سداد جزئي</button></div>`}
-          ${ps.length ? `<div class="cx-pd">${ps.map(p => `<span>${esc(fmtShort(p.p_date))}: <b class="num">${money(p.amount)}</b> <span class="inc-tag ${p.method}">${p.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="icon-x sm" data-cpdel="${p.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</td></tr>`; }).join('')}</tbody>
+          ${ps.length ? `<div class="cx-pd">${ps.map(p => `<span>${esc(fmtShort(p.p_date))}: <b class="num">${money(p.amount)}</b> <span class="inc-tag ${p.method}">${p.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="icon-x sm" data-cpdel="${p.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</td></tr>`; }).join('')}
+    ${salRows ? `<tr class="cp-sep"><td colspan="4">الرواتب (من مسير رواتب ${esc(fmtMonth(m + '-01'))})</td></tr>${salRows}` : ''}</tbody>
     <tfoot><tr><td>المجموع</td><td class="n">${money(r2c(T.due))}</td><td class="n">${money(r2c(T.paid))}</td><td></td></tr></tfoot></table></div></section>`;
 }
 async function cpAction(t) {
   const d = t.dataset, m = cpMonth(); let error;
-  if (d.cpm) { S.cp.month = ymShift(m, Number(d.cpm)); return renderDetail(); }
+  if (d.cpm) { S.cp.month = ymShift(m, Number(d.cpm)); await loadCpPay(); return renderDetail(); }
+  if (d.cpsfull || d.cpspart || d.cpsdel) return cpSalAction(t);
   if (d.cpfull || d.cppart) {
     const x = S.fin.commitments.find(c => c.id === Number(d.cpfull || d.cppart)); if (!x) return;
     const box = t.closest('[data-cpr]'), g = f => box.querySelector(`[data-f="${f}"]`).value, rest = r2c(cpDue(x, m) - cpPaid(x, m));
@@ -6083,6 +6110,34 @@ async function cpAction(t) {
   } else return;
   if (error) return toast(/commit_pays|schema cache/i.test(error.message || '') ? 'شغّل ملف cpay.sql أولاً' : errMsg(error), 'err');
   await loadCp(); renderDetail();
+}
+async function cpSalAction(t) {
+  const d = t.dataset, m = cpMonth(), pd = S.cp.pd; let error;
+  if (d.cpsdel) {
+    if (!confirm('حذف سداد الراتب؟ يُحذف من المسير ومن مصروفات الفرع.')) return;
+    ({ error } = await sb.from('payroll_pays').delete().eq('id', Number(d.cpsdel)));
+  } else {
+    const l = pd && (pd.lines || []).find(x => x.id === Number(d.cpsfull || d.cpspart)); if (!l) return;
+    const box = t.closest('[data-cpr]'), g = f => box.querySelector(`[data-f="${f}"]`).value, rest = payRest(l);
+    const a = d.cpsfull ? rest : parseAmount(g('amount') || '');
+    if (isNaN(a) || a <= 0) return toast(d.cpsfull ? 'لا يوجد مبلغ متبقٍ' : 'اكتب مبلغ السداد الجزئي', 'err');
+    if (a > rest + 0.004) return toast(`المبلغ أكبر من المتبقي في المسير (${money(rest)})`, 'err');
+    ({ error } = await sb.from('payroll_pays').insert({ line_id: l.id, month: m, branch_id: l.branch_id, name: l.name, p_date: g('date') || (S.today || todayISO()), method: g('method'), amount: r2c(a) }));
+    if (!error) toast(`تم ${d.cpsfull ? 'سداد' : 'السداد الجزئي لـ'} راتب ${l.name} (${g('method') === 'bank' ? 'بنكي' : 'نقدي'}) · انعكس في المسير`);
+  }
+  if (error) return toast(/payroll_pays|schema cache/i.test(error.message || '') ? 'شغّل ملف salpay.sql أولاً' : errMsg(error), 'err');
+  await loadCp(); renderDetail();
+}
+async function cpSalSave(t) {
+  const pd = S.cp.pd, l = pd && (pd.lines || []).find(x => x.id === Number(t.dataset.cpsal)); if (!l) return true;
+  const v = parseAmount(t.value || '');
+  if (isNaN(v) || v < 0) { toast('اكتب الراتب رقماً', 'err'); t.value = Number(l.salary); return true; }
+  if (Math.abs(v - Number(l.salary)) < 0.005) return true;
+  const { error } = await sb.rpc('pay_line_set', { p_token: null, p_id: l.id, p_field: 'salary', p_value: String(r2c(v)) });
+  if (error) { toast(errMsg(error), 'err'); t.value = Number(l.salary); return true; }
+  toast(`راتب ${l.name} لشهر ${fmtMonth(pd.month + '-01')}: ${money(v)} · حُفظ في المسير${pd.status === 'approved' ? ' (يحتاج إعادة اعتماد)' : ''}`);
+  if (S.pay.data && S.pay.data.month === pd.month) S.pay.data = null;
+  await loadCpPay(); renderDetail(); return true;
 }
 async function cpDueSave(t) {
   const x = S.fin.commitments.find(c => c.id === Number(t.dataset.cpdue)); if (!x) return true; const m = cpMonth(), v = parseAmount(t.value || '');
@@ -7144,9 +7199,9 @@ function renderDetail() {
     ${anyCredit ? colPayTable(creditBrs) : ''}
     ${anyCredit ? movesPanel(creditBrs) : ''}`;
   $('backBtn').onclick = closeDetail;
-  $('detail').onchange = e => (e.target.dataset.cpdue ? cpDueSave(e.target) : false) || bzChange(e.target) || distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-bxopen],[data-cpm],[data-cpfull],[data-cppart],[data-cpdel]'); if (!t) return;
-    if (t.dataset.cpm || t.dataset.cpfull || t.dataset.cppart || t.dataset.cpdel) return cpAction(t);
+  $('detail').onchange = e => (e.target.dataset.cpdue ? cpDueSave(e.target) : false) || (e.target.dataset.cpsal ? cpSalSave(e.target) : false) || bzChange(e.target) || distChange(e.target);
+  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-bxopen],[data-cpm],[data-cpsfull],[data-cpspart],[data-cpsdel],[data-cpfull],[data-cppart],[data-cpdel]'); if (!t) return;
+    if (t.dataset.cpm || t.dataset.cpfull || t.dataset.cppart || t.dataset.cpdel || t.dataset.cpsfull || t.dataset.cpspart || t.dataset.cpsdel) return cpAction(t);
     if (t.dataset.bxdel) return bxDel(Number(t.dataset.bxdel));
     if (t.dataset.bxopen) return openBx(Number(t.dataset.bxopen));
     if (t.dataset.incpdf) return incPdf(t.dataset.incpdf, t, S.detail);
@@ -7328,11 +7383,12 @@ const payTok = () => PAYG || null;
 const ymOf = d => String(d).slice(0, 7);
 const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const ymName = ym => new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-01T00:00:00Z'));
-const payRest = l => Math.round((Number(l.salary) - Number(l.transfer) - Number(l.advance) - (Number(l.shop) || 0) - Number(l.deduction)) * 100) / 100;
+const payRest = l => Math.round((Number(l.salary) - Number(l.transfer) - Number(l.advance) - (Number(l.shop) || 0) - Number(l.deduction) - (Number(l.paid) || 0)) * 100) / 100;
 // سحبيات الموظفين من مصروفات الفروع (pay_data.shop_w) ← تُربط بموظف المسير في نفس الفرع بالاسم
 const pNorm = v => String(v || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 function payShopMatch(D) {
-  const lines = D.lines || []; for (const l of lines) { l.shop = 0; l.shopDays = []; }
+  const lines = D.lines || []; for (const l of lines) { l.shop = 0; l.shopDays = []; l.paid = 0; l.pays = []; }
+  for (const p of D.pays || []) { const l = lines.find(x => x.id === p.line_id); if (l) { l.paid = Math.round((l.paid + Number(p.amount)) * 100) / 100; l.pays.push(p); } }
   D.shopUn = [];
   for (const w of D.shop_w || []) {
     const n = pNorm(w.name), f = n.split(' ')[0], same = lines.filter(l => l.branch_id === w.branch_id);
@@ -7340,7 +7396,7 @@ function payShopMatch(D) {
     if (l) { l.shop = Math.round(((l.shop || 0) + Number(w.amount)) * 100) / 100; l.shopDays.push(...(w.days || [])); } else D.shopUn.push(w);
   }
 }
-function payTot(lines) { const t = { salary: 0, transfer: 0, advance: 0, shop: 0, deduction: 0, rest: 0, n: lines.length }; for (const l of lines) { t.salary += Number(l.salary); t.transfer += Number(l.transfer); t.advance += Number(l.advance); t.shop += Number(l.shop) || 0; t.deduction += Number(l.deduction); t.rest += payRest(l); } for (const k in t) if (k !== 'n') t[k] = Math.round(t[k] * 100) / 100; return t; }
+function payTot(lines) { const t = { salary: 0, transfer: 0, advance: 0, shop: 0, deduction: 0, paid: 0, rest: 0, n: lines.length }; for (const l of lines) { t.salary += Number(l.salary); t.transfer += Number(l.transfer); t.advance += Number(l.advance); t.shop += Number(l.shop) || 0; t.deduction += Number(l.deduction); t.paid += Number(l.paid) || 0; t.rest += payRest(l); } for (const k in t) if (k !== 'n') t[k] = Math.round(t[k] * 100) / 100; return t; }
 async function loadPay() {
   const p = S.pay; if (!p.month) p.month = ymOf(S.today || todayISO());
   const { data, error } = await sb.rpc('pay_data', { p_token: payTok(), p_month: p.month });
@@ -7376,18 +7432,19 @@ function renderPay() {
       <div class="pk"><span>الحوالات البنكية الثابتة</span><b class="num">${money(T.transfer)}</b></div>
       <div class="pk"><span>السحب</span><b class="num">${money(T.advance + T.shop)}</b>${T.shop ? `<small>منها من مصروفات الفروع ${money(T.shop)}</small>` : ''}</div>
       <div class="pk"><span>الخصم</span><b class="num">${money(T.deduction)}</b></div>
+      ${T.paid ? `<div class="pk"><span>المسدد من الالتزامات</span><b class="num" style="color:#15803d">${money(T.paid)}</b></div>` : ''}
       <div class="pk rest"><span>المتبقي للصرف</span><b class="num">${T.rest < 0 ? negMoney(-T.rest) : money(T.rest)}</b></div></div>
-    <p class="muted set-hint">المتبقي = الراتب الإجمالي − الحوالة البنكية الثابتة − السحب − الخصم. السحب يشمل تلقائياً "سحبية موظف" المسجلة في مصروفات الفرع خلال الشهر (+ من الفرع). يُحفظ كل تعديل تلقائياً، وأي تعديل بعد الاعتماد يرجع المسير بانتظار إعادة الاعتماد.</p>
+    <p class="muted set-hint">المتبقي = الراتب الإجمالي − الحوالة البنكية الثابتة − السحب − الخصم − المسدد. "المسدد" يُسجل من صفحة الفرع ← سداد الالتزامات الشهرية (نقدي/بنكي). السحب يشمل تلقائياً "سحبية موظف" المسجلة في مصروفات الفرع خلال الشهر (+ من الفرع). يُحفظ كل تعديل تلقائياً، وأي تعديل بعد الاعتماد يرجع المسير بانتظار إعادة الاعتماد.</p>
     ${(D.shopUn || []).length ? `<div class="st-note">سحبيات من مصروفات الفروع بدون موظف مطابق في المسير (أضف الموظف بنفس الاسم في فرعه): ${D.shopUn.map(w => `<b>${esc(w.name)}</b> (${esc((D.branches.find(b => b.id === w.branch_id) || {}).name || '')}) ${money(w.amount)}`).join(' · ')}</div>` : ''}
     ${groups.map(g => { const t = payTot(g.lines); return `<section class="pay-card" data-pg="${g.id ?? ''}">
       <div class="pay-ch">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : ''}<h3>${esc(g.name)}</h3><span class="muted">${t.n} موظف</span>
         <span class="pay-chs"><span class="p-sal">الرواتب <b class="num">${money(t.salary)}</b></span><span class="p-rest">المتبقي <b class="num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</b></span></span></div>
-      <div class="tbl-wrap"><table class="pay-tbl"><thead><tr><th>#</th><th>الموظف</th><th class="n th-sal">الراتب الإجمالي</th><th class="n th-rest">المتبقي</th><th class="n">حوالة بنكية ثابتة</th><th class="n">سحب</th><th class="n">خصم</th><th>ملاحظة</th><th></th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="pay-tbl"><thead><tr><th>#</th><th>الموظف</th><th class="n th-sal">الراتب الإجمالي</th><th class="n th-rest">المتبقي</th><th class="n">حوالة بنكية ثابتة</th><th class="n">سحب</th><th class="n">خصم</th><th class="n">مسدد</th><th>ملاحظة</th><th></th></tr></thead><tbody>
         ${g.lines.map((l, i) => { const r = payRest(l); return `<tr data-prow="${l.id}"><td class="muted">${i + 1}</td><td>${pIn(l, 'name')}</td><td class="n">${pIn(l, 'salary', 'sal')}</td>
           <td class="n"><span class="p-restc${r < 0 ? ' neg' : ''}" data-prest="${l.id}">${r < 0 ? negMoney(-r) : money(r)}</span></td>
-          <td class="n">${pIn(l, 'transfer')}</td><td class="n">${pIn(l, 'advance')}${l.shop ? `<small class="p-shop" title="${esc(l.shopDays.map(x => `${fmtShort(x.d)}: ${money(x.a)}`).join('، '))}">+ من الفرع ${money(l.shop)}</small>` : ''}</td><td class="n">${pIn(l, 'deduction')}</td><td>${pIn(l, 'note', 'nt')}</td>
-          <td><button class="icon-x sm" data-pdel="${l.id}" aria-label="حذف الموظف من المسير">×</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">لا يوجد موظفون في هذا الفرع.</td></tr>'}</tbody>
-        <tfoot><tr><td></td><td>المجموع</td><td class="n num">${money(t.salary)}</td><td class="n num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</td><td class="n num">${money(t.transfer)}</td><td class="n num">${money(t.advance + t.shop)}</td><td class="n num">${money(t.deduction)}</td><td colspan="2"></td></tr></tfoot></table></div>
+          <td class="n">${pIn(l, 'transfer')}</td><td class="n">${pIn(l, 'advance')}${l.shop ? `<small class="p-shop" title="${esc(l.shopDays.map(x => `${fmtShort(x.d)}: ${money(x.a)}`).join('، '))}">+ من الفرع ${money(l.shop)}</small>` : ''}</td><td class="n">${pIn(l, 'deduction')}</td><td class="n num p-paid"${(l.pays || []).length ? ` title="${esc(l.pays.map(p => `${fmtShort(p.p_date)}: ${money(p.amount)} ${p.method === 'bank' ? 'بنكي' : 'نقدي'}`).join('، '))}"` : ''}>${l.paid ? `<b style="color:#15803d">${money(l.paid)}</b>${l.pays.map(p => `<small class="p-shop">${esc(fmtShort(p.p_date))} ${p.method === 'bank' ? 'بنكي' : 'نقدي'}</small>`).join('')}` : '<span class="muted">—</span>'}</td><td>${pIn(l, 'note', 'nt')}</td>
+          <td><button class="icon-x sm" data-pdel="${l.id}" aria-label="حذف الموظف من المسير">×</button></td></tr>`; }).join('') || '<tr><td colspan="10" class="muted">لا يوجد موظفون في هذا الفرع.</td></tr>'}</tbody>
+        <tfoot><tr><td></td><td>المجموع</td><td class="n num">${money(t.salary)}</td><td class="n num">${t.rest < 0 ? negMoney(-t.rest) : money(t.rest)}</td><td class="n num">${money(t.transfer)}</td><td class="n num">${money(t.advance + t.shop)}</td><td class="n num">${money(t.deduction)}</td><td class="n num">${money(t.paid)}</td><td colspan="2"></td></tr></tfoot></table></div>
       <div class="pay-add"><input class="in" data-pan="${g.id ?? ''}" maxlength="80" placeholder="اسم الموظف"><input class="in" data-pas="${g.id ?? ''}" inputmode="decimal" dir="ltr" placeholder="الراتب"><input class="in" data-pat="${g.id ?? ''}" inputmode="decimal" dir="ltr" placeholder="الحوالة الثابتة">
         <button class="btn btn-primary btn-sm" data-padd="${g.id ?? ''}">+ إضافة موظف</button></div></section>`; }).join('')}
     ${PAYG ? '' : payLinksHtml()}`;
@@ -7464,10 +7521,10 @@ function payPdfHtml() {
   const D = S.pay.data, T = payTot(D.lines || []), when = D.approved_at ? new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(D.approved_at)) : '';
   const m = v => '⁦' + (v < 0 ? '−' : '') + money(Math.abs(Math.round(v * 100) / 100)) + '⁩';
   return `<div class="pdf-head pdf-block"><div><h1>مسير رواتب شهر ${esc(ymName(D.month))}</h1><p class="t">${D.status === 'approved' ? `معتمد من: ${esc(D.approved_by || '')}` : 'مسودة غير معتمدة'}</p><p>${esc(when)}</p></div><div class="meta">عدد الموظفين<br>${T.n}</div></div>
-    <div class="pdf-tot pdf-block"><div class="main"><span>إجمالي الرواتب</span><b>${m(T.salary)}</b></div><div><span>الحوالات البنكية</span><b>${m(T.transfer)}</b></div><div><span>السحب</span><b>${m(T.advance + T.shop)}</b></div><div><span>الخصم</span><b>${m(T.deduction)}</b></div><div><span>المتبقي للصرف</span><b>${m(T.rest)}</b></div></div>
-    ${payGroups().filter(g => g.lines.length).map(g => { const t = payTot(g.lines); return `<h2 class="pdf-block">${esc(g.name)}</h2><table><thead><tr><th>#</th><th>الموظف</th><th class="n">الراتب الإجمالي</th><th class="n">حوالة بنكية</th><th class="n">سحب</th><th class="n">خصم</th><th class="n">المتبقي</th><th>ملاحظة</th></tr></thead><tbody>
-      ${g.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${m(Number(l.salary))}</td><td class="n">${m(Number(l.transfer))}</td><td class="n">${m(Number(l.advance) + (Number(l.shop) || 0))}</td><td class="n">${m(Number(l.deduction))}</td><td class="n"><b>${m(payRest(l))}</b></td><td>${esc([l.shop ? `سحب من الفرع ${money(l.shop)}` : '', l.note || ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td></td><td>المجموع</td><td class="n">${m(t.salary)}</td><td class="n">${m(t.transfer)}</td><td class="n">${m(t.advance + t.shop)}</td><td class="n">${m(t.deduction)}</td><td class="n">${m(t.rest)}</td><td></td></tr></tfoot></table>`; }).join('')}
+    <div class="pdf-tot pdf-block"><div class="main"><span>إجمالي الرواتب</span><b>${m(T.salary)}</b></div><div><span>الحوالات البنكية</span><b>${m(T.transfer)}</b></div><div><span>السحب</span><b>${m(T.advance + T.shop)}</b></div><div><span>الخصم</span><b>${m(T.deduction)}</b></div>${T.paid ? `<div><span>المسدد</span><b>${m(T.paid)}</b></div>` : ''}<div><span>المتبقي للصرف</span><b>${m(T.rest)}</b></div></div>
+    ${payGroups().filter(g => g.lines.length).map(g => { const t = payTot(g.lines); return `<h2 class="pdf-block">${esc(g.name)}</h2><table><thead><tr><th>#</th><th>الموظف</th><th class="n">الراتب الإجمالي</th><th class="n">حوالة بنكية</th><th class="n">سحب</th><th class="n">خصم</th><th class="n">مسدد</th><th class="n">المتبقي</th><th>ملاحظة</th></tr></thead><tbody>
+      ${g.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${m(Number(l.salary))}</td><td class="n">${m(Number(l.transfer))}</td><td class="n">${m(Number(l.advance) + (Number(l.shop) || 0))}</td><td class="n">${m(Number(l.deduction))}</td><td class="n">${m(Number(l.paid) || 0)}</td><td class="n"><b>${m(payRest(l))}</b></td><td>${esc([l.shop ? `سحب من الفرع ${money(l.shop)}` : '', l.note || ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td></td><td>المجموع</td><td class="n">${m(t.salary)}</td><td class="n">${m(t.transfer)}</td><td class="n">${m(t.advance + t.shop)}</td><td class="n">${m(t.deduction)}</td><td class="n">${m(t.paid)}</td><td class="n">${m(t.rest)}</td><td></td></tr></tfoot></table>`; }).join('')}
     <div class="pdf-sign pdf-block"><div>المحاسب: ${esc(D.approved_by || '................')}</div><div>التوقيع: ................</div><div>الإدارة: ................</div></div>
     <p class="foot pdf-block">برنامج إدارة مبيعات الفروع · مسير الرواتب</p>`;
 }
