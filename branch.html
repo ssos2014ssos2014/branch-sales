@@ -362,6 +362,11 @@
   .bi-rep.bi-add { border-style: dashed; border-color: #16a34a; color: #15803d; background: #f0fdf4; } .bi-rep.bi-add .ph { color: #16a34a; font-weight: 800; background: #fff; }
   .bi-rep.bi-add[aria-pressed="true"] { background: #15803d; color: #fff; border-style: solid; }
   .bi-rep .bi-ph { display: block; font-size: 11.5px; opacity: .75; font-weight: 500; }
+  .bzday { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 13.5px; }
+  .bzday .t, .bzday .g { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .bzday .g { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #93c5fd; font-weight: 700; } .bzday .g b { font-size: 18px; color: #1d4ed8; }
+  .bzday small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; } .bz-mini { color: #1d4ed8 !important; }
+  .bi-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0 4px; } .bi-mode button { padding: 9px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-weight: 600; }
+  .bi-mode button[aria-pressed="true"] { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; }
   .bi-cf { border: 1.5px solid #86efac; background: #f0fdf4; border-radius: 14px; padding: 12px; margin-top: 10px; }
   .bi-ci { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bg); font-size: 13.5px; }
   .adm-bar { position: sticky; top: 0; z-index: 50; background: #4338ca; color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 7px 10px; border-radius: 0 0 12px 12px; margin-bottom: 8px; }
@@ -710,6 +715,19 @@ function renderCal() {
   });
 }
 
+// فواتير المناديب والعملاء (البازل) لنفس اليوم: تُضاف تلقائياً لإجمالي مبيعات اليوم
+function bzDay(d) {
+  if (!BZ || !d) return null; const v = (BZ.invoices || []).filter(x => x.date === d); if (!v.length) return null;
+  const by = {}; for (const x of v) by[x.acc_name || ''] = r2((by[x.acc_name || ''] || 0) + Number(x.total));
+  return { n: v.length, sum: r2(v.reduce((a, x) => a + Number(x.total), 0)), by: Object.entries(by) };
+}
+function bzDayHtml(d, amt) {
+  const z = bzDay(d); if (!z) return '';
+  const a = isNaN(amt) ? 0 : amt;
+  return `<div class="bzday" id="bzDay"><div class="t"><span>🧾 فواتير المناديب والعملاء لهذا اليوم (${z.n})</span><b class="num">+ ${money(z.sum)}</b></div>
+    <small>${z.by.map(([n, s]) => `${esc(n)}: ${money(s)}`).join(' · ')}</small>
+    <div class="g"><span>إجمالي مبيعات اليوم</span><b class="num" id="bzDayTot">${money(r2(a + z.sum))}</b></div><small>= المبيعات المدخلة + الفواتير (تُضاف تلقائياً)</small></div>`;
+}
 function renderForm() {
   const el = document.getElementById('form');
   if (step === 'done') {
@@ -717,7 +735,7 @@ function renderForm() {
       <h2 style="font-size:20px">تم إرسال المبيعات</h2>
       <p class="muted" style="margin:4px 0 16px">${esc(fmtLong(lastDone.date))}: ${info.credit
         ? `المبيعات ${money(lastDone.amount)} ريال، التحصيل ${money(lastDone.collected)} ريال${lastDone.collected ? ` (${PAY_KEYS.filter(k => lastDone.pay[k]).map(k => PAY_TTL[k] + ' ' + money(lastDone.pay[k])).join('، ')})` : ''}`
-        : `${money(lastDone.amount)} ريال`}</p>
+        : `${money(lastDone.amount)} ريال`}</p>${info.credit ? bzDayHtml(lastDone.date, Number(lastDone.amount)) : ''}
       ${info.sales_link ? `<button class="btn btn-wa btn-block btn-lg" id="salesShare">إرسال تقرير المبيعات على قروب الواتساب</button>
         <p class="muted" style="font-size:13px;margin:6px 0 12px">رسالة مختصرة بتاريخ يوم المبيعات ${esc(fmtShort(lastDone.date))}</p>` : ''}
       ${info.credit && lastDone.collected > 0 && window.Receipt ? `<button class="btn btn-wa btn-block" id="rcShare" style="margin-bottom:8px">إرسال سند التحصيل للواتساب</button>` : ''}
@@ -735,7 +753,7 @@ function renderForm() {
       <p style="font-weight:600;margin-top:6px">${esc(fmtLong(selected))}</p>
       ${info.credit
         ? `<div class="pair"><div><span>المبيعات (آجل)</span><b class="num">${money(amt)}</b></div><div><span>مجموع التحصيل</span><b class="num">${money(col)}</b></div></div>
-           ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}`
+           ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}${bzDayHtml(selected, amt)}`
         : `<p class="big num">${money(amt)} <span class="cur">ريال</span></p>${salesPay() ? (() => { const ex = expCalc(null, '', EXP, payNum(SP2.cash) || 0); return `<div class="pay-sum">نقدي <b class="num">${money(payNum(SP2.cash) || 0)}</b> · بنكي <b class="num">${money(payNum(SP2.bank) || 0)}</b></div>
           ${ex.items.length ? `<div class="exp-conf">${ex.items.map(x => `<div><span>${esc(expLbl(x))}</span><b class="num">${money(x.a)}</b></div>`).join('')}<div class="t"><span>إجمالي المصروفات</span><b class="num">${money(ex.sum)}</b></div></div>` : ''}
           <div class="net-box sm${ex.net < -0.004 ? ' cust' : ''}"><span>صافي المبلغ النقدي المسلم</span><b class="num">${ex.net < 0 ? '−' + money(-ex.net) : money(ex.net)}</b><small>ريال</small></div>${custHtml(ex.ci)}`; })() : ''}`}
@@ -765,6 +783,7 @@ function renderForm() {
     <label class="amount-wrap"><span class="sr">${info.credit ? 'المبيعات الآجلة' : 'إجمالي المبيعات'}</span>
       <input id="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amountStr)}">
       <span class="cur">ريال</span></label>`}
+    ${info.credit ? bzDayHtml(selected, parseAmount(amountStr || '0')) : ''}
     ${hasAcc() && !colOnly() ? splitHtml('sp', SPL.s, 'توزيع المبيعات على الفروع', 'قيمة فاتورة كل فرع') : ''}
     ${info.credit ? `<div class="amt-lbl">التحصيل <small>(المبالغ المستلمة اليوم، اترك الفارغ إذا لا يوجد)</small></div>
     ${payFields('p', PAY)}${hasAcc() ? splitHtml('sc', SPL.c, COL_T(), 'المبلغ المحصّل من كل فرع') : ''}` : ''}
@@ -773,7 +792,8 @@ function renderForm() {
   const inp = el.querySelector('#amount'), cinp = el.querySelector('#p-cash');
   const firstSp = hasAcc() ? el.querySelector('#sp-spl input') : null, firstSc = hasAcc() ? el.querySelector('#sc-spl input') : null;
   const totS = () => parseAmount(amountStr), totC = () => colValue();
-  inp.oninput = () => { amountStr = inp.value; el.querySelector('#formErr').textContent = ''; if (firstSp) splitCalc(el, 'sp', totS(), SPL.s, 'المبيعات'); };
+  inp.oninput = () => { amountStr = inp.value; el.querySelector('#formErr').textContent = ''; if (firstSp) splitCalc(el, 'sp', totS(), SPL.s, 'المبيعات');
+    const bt = el.querySelector('#bzDayTot'), z = bzDay(selected); if (bt && z) { const a = parseAmount(amountStr || '0'); bt.textContent = money(r2((isNaN(a) ? 0 : a) + z.sum)); } };
   inp.onkeydown = e => { if (e.key === 'Enter') ((firstSp || cinp) ? (firstSp || cinp).focus() : el.querySelector('#nextBtn').click()); };
   if (salesPay()) {
     const sc = el.querySelector('#sCash'), sbk = el.querySelector('#sBank');
@@ -1019,7 +1039,7 @@ function renderList() {
   el.innerHTML = `<h2>إدخالاتك السابقة</h2>` + items.map(e => `
     <div class="entry">
       <div class="d"><b>${esc(fmtShort(e.date))}</b><small>${esc(fmtDayName(e.date))}</small>${e.by === 'admin' ? '<span class="by-adm">أدخلته الإدارة</span>' : ''}</div>
-      <div class="a num">${money(e.amount)}${info.credit ? `<small>تحصيل ${money(e.collected)}</small>${Number(e.collected) ? `<small class="pay-mini">${esc(entryPay(e))}</small>` : ''}` : ''}${e.amt_cash != null && !info.credit ? `<small class="pay-mini">نقدي ${money(e.amt_cash)} · بنكي ${money(e.amt_bank)}</small>${expMini(e) ? `<small class="pay-mini">${esc(expMini(e))}</small>` : ''}` : ''}${hasAcc() && e.split && !colOnly() ? `<small class="spl-mini">${esc(splitText(e.split, e.amount))}</small>` : ''}${hasAcc() && colOnly() && e.col_split ? `<small class="spl-mini">من: ${esc(splitText(e.col_split, e.collected))}</small>` : ''}</div>
+      <div class="a num">${money(e.amount)}${(() => { const z = info.credit && bzDay(e.date); return z ? `<small class="bz-mini">+ فواتير ${money(z.sum)} = <b>${money(r2(Number(e.amount) + z.sum))}</b></small>` : ''; })()}${info.credit ? `<small>تحصيل ${money(e.collected)}</small>${Number(e.collected) ? `<small class="pay-mini">${esc(entryPay(e))}</small>` : ''}` : ''}${e.amt_cash != null && !info.credit ? `<small class="pay-mini">نقدي ${money(e.amt_cash)} · بنكي ${money(e.amt_bank)}</small>${expMini(e) ? `<small class="pay-mini">${esc(expMini(e))}</small>` : ''}` : ''}${hasAcc() && e.split && !colOnly() ? `<small class="spl-mini">${esc(splitText(e.split, e.amount))}</small>` : ''}${hasAcc() && colOnly() && e.col_split ? `<small class="spl-mini">من: ${esc(splitText(e.col_split, e.collected))}</small>` : ''}</div>
       <div class="e-acts">${info.credit && Number(e.collected) > 0 && window.Receipt ? `<button class="btn btn-ghost btn-sm" data-rc="${e.date}" title="سند التحصيل: عرض وإرسال">🧾 سند</button>` : ''}${info.sales_link ? `<button class="btn btn-ghost btn-sm e-rep" data-srep="${e.date}" title="إرسال تقرير مبيعات هذا اليوم على القروب">تقرير</button>` : ''}
       ${e.pending ? `<span class="tag">التعديل قيد المراجعة</span>` : `<button class="btn btn-ghost btn-sm" data-c="${e.date}">طلب تعديل</button>`}</div>
     </div>`).join('');
@@ -1709,6 +1729,7 @@ function salesReportText(d) {
   const e = map[d]; if (!e) return '';
   const L = [`📊 *تقرير المبيعات اليومي*`, `🏪 *${branchLabel()}*`, `📅 ${fmtLong(d)}`, '━━━━━━━━━━━━',
     `💰 المبيعات: *${money(e.amount)}* ريال`];
+  { const z = info.credit && bzDay(d); if (z) L.push(`🧾 فواتير المناديب والعملاء (${z.n}): *${money(z.sum)}* ريال`, ...z.by.map(([n, s]) => `     • ${n}: ${money(s)}`), `📈 *إجمالي مبيعات اليوم: ${money(r2(Number(e.amount) + z.sum))} ريال*`); }
   if (e.amt_cash != null && !info.credit) {
     L.push(`     • صافي النقدي: ${money(e.amt_cash)}`, `     • صافي البنكي: ${money(e.amt_bank)}`);
     const ex = e.expenses || [], es = ex.reduce((a, x) => a + Number(x.a), 0);
@@ -1752,12 +1773,14 @@ async function shareSalesReport(d, btn) {
 //  فاتورة مبيعات للمناديب (البازل): مستقلة عن تقرير المبيعات اليومي، في أي وقت وأكثر من مرة في اليوم
 //  تُضاف لمبيعات البازل وعلى حساب المندوب، وفاتورة فرع التوزيع تدخل مخزونه بنفس الأصناف والكميات والأسعار
 // =====================================================================
-const BI = { rep: null, date: null, note: '', q: {}, find: '', step: 'form', done: null, busy: false, pdf: null, cf: null };
+const BI = { rep: null, date: null, note: '', q: {}, find: '', step: 'form', done: null, busy: false, pdf: null, cf: null, mode: 'items', amt: '' };
+const BI_AMT = 'قيمة الفاتورة (بدون أصناف)';
 const hijriD = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
 const biRep = id => (BZ.reps || []).find(r => r.id === Number(id));
 const biItem = id => (BZ.items || []).find(i => i.id === Number(id));
 function biLines() {
   const out = [];
+  if (BI.mode === 'amt') { const a = payNum(BI.amt); if (!isNaN(a) && a > 0) out.push({ item_id: null, name: BI_AMT, qty: 1, price: r2(a), total: r2(a), amt: true }); return out; }
   for (const it of BZ.items) { const q = payNum(BI.q[it.id]); if (!isNaN(q) && q > 0) out.push({ item_id: it.id, name: it.name, qty: q, price: Number(it.price), total: r2(q * Number(it.price)) }); }
   return out;
 }
@@ -1827,7 +1850,14 @@ function renderBInv() {
     ${!rep ? '<p class="muted" style="text-align:center;margin:14px 0 4px">اختر المندوب أو العميل لإصدار الفاتورة</p>' : `
     <label class="amt-lbl" for="biDate">تاريخ الفاتورة</label>
     <input class="bi-search" type="date" id="biDate" min="${minD}" max="${BZ.today}" value="${esc(BI.date)}" style="margin-top:0">
-    ${!BZ.items.length ? '<p class="bi-note">لا توجد أصناف بعد. اطلب من الإدارة إضافة أصناف البازل.</p>' : `
+    <div class="bi-mode" role="group" aria-label="طريقة الإدخال"><button type="button" data-bimode="items" aria-pressed="${BI.mode !== 'amt'}">بالأصناف</button><button type="button" data-bimode="amt" aria-pressed="${BI.mode === 'amt'}">قيمة الفاتورة فقط</button></div>
+    ${BI.mode === 'amt' ? `<label class="amt-lbl" for="biAmt">قيمة الفاتورة <small>(بدون تحديد الأصناف)</small></label>
+    <label class="amount-wrap"><input id="biAmt" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(BI.amt)}"><span class="cur">ريال</span></label>
+    ${rep.dist ? '<p class="bi-note">فاتورة بالقيمة فقط لا تضيف أصنافاً لمخزون فرع التوزيع.</p>' : ''}
+    <label class="amt-lbl" for="biNote">ملاحظة <small>(اختياري)</small></label>
+    <input class="bi-search" id="biNote" maxlength="200" value="${esc(BI.note)}" style="margin-top:0">
+    <p class="err" id="biErr" role="alert"></p>
+    <button class="btn btn-primary btn-block btn-lg" id="biNext" style="margin-top:8px">مراجعة الفاتورة</button>` : !BZ.items.length ? '<p class="bi-note">لا توجد أصناف بعد. استخدم "قيمة الفاتورة فقط" أو اطلب من الإدارة إضافة أصناف البازل.</p>' : `
     <div class="amt-lbl">الأصناف <small>(اكتب العدد، والفارغ لا يُحسب)</small></div>
     ${BZ.items.length > 8 ? `<input class="bi-search" id="biFind" placeholder="بحث عن صنف…" value="${esc(BI.find)}">` : ''}
     <div id="biItems">${items.map(it => { const q = BI.q[it.id] || ''; return `<div class="bi-it${payNum(q) > 0 ? ' on' : ''}" data-bik="${it.id}">
@@ -1845,9 +1875,11 @@ function renderBInv() {
   if (BI.cf) { el.querySelector('#cfSave').onclick = biCustSave; el.querySelector('#cfCancel').onclick = () => { BI.cf = null; renderBInv(); }; }
   if (!rep) return;
   el.querySelector('#biDate').onchange = e => { BI.date = e.target.value; };
+  el.querySelectorAll('[data-bimode]').forEach(b => b.onclick = () => { BI.mode = b.dataset.bimode; renderBInv(); const a = document.getElementById('biAmt'); if (a) a.focus(); });
+  const ba = el.querySelector('#biAmt'); if (ba) { ba.oninput = () => { BI.amt = ba.value; el.querySelector('#biErr').textContent = ''; }; ba.onkeydown = e => { if (e.key === 'Enter') el.querySelector('#biNext').click(); }; }
   const fd = el.querySelector('#biFind'); if (fd) fd.oninput = () => { BI.find = fd.value; const p = fd.selectionStart; renderBInv(); const n = document.getElementById('biFind'); n.focus(); n.setSelectionRange(p, p); };
   const nt = el.querySelector('#biNote'); if (nt) nt.oninput = () => { BI.note = nt.value; };
-  const upd = () => { const l2 = biLines(); el.querySelector('#biTot').textContent = money(biSum(l2)); el.querySelector('#biCnt').textContent = `${l2.length} صنف`; el.querySelector('#biErr').textContent = ''; };
+  const upd = () => { if (BI.mode === 'amt') return; const l2 = biLines(); el.querySelector('#biTot').textContent = money(biSum(l2)); el.querySelector('#biCnt').textContent = `${l2.length} صنف`; el.querySelector('#biErr').textContent = ''; };
   el.querySelectorAll('[data-biin]').forEach(inp => {
     inp.oninput = () => { BI.q[inp.dataset.biin] = inp.value; inp.closest('.bi-it').classList.toggle('on', payNum(inp.value) > 0); upd(); };
     inp.onfocus = () => inp.select();
@@ -1860,9 +1892,11 @@ function renderBInv() {
   if (nx) nx.onclick = () => {
     const er = el.querySelector('#biErr');
     if (!BI.date || BI.date > BZ.today || BI.date < minD) { er.textContent = 'اختر تاريخاً خلال آخر 30 يوماً'; return; }
+    if (BI.mode === 'amt') { const a = payNum(BI.amt); if (isNaN(a) || a <= 0) { er.textContent = 'اكتب قيمة الفاتورة رقماً أكبر من صفر'; return; } }
+    else {
     const bad = BZ.items.find(it => String(BI.q[it.id] || '').trim() && (isNaN(payNum(BI.q[it.id])) || payNum(BI.q[it.id]) < 0));
     if (bad) { er.textContent = `اكتب عدد "${bad.name}" رقماً فقط`; return; }
-    if (!biLines().length) { er.textContent = 'اكتب عدد صنف واحد على الأقل'; return; }
+    if (!biLines().length) { er.textContent = 'اكتب عدد صنف واحد على الأقل'; return; } }
     BI.step = 'confirm'; renderBInv(); scrollTo({ top: 0, behavior: 'smooth' });
   };
 }
@@ -1870,11 +1904,14 @@ async function submitBInv() {
   if (BI.busy) return; BI.busy = true;
   const btn = document.getElementById('biSend'); btn.disabled = true; btn.textContent = 'جارٍ الإصدار…';
   const ls = biLines(), rep = biRep(BI.rep);
-  const { data, error } = await sb.rpc('bz_inv_create', { p_token: token, p_account: BI.rep, p_date: BI.date, p_lines: ls.map(l => ({ item_id: l.item_id, qty: l.qty })), p_note: BI.note.trim() || null });
+  const am = BI.mode === 'amt', args = { p_token: token, p_account: BI.rep, p_date: BI.date, p_lines: am ? [] : ls.map(l => ({ item_id: l.item_id, qty: l.qty })), p_note: BI.note.trim() || null };
+  if (am) args.p_amount = ls[0].total;
+  let { data, error } = await sb.rpc('bz_inv_create', args);
+  if (error && am && /p_amount|bz_inv_create|schema cache/i.test(error.message || '')) error = { message: 'خيار "قيمة الفاتورة فقط" غير مفعل بعد. اطلب من الإدارة تشغيل ملف التحديث.' };
   BI.busy = false;
   if (error) { const e = document.getElementById('biErr'); if (e) e.textContent = errMsg(error); btn.disabled = false; btn.textContent = 'تأكيد الإصدار'; return; }
   BI.done = { id: data.id, no: data.no, total: Number(data.total), lines: data.lines, account_id: BI.rep, acc_name: rep ? rep.name : '', date: BI.date, note: BI.note.trim(), by: 'branch' };
-  BI.q = {}; BI.note = ''; BI.find = ''; BI.pdf = null; BI.step = 'done';
+  BI.q = {}; BI.amt = ''; BI.note = ''; BI.find = ''; BI.pdf = null; BI.step = 'done';
   await load(); scrollTo({ top: 0, behavior: 'smooth' });
 }
 function renderBList() {
@@ -1920,6 +1957,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-14 أ</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-14 ب</p>
 </body>
 </html>

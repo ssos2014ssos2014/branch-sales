@@ -1424,7 +1424,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-14 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-14 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5661,7 +5661,7 @@ async function bzAction(t) {
   await loadBz(); renderDetail();
 }
 // نافذة فاتورة المندوب (إضافة/تعديل من الإدارة): الأسعار والكميات قابلة للتعديل
-let BZD = null;
+let BZD = null; const BZ_AMT = 'قيمة الفاتورة (بدون أصناف)';
 function openBzDlg(v, bid) {
   const reps = bzReps(bid), lines = v ? (v.lines || []) : [];
   if (v && v.account_id && !reps.some(a => a.id === v.account_id)) { const a = S.accounts.find(x => x.id === v.account_id); if (a) reps.push(a); }
@@ -5670,12 +5670,16 @@ function openBzDlg(v, bid) {
   const extra = lines.filter(l => !l.item_id || !items.some(i => i.id === l.item_id));
   BZD = { v, bid };
   $('bzTitle').textContent = v ? `تعديل فاتورة المندوب رقم ${v.inv_no}` : 'فاتورة مبيعات جديدة للمندوب';
-  const row = (id, name, p, qq, editName) => `<tr data-bzl="${id || ''}" data-name="${esc(name)}"><td class="nm">${editName ? `<input class="in" data-bzn value="${esc(name)}" maxlength="60">` : `<b>${esc(name)}</b>`}</td>
+  const row = (id, name, p, qq, editName, amt) => amt ? `<tr data-bzl="" data-amt="1" data-name="${esc(BZ_AMT)}" class="bzd-amt"><td class="nm"><b>${esc(BZ_AMT)}</b></td>
+    <td class="n"><input class="in n sm ds-price" data-bzp value="${p}" inputmode="decimal" dir="ltr" placeholder="المبلغ"></td><td class="n"><input type="hidden" data-bzq value="1">—</td><td class="n num" data-bzt></td></tr>`
+    : `<tr data-bzl="${id || ''}" data-name="${esc(name)}"><td class="nm">${editName ? `<input class="in" data-bzn value="${esc(name)}" maxlength="60">` : `<b>${esc(name)}</b>`}</td>
     <td class="n"><input class="in n sm ds-price" data-bzp value="${p}" inputmode="decimal" dir="ltr"></td><td class="n"><input class="in n sm" data-bzq value="${qq}" inputmode="decimal" dir="ltr" placeholder="0"></td><td class="n num" data-bzt></td></tr>`;
+  const amtL = extra.find(l => l.amt);
   $('bzBody').innerHTML = `<div class="sp2"><label class="field"><span>المندوب</span><select class="in" id="bzRep">${reps.map(a => `<option value="${a.id}"${v && v.account_id === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label class="field"><span>التاريخ</span><input class="in" type="date" id="bzDate" max="${S.today}" value="${v ? v.inv_date : S.today}"></label></div>
     <div class="tbl-wrap"><table class="ld-tbl bzd-tbl"><thead><tr><th>الصنف</th><th class="n">السعر</th><th class="n">العدد</th><th class="n">الإجمالي</th></tr></thead><tbody>
-      ${items.map(i => row(i.id, i.name, pr[i.id] ?? Number(i.price), q[i.id] ?? '', false)).join('')}${extra.map(l => row(null, l.name, Number(l.price), Number(l.qty), true)).join('')}</tbody></table></div>
+      ${items.map(i => row(i.id, i.name, pr[i.id] ?? Number(i.price), q[i.id] ?? '', false)).join('')}${extra.filter(l => !l.amt).map(l => row(null, l.name, Number(l.price), Number(l.qty), true)).join('')}${row(null, BZ_AMT, amtL ? r2c(Number(amtL.price) * Number(amtL.qty)) : '', 1, false, true)}</tbody></table></div>
+    <p class="muted" style="font-size:12.5px;margin:4px 0 0">"${esc(BZ_AMT)}": اكتب المبلغ لفاتورة بالقيمة فقط بدون أصناف (لا تدخل مخزون فرع التوزيع).</p>
     <div class="bzd-tot"><span id="bzCnt"></span><span class="num" id="bzTot"></span></div>
     <label class="field"><span>ملاحظة (اختياري)</span><input class="in" id="bzNote" maxlength="200" value="${esc((v && v.note) || '')}"></label>`;
   $('bzDel').hidden = !v; $('bzStatus').textContent = ''; $('bzSave').disabled = false; bzCalc(); $('bzDlg').showModal();
@@ -5685,7 +5689,9 @@ function bzRead() {
   document.querySelectorAll('#bzBody [data-bzl]').forEach(r => {
     const qs = r.querySelector('[data-bzq]').value.trim(); if (!qs) return;
     const qn = parseAmount(qs), p = parseAmount(r.querySelector('[data-bzp]').value || '0'), nI = r.querySelector('[data-bzn]'), name = nI ? nI.value.trim() : r.dataset.name;
+    if (r.dataset.amt && !r.querySelector('[data-bzp]').value.trim()) return;
     if (isNaN(qn) || qn < 0 || isNaN(p) || p < 0 || !name) { bad = bad || `تحقق من العدد والسعر لـ "${name || 'صنف'}"`; return; }
+    if (r.dataset.amt) { if (p > 0) out.push({ item_id: null, name: BZ_AMT, qty: 1, price: p, amt: true }); return; }
     if (qn > 0) out.push({ item_id: r.dataset.bzl ? Number(r.dataset.bzl) : null, name, qty: qn, price: p });
   });
   return { out, bad };
@@ -5693,11 +5699,11 @@ function bzRead() {
 function bzCalc() {
   document.querySelectorAll('#bzBody [data-bzl]').forEach(r => { const qn = parseAmount(r.querySelector('[data-bzq]').value || '0'), p = parseAmount(r.querySelector('[data-bzp]').value || '0');
     r.querySelector('[data-bzt]').textContent = qn > 0 && p >= 0 ? money(r2c(qn * p)) : ''; });
-  const { out } = bzRead(); $('bzCnt').textContent = `${out.length} صنف`; $('bzTot').textContent = money(r2c(out.reduce((a, l) => a + r2c(l.qty * l.price), 0)));
+  const { out } = bzRead(); $('bzCnt').textContent = out.some(l => l.amt) ? `${out.length - 1} صنف + قيمة` : `${out.length} صنف`; $('bzTot').textContent = money(r2c(out.reduce((a, l) => a + r2c(l.qty * l.price), 0)));
 }
 async function saveBz(e) {
   e.preventDefault(); const st = $('bzStatus'), { out, bad } = bzRead();
-  if (bad) { st.textContent = bad; return; } if (!out.length) { st.textContent = 'اكتب عدد صنف واحد على الأقل'; return; }
+  if (bad) { st.textContent = bad; return; } if (!out.length) { st.textContent = 'اكتب عدد صنف واحد على الأقل، أو قيمة الفاتورة بدون أصناف'; return; }
   const d = $('bzDate').value; if (!d || d > S.today) { st.textContent = 'اختر التاريخ'; return; }
   if (!$('bzRep').value) { st.textContent = 'اختر المندوب'; return; }
   $('bzSave').disabled = true;
