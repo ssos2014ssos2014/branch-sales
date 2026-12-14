@@ -359,6 +359,12 @@
   .bi-bdg, .bi-rep img.bi-bdg { display: block; height: 24px; width: auto; margin: 4px auto 0; border-radius: 5px; background: #fff; border: 0; object-fit: contain; }
   .pdf .bi-bdg { display: inline-block; height: 24px; margin: 0 4px; vertical-align: middle; }
   .bi-rep[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+  .bi-rep.bi-add { border-style: dashed; border-color: #16a34a; color: #15803d; background: #f0fdf4; } .bi-rep.bi-add .ph { color: #16a34a; font-weight: 800; background: #fff; }
+  .bi-rep.bi-add[aria-pressed="true"] { background: #15803d; color: #fff; border-style: solid; }
+  .bi-rep .bi-ph { display: block; font-size: 11.5px; opacity: .75; font-weight: 500; }
+  .bi-cf { border: 1.5px solid #86efac; background: #f0fdf4; border-radius: 14px; padding: 12px; margin-top: 10px; }
+  .bi-ci { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bg); font-size: 13.5px; }
+  .adm-bar { position: sticky; top: 0; z-index: 50; background: #4338ca; color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 7px 10px; border-radius: 0 0 12px 12px; margin-bottom: 8px; }
   .bi-search { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font: inherit; margin: 10px 0 4px; }
   .bi-it { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .bi-it:last-child { border-bottom: 0; }
@@ -433,6 +439,9 @@
 <script src="receipt.js"></script>
 <script>
 const token = new URLSearchParams(location.search).get('t');
+// فتح من لوحة الإدارة (شاشة الموظف): شريط تنبيه فقط، والصلاحيات نفس رابط الموظف
+const ADM = new URLSearchParams(location.search).get('admin') === '1';
+if (ADM) document.addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.className = 'adm-bar'; d.textContent = '👁 معاينة الإدارة: هذه شاشة الموظف كما يراها من رابطه — أي إدخال هنا يُسجَّل باسم الفرع'; document.body.prepend(d); });
 const root = document.getElementById('root');
 let SPL = { s: {}, c: {} }, CSPL = { s: {}, c: {} }, SP2 = { cash: '', bank: '' }, CSP2 = { cash: '', bank: '' };
 let EXP = [], CEXP = [];
@@ -447,7 +456,7 @@ function fatal(title, msg) {
 async function load() {
   const { data, error } = await sb.rpc('branch_info', { p_token: token });
   if (error) { fatal('تعذّر فتح صفحة الفرع', errMsg(error)); return; }
-  if (data && data.invoice_mode) { location.replace('invoice.html?t=' + encodeURIComponent(token)); return; }
+  if (data && data.invoice_mode) { location.replace('invoice.html?t=' + encodeURIComponent(token) + (ADM ? '&admin=1' : '')); return; }
   info = data; map = {};
   for (const e of info.entries) map[e.date] = e;
   XCFG = null;
@@ -1743,7 +1752,7 @@ async function shareSalesReport(d, btn) {
 //  فاتورة مبيعات للمناديب (البازل): مستقلة عن تقرير المبيعات اليومي، في أي وقت وأكثر من مرة في اليوم
 //  تُضاف لمبيعات البازل وعلى حساب المندوب، وفاتورة فرع التوزيع تدخل مخزونه بنفس الأصناف والكميات والأسعار
 // =====================================================================
-const BI = { rep: null, date: null, note: '', q: {}, find: '', step: 'form', done: null, busy: false, pdf: null };
+const BI = { rep: null, date: null, note: '', q: {}, find: '', step: 'form', done: null, busy: false, pdf: null, cf: null };
 const hijriD = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
 const biRep = id => (BZ.reps || []).find(r => r.id === Number(id));
 const biItem = id => (BZ.items || []).find(i => i.id === Number(id));
@@ -1753,7 +1762,27 @@ function biLines() {
   return out;
 }
 const biSum = ls => r2(ls.reduce((a, l) => a + l.total, 0));
-const repIcon = r => r.logo ? `<img src="${esc(r.logo)}" alt="">` : '<span class="ph">🧑‍💼</span>';
+const repIcon = r => r.logo ? `<img src="${esc(r.logo)}" alt="">` : `<span class="ph">${r.cust ? '👤' : '🧑‍💼'}</span>`;
+// نموذج إضافة/تعديل عميل (يحفظ في حسابات البازل ويظهر مع المناديب)
+function biCustForm() {
+  const c = BI.cf; if (!c) return '';
+  return `<div class="bi-cf" id="biCf"><b>${c.id ? '✎ تعديل بيانات العميل' : '＋ عميل جديد'}</b>
+    <label class="amt-lbl" for="cfName">اسم العميل</label><input class="bi-search" id="cfName" maxlength="80" value="${esc(c.name || '')}" placeholder="مثل: محل الأمل" style="margin-top:0">
+    <label class="amt-lbl" for="cfPhone">رقم الجوال <small>(اختياري)</small></label><input class="bi-search" id="cfPhone" maxlength="30" inputmode="tel" dir="ltr" value="${esc(c.phone || '')}" placeholder="05xxxxxxxx" style="margin-top:0">
+    <label class="amt-lbl" for="cfNote">العنوان / ملاحظة <small>(اختياري)</small></label><input class="bi-search" id="cfNote" maxlength="300" value="${esc(c.note || '')}" style="margin-top:0">
+    <p class="err" id="cfErr" role="alert"></p>
+    <div class="row2" style="margin-top:8px"><button class="btn btn-primary" id="cfSave">${c.id ? 'حفظ التعديل' : 'حفظ العميل'}</button><button class="btn btn-ghost" id="cfCancel">إلغاء</button></div></div>`;
+}
+async function biCustSave() {
+  const g = id => document.getElementById(id).value, name = g('cfName').trim(), btn = document.getElementById('cfSave'), er = document.getElementById('cfErr');
+  BI.cf = { ...BI.cf, name: g('cfName'), phone: g('cfPhone'), note: g('cfNote') };
+  if (name.length < 2) { er.textContent = 'اكتب اسم العميل'; return; }
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+  const { data, error } = await sb.rpc('bz_cust_save', { p_token: token, p_id: BI.cf.id || null, p_name: name, p_phone: g('cfPhone'), p_note: g('cfNote') });
+  if (error) { btn.disabled = false; btn.textContent = BI.cf.id ? 'حفظ التعديل' : 'حفظ العميل'; er.textContent = /bz_cust_save|schema cache/i.test(error.message || '') ? 'الميزة غير مفعلة بعد. اطلب من الإدارة تشغيل ملف التحديث.' : (error.message || 'تعذّر الحفظ'); return; }
+  const r = await sb.rpc('bz_data', { p_token: token }); if (!r.error && r.data) { BZ = r.data; REPS = new Set(BZ.reps.map(x => x.id)); }
+  toast(BI.cf.id ? 'تم تعديل بيانات العميل' : `تمت إضافة العميل ${data.name}`); BI.rep = data.id; BI.cf = null; renderBInv(); renderBList();
+}
 function renderBInv() {
   const el = document.getElementById('bform'); if (!el) return;
   if (!BI.date) BI.date = BZ.today;
@@ -1789,10 +1818,13 @@ function renderBInv() {
   }
   BI.step = 'form';
   const minD = addDays(BZ.today, -30), f = BI.find.trim(), items = BZ.items.filter(i => !f || i.name.includes(f));
-  el.innerHTML = `<h2>فاتورة مبيعات للمناديب</h2>
-    <p class="muted" style="font-size:13px;margin:2px 0 10px">مستقلة عن تقرير المبيعات اليومي: أصدرها في أي وقت وأكثر من مرة في اليوم. تُضاف لمبيعات البازل وعلى حساب المندوب.</p>
-    <div class="bi-reps">${BZ.reps.map(r => `<button class="bi-rep" data-birep="${r.id}" aria-pressed="${BI.rep === r.id}">${repIcon(r)}<span>${nameHtml(r.name)}${r.badge ? `<img class="bi-bdg" src="${esc(r.badge)}" alt="">` : ''}</span></button>`).join('')}</div>
-    ${!rep ? '<p class="muted" style="text-align:center;margin:14px 0 4px">اختر المندوب لإصدار الفاتورة</p>' : `
+  el.innerHTML = `<h2>فاتورة مبيعات للمناديب والعملاء</h2>
+    <p class="muted" style="font-size:13px;margin:2px 0 10px">مستقلة عن تقرير المبيعات اليومي: أصدرها في أي وقت وأكثر من مرة في اليوم. تُضاف لمبيعات البازل وعلى حساب المندوب أو العميل.</p>
+    <div class="bi-reps">${BZ.reps.map(r => `<button class="bi-rep${r.cust ? ' cust' : ''}" data-birep="${r.id}" aria-pressed="${BI.rep === r.id}">${repIcon(r)}<span>${nameHtml(r.name)}${r.badge ? `<img class="bi-bdg" src="${esc(r.badge)}" alt="">` : ''}${r.cust && r.phone ? `<small class="bi-ph" dir="ltr">${esc(r.phone)}</small>` : ''}</span></button>`).join('')}
+      <button class="bi-rep bi-add" id="biCAdd" aria-pressed="${!!(BI.cf && !BI.cf.id)}"><span class="ph">＋</span><span>إضافة عميل</span></button></div>
+    ${biCustForm()}
+    ${rep && rep.cust && !BI.cf ? `<div class="bi-ci"><span>👤 <b>${esc(rep.name)}</b>${rep.phone ? ` · <span dir="ltr">${esc(rep.phone)}</span>` : ''}${rep.note ? ` · ${esc(rep.note)}` : ''}</span><button class="btn btn-ghost btn-sm" id="biCEdit">✎ تعديل البيانات</button></div>` : ''}
+    ${!rep ? '<p class="muted" style="text-align:center;margin:14px 0 4px">اختر المندوب أو العميل لإصدار الفاتورة</p>' : `
     <label class="amt-lbl" for="biDate">تاريخ الفاتورة</label>
     <input class="bi-search" type="date" id="biDate" min="${minD}" max="${BZ.today}" value="${esc(BI.date)}" style="margin-top:0">
     ${!BZ.items.length ? '<p class="bi-note">لا توجد أصناف بعد. اطلب من الإدارة إضافة أصناف البازل.</p>' : `
@@ -1807,7 +1839,10 @@ function renderBInv() {
     <input class="bi-search" id="biNote" maxlength="200" value="${esc(BI.note)}" style="margin-top:0">
     <p class="err" id="biErr" role="alert"></p>
     <button class="btn btn-primary btn-block btn-lg" id="biNext" style="margin-top:8px">مراجعة الفاتورة</button>`}`}`;
-  el.querySelectorAll('[data-birep]').forEach(b => b.onclick = () => { BI.rep = Number(b.dataset.birep); renderBInv(); });
+  el.querySelectorAll('[data-birep]').forEach(b => b.onclick = () => { BI.rep = Number(b.dataset.birep); BI.cf = null; renderBInv(); });
+  el.querySelector('#biCAdd').onclick = () => { BI.cf = BI.cf && !BI.cf.id ? null : { id: null, name: '', phone: '', note: '' }; renderBInv(); const n = document.getElementById('cfName'); if (n) { n.focus(); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+  const ce = el.querySelector('#biCEdit'); if (ce) ce.onclick = () => { BI.cf = { id: rep.id, name: rep.name, phone: rep.phone || '', note: rep.note || '' }; renderBInv(); };
+  if (BI.cf) { el.querySelector('#cfSave').onclick = biCustSave; el.querySelector('#cfCancel').onclick = () => { BI.cf = null; renderBInv(); }; }
   if (!rep) return;
   el.querySelector('#biDate').onchange = e => { BI.date = e.target.value; };
   const fd = el.querySelector('#biFind'); if (fd) fd.oninput = () => { BI.find = fd.value; const p = fd.selectionStart; renderBInv(); const n = document.getElementById('biFind'); n.focus(); n.setSelectionRange(p, p); };
@@ -1885,6 +1920,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-07 أ</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-14 أ</p>
 </body>
 </html>

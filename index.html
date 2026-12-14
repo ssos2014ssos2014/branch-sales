@@ -1281,7 +1281,7 @@
 
   /* ---- التفاصيل ---- */
   .detail-head { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
-  .detail-head h2 { font-size: 24px; }
+  .detail-head h2 { font-size: 24px; } .emp-btn { margin-inline-start: auto; background: #eef2ff; border-color: #6366f1; color: #4338ca; text-decoration: none; }
   .detail-sum { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; align-items: flex-start; }
   .pill { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 14px; }
   .pill span { display: block; font-size: 13px; color: var(--muted); }
@@ -1424,7 +1424,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-12 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-14 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -7441,7 +7441,8 @@ function renderDetail() {
   const colFoot = b => `<td class="n">${money(branchTotal(b.id))}</td>${b.credit ? `<td class="n col">${money(branchCol(b.id))}</td>` : ''}`;
 
   $('detail').innerHTML = `
-    <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name) + (g.merge ? '' : badgeImg(badgeOf(g.branches), 'd-bdg'))}</h2></div>
+    <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name) + (g.merge ? '' : badgeImg(badgeOf(g.branches), 'd-bdg'))}</h2>
+      ${!all && !VIEW && !g.merge ? g.branches.filter(b => b.token).map(b => `<a class="btn btn-sm emp-btn" href="${esc(branchUrl(b) + '&admin=1')}" target="_blank" rel="noopener" title="يفتح شاشة الموظف كأنك داخل من رابطه">👁 شاشة الموظف${g.branches.length > 1 ? `: ${esc(label(b))}` : ''}</a>`).join('') : ''}</div>
     ${detailFinance(brs)}
     <div class="detail-sum">
       <div class="pill main"><span>${anyCredit && allCredit ? 'إجمالي المبيعات (آجل)' : 'الإجمالي'}</span><b>${money(total)}${R}</b></div>
