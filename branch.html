@@ -362,6 +362,10 @@
   .bi-rep.bi-add { border-style: dashed; border-color: #16a34a; color: #15803d; background: #f0fdf4; } .bi-rep.bi-add .ph { color: #16a34a; font-weight: 800; background: #fff; }
   .bi-rep.bi-add[aria-pressed="true"] { background: #15803d; color: #fff; border-style: solid; }
   .bi-rep .bi-ph { display: block; font-size: 11.5px; opacity: .75; font-weight: 500; }
+  .xc-r { display: grid; grid-template-columns: 1fr 110px 34px; gap: 6px; margin-top: 8px; align-items: center; }
+  .xc-r select, .xc-r input { height: 44px; border: 1.5px solid var(--line); border-radius: 10px; padding: 0 8px; font: inherit; background: #fff; min-width: 0; } .xc-r input { text-align: center; font-weight: 700; }
+  .xc-x { height: 34px; width: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); font-size: 18px; }
+  .xc-add { margin-top: 10px; border: 1.5px dashed #16a34a !important; color: #15803d; width: 100%; }
   .bzday { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 13.5px; }
   .bzday .t, .bzday .g { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .bzday .g { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #93c5fd; font-weight: 700; } .bzday .g b { font-size: 18px; color: #1d4ed8; }
   .bzday small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; } .bz-mini { color: #1d4ed8 !important; }
@@ -446,8 +450,9 @@
 const token = new URLSearchParams(location.search).get('t');
 // فتح من لوحة الإدارة (شاشة الموظف): شريط تنبيه فقط، والصلاحيات نفس رابط الموظف
 const ADM = new URLSearchParams(location.search).get('admin') === '1';
-if (ADM) document.addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.className = 'adm-bar'; d.textContent = '👁 معاينة الإدارة: هذه شاشة الموظف كما يراها من رابطه — أي إدخال هنا يُسجَّل باسم الفرع'; document.body.prepend(d); });
+if (ADM) document.addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.className = 'adm-bar'; d.innerHTML = '<a href="index.html" onclick="if (window.opener && !window.opener.closed) { try { window.opener.focus(); window.close(); return false; } catch (e) {} } return true;" style="display:inline-block;background:#fff;color:#4338ca;font-weight:800;text-decoration:none;border-radius:999px;padding:4px 12px;margin-inline-end:8px">→ رجوع للوحة</a><span>👁 معاينة الإدارة: شاشة الموظف كما يراها من رابطه — أي إدخال هنا يُسجَّل باسم الفرع</span>'; document.body.prepend(d); });
 const root = document.getElementById('root');
+let XC = [];   // عملاء الفواتير المضافون من المبيعات اليومية: [{id, amt}] ← فاتورة بالقيمة لكل عميل عند الإرسال
 let SPL = { s: {}, c: {} }, CSPL = { s: {}, c: {} }, SP2 = { cash: '', bank: '' }, CSP2 = { cash: '', bank: '' };
 let EXP = [], CEXP = [];
 const salesPay = () => !!(info && info.sales_pay && !info.credit);
@@ -716,17 +721,39 @@ function renderCal() {
 }
 
 // فواتير المناديب والعملاء (البازل) لنفس اليوم: تُضاف تلقائياً لإجمالي مبيعات اليوم
+const xcOn = () => !!(info && info.credit && BZ && (BZ.reps || []).length);
+const xcList = () => XC.map(x => ({ ...x, a: payNum(x.amt), r: (BZ.reps || []).find(r => r.id === x.id) })).filter(x => x.r && !isNaN(x.a) && x.a > 0);
+const xcSum = () => r2(xcList().reduce((t, x) => t + x.a, 0));
+function xcHtml() {
+  if (!xcOn()) return '';
+  return `<div class="spl xc" id="xcBox"><div class="spl-h"><span>فواتير عملاء آخرين</span><small>تصدر لكل عميل فاتورة تلقائياً</small></div>
+    ${XC.map((x, i) => `<div class="xc-r"><select data-xcs="${i}" aria-label="العميل"><option value="">اختر العميل…</option>${BZ.reps.map(r => `<option value="${r.id}"${x.id === r.id ? ' selected' : ''}${XC.some((y, j) => j !== i && y.id === r.id) ? ' disabled' : ''}>${esc(r.name)}</option>`).join('')}</select>
+      <input data-xca="${i}" inputmode="decimal" autocomplete="off" placeholder="0" dir="ltr" value="${esc(x.amt)}" aria-label="مبلغ الفاتورة"><button type="button" class="xc-x" data-xcx="${i}" aria-label="إزالة">×</button></div>`).join('')}
+    <button type="button" class="btn btn-ghost btn-sm xc-add" id="xcAdd">＋ إضافة عميل آخر</button>
+    <p class="spl-hint" style="margin-top:8px">اختر من عملاء الفواتير واكتب المبلغ: عند إرسال المبيعات تصدر له فاتورة بنفس التاريخ تلقائياً (كأنها من تبويب "فاتورة مبيعات") وتُضاف لإجمالي مبيعات اليوم. لا تضف مبلغه في خانة المبيعات أعلاه.</p></div>`;
+}
+function bindXc(el) {
+  const box = el.querySelector('#xcBox'); if (!box) return;
+  const upd = () => { const bt = el.querySelector('#bzDayTot'); if (bt) { bzDayRefresh(el); } };
+  box.querySelector('#xcAdd').onclick = () => { XC.push({ id: null, amt: '' }); rerenderXc(el); const s2 = el.querySelector(`[data-xcs="${XC.length - 1}"]`); if (s2) s2.focus(); };
+  box.querySelectorAll('[data-xcs]').forEach(sel => sel.onchange = () => { XC[sel.dataset.xcs].id = sel.value ? Number(sel.value) : null; rerenderXc(el); const a = el.querySelector(`[data-xca="${sel.dataset.xcs}"]`); if (a) a.focus(); });
+  box.querySelectorAll('[data-xca]').forEach(inp => inp.oninput = () => { XC[inp.dataset.xca].amt = inp.value; el.querySelector('#formErr').textContent = ''; bzDayRefresh(el); });
+  box.querySelectorAll('[data-xcx]').forEach(b => b.onclick = () => { XC.splice(Number(b.dataset.xcx), 1); rerenderXc(el); });
+}
+function rerenderXc(el) { const box = el.querySelector('#xcBox'); if (!box) return; box.outerHTML = xcHtml(); bindXc(el); bzDayRefresh(el); }
+function bzDayRefresh(el) { const w = el.querySelector('#bzDayW'); if (w) w.innerHTML = bzDayHtml(selected, parseAmount(amountStr || '0'), xcSum()); }
 function bzDay(d) {
   if (!BZ || !d) return null; const v = (BZ.invoices || []).filter(x => x.date === d); if (!v.length) return null;
   const by = {}; for (const x of v) by[x.acc_name || ''] = r2((by[x.acc_name || ''] || 0) + Number(x.total));
   return { n: v.length, sum: r2(v.reduce((a, x) => a + Number(x.total), 0)), by: Object.entries(by) };
 }
-function bzDayHtml(d, amt) {
-  const z = bzDay(d); if (!z) return '';
+function bzDayHtml(d, amt, extra = 0) {
+  const z = bzDay(d) || (extra > 0 ? { n: 0, sum: 0, by: [] } : null); if (!z) return '';
   const a = isNaN(amt) ? 0 : amt;
-  return `<div class="bzday" id="bzDay"><div class="t"><span>🧾 فواتير المناديب والعملاء لهذا اليوم (${z.n})</span><b class="num">+ ${money(z.sum)}</b></div>
-    <small>${z.by.map(([n, s]) => `${esc(n)}: ${money(s)}`).join(' · ')}</small>
-    <div class="g"><span>إجمالي مبيعات اليوم</span><b class="num" id="bzDayTot">${money(r2(a + z.sum))}</b></div><small>= المبيعات المدخلة + الفواتير (تُضاف تلقائياً)</small></div>`;
+  return `<div class="bzday" id="bzDay">${z.n ? `<div class="t"><span>🧾 فواتير المناديب والعملاء لهذا اليوم (${z.n})</span><b class="num">+ ${money(z.sum)}</b></div>
+    <small>${z.by.map(([n, s]) => `${esc(n)}: ${money(s)}`).join(' · ')}</small>` : ''}
+    ${extra > 0 ? `<div class="t"><span>🧾 فواتير ستصدر مع هذا الإرسال</span><b class="num">+ ${money(extra)}</b></div>` : ''}
+    <div class="g"><span>إجمالي مبيعات اليوم</span><b class="num" id="bzDayTot">${money(r2(a + z.sum + extra))}</b></div><small>= المبيعات المدخلة + الفواتير (تُضاف تلقائياً)</small></div>`;
 }
 function renderForm() {
   const el = document.getElementById('form');
@@ -735,12 +762,14 @@ function renderForm() {
       <h2 style="font-size:20px">تم إرسال المبيعات</h2>
       <p class="muted" style="margin:4px 0 16px">${esc(fmtLong(lastDone.date))}: ${info.credit
         ? `المبيعات ${money(lastDone.amount)} ريال، التحصيل ${money(lastDone.collected)} ريال${lastDone.collected ? ` (${PAY_KEYS.filter(k => lastDone.pay[k]).map(k => PAY_TTL[k] + ' ' + money(lastDone.pay[k])).join('، ')})` : ''}`
-        : `${money(lastDone.amount)} ريال`}</p>${info.credit ? bzDayHtml(lastDone.date, Number(lastDone.amount)) : ''}
+        : `${money(lastDone.amount)} ريال`}</p>${lastDone.inv && lastDone.inv.length ? `<div class="spl-sum" style="margin-bottom:8px"><span>صدرت فواتير:</span> ${lastDone.inv.map(v => `${esc(v.acc_name)} رقم ${esc(String(v.no))} (${money(v.total)})`).join('، ')}</div>
+        ${lastDone.inv.map((v, i) => `<button class="btn btn-ghost btn-block" data-xpdf="${i}" style="margin-bottom:6px">إرسال فاتورة ${esc(v.acc_name)} PDF</button>`).join('')}` : ''}${lastDone.invErr && lastDone.invErr.length ? `<p class="err">تعذّر إصدار: ${esc(lastDone.invErr.join('، '))} — أصدرها من تبويب "فاتورة مبيعات"</p>` : ''}${info.credit ? bzDayHtml(lastDone.date, Number(lastDone.amount)) : ''}
       ${info.sales_link ? `<button class="btn btn-wa btn-block btn-lg" id="salesShare">إرسال تقرير المبيعات على قروب الواتساب</button>
         <p class="muted" style="font-size:13px;margin:6px 0 12px">رسالة مختصرة بتاريخ يوم المبيعات ${esc(fmtShort(lastDone.date))}</p>` : ''}
       ${info.credit && lastDone.collected > 0 && window.Receipt ? `<button class="btn btn-wa btn-block" id="rcShare" style="margin-bottom:8px">إرسال سند التحصيل للواتساب</button>` : ''}
       <button class="btn btn-ghost btn-block" id="again">إدخال يوم آخر</button></div>`;
     el.querySelector('#again').onclick = () => { step = 'form'; renderForm(); };
+    el.querySelectorAll('[data-xpdf]').forEach(b => { let f = null; const v = lastDone.inv[Number(b.dataset.xpdf)]; b.onclick = () => sharePrepared(b, () => biPdf(v), () => f, x => { f = x; }, 'sales'); });
     const rs = el.querySelector('#rcShare'); if (rs) { const d = lastDone.date; rs.onclick = () => { const e = map[d]; if (e) Receipt.send(bRcpt(e), rs, info.sales_link); }; }
     const ss = el.querySelector('#salesShare');
     if (ss) { const d = lastDone.date; ss.onclick = () => shareSalesReport(d, ss); }
@@ -753,7 +782,7 @@ function renderForm() {
       <p style="font-weight:600;margin-top:6px">${esc(fmtLong(selected))}</p>
       ${info.credit
         ? `<div class="pair"><div><span>المبيعات (آجل)</span><b class="num">${money(amt)}</b></div><div><span>مجموع التحصيل</span><b class="num">${money(col)}</b></div></div>
-           ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}${bzDayHtml(selected, amt)}`
+           ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}${xcList().length ? `<div class="spl-sum"><span>فواتير ستصدر تلقائياً:</span> ${xcList().map(x => `${esc(x.r.name)} ${money(x.a)}`).join('، ')}</div>` : ''}${bzDayHtml(selected, amt, xcSum())}`
         : `<p class="big num">${money(amt)} <span class="cur">ريال</span></p>${salesPay() ? (() => { const ex = expCalc(null, '', EXP, payNum(SP2.cash) || 0); return `<div class="pay-sum">نقدي <b class="num">${money(payNum(SP2.cash) || 0)}</b> · بنكي <b class="num">${money(payNum(SP2.bank) || 0)}</b></div>
           ${ex.items.length ? `<div class="exp-conf">${ex.items.map(x => `<div><span>${esc(expLbl(x))}</span><b class="num">${money(x.a)}</b></div>`).join('')}<div class="t"><span>إجمالي المصروفات</span><b class="num">${money(ex.sum)}</b></div></div>` : ''}
           <div class="net-box sm${ex.net < -0.004 ? ' cust' : ''}"><span>صافي المبلغ النقدي المسلم</span><b class="num">${ex.net < 0 ? '−' + money(-ex.net) : money(ex.net)}</b><small>ريال</small></div>${custHtml(ex.ci)}`; })() : ''}`}
@@ -783,8 +812,9 @@ function renderForm() {
     <label class="amount-wrap"><span class="sr">${info.credit ? 'المبيعات الآجلة' : 'إجمالي المبيعات'}</span>
       <input id="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(amountStr)}">
       <span class="cur">ريال</span></label>`}
-    ${info.credit ? bzDayHtml(selected, parseAmount(amountStr || '0')) : ''}
+    ${info.credit ? `<div id="bzDayW">${bzDayHtml(selected, parseAmount(amountStr || '0'), xcSum())}</div>` : ''}
     ${hasAcc() && !colOnly() ? splitHtml('sp', SPL.s, 'توزيع المبيعات على الفروع', 'قيمة فاتورة كل فرع') : ''}
+    ${xcHtml()}
     ${info.credit ? `<div class="amt-lbl">التحصيل <small>(المبالغ المستلمة اليوم، اترك الفارغ إذا لا يوجد)</small></div>
     ${payFields('p', PAY)}${hasAcc() ? splitHtml('sc', SPL.c, COL_T(), 'المبلغ المحصّل من كل فرع') : ''}` : ''}
     <p class="err" id="formErr" role="alert"></p>
@@ -793,7 +823,8 @@ function renderForm() {
   const firstSp = hasAcc() ? el.querySelector('#sp-spl input') : null, firstSc = hasAcc() ? el.querySelector('#sc-spl input') : null;
   const totS = () => parseAmount(amountStr), totC = () => colValue();
   inp.oninput = () => { amountStr = inp.value; el.querySelector('#formErr').textContent = ''; if (firstSp) splitCalc(el, 'sp', totS(), SPL.s, 'المبيعات');
-    const bt = el.querySelector('#bzDayTot'), z = bzDay(selected); if (bt && z) { const a = parseAmount(amountStr || '0'); bt.textContent = money(r2((isNaN(a) ? 0 : a) + z.sum)); } };
+    bzDayRefresh(el); };
+  bindXc(el);
   inp.onkeydown = e => { if (e.key === 'Enter') ((firstSp || cinp) ? (firstSp || cinp).focus() : el.querySelector('#nextBtn').click()); };
   if (salesPay()) {
     const sc = el.querySelector('#sCash'), sbk = el.querySelector('#sBank');
@@ -830,6 +861,11 @@ function renderForm() {
     if (hasAcc()) {
       const a = splitCalc(el, 'sp', amt, SPL.s, 'المبيعات'); if (!a.ok) { errEl.textContent = a.msg; return; }
       if (info.credit) { const c = splitCalc(el, 'sc', colValue(), SPL.c, 'التحصيل'); if (!c.ok) { errEl.textContent = c.msg; return; } }
+    }
+    if (xcOn()) {
+      const badX = XC.find(x => (x.id && !String(x.amt).trim()) || (!x.id && String(x.amt).trim()) || (String(x.amt).trim() && (isNaN(payNum(x.amt)) || payNum(x.amt) <= 0)));
+      if (badX) { errEl.textContent = !badX.id ? 'اختر العميل لكل مبلغ في "فواتير عملاء آخرين"' : 'اكتب مبلغ فاتورة العميل رقماً أكبر من صفر'; return; }
+      if (xcList().length && selected < addDays(BZ.today, -30)) { errEl.textContent = 'فواتير العملاء تصدر فقط لتاريخ خلال آخر 30 يوماً'; return; }
     }
     step = 'confirm'; renderForm();
   };
@@ -1027,7 +1063,12 @@ async function submit() {
   const { error } = await sb.rpc('submit_sale', args);
   busy = false;
   if (error) { toast(errMsg(error), 'err'); step = 'form'; await load(); return; }
-  lastDone = { date: selected, amount: amt, collected: col, pay: pv };
+  lastDone = { date: selected, amount: amt, collected: col, pay: pv, inv: [], invErr: [] };
+  for (const x of (xcOn() ? xcList() : [])) {
+    const r = await sb.rpc('bz_inv_create', { p_token: token, p_account: x.id, p_date: selected, p_lines: [], p_note: 'من إدخال المبيعات اليومية', p_amount: r2(x.a) });
+    if (r.error) lastDone.invErr.push(`${x.r.name}: ${errMsg(r.error)}`); else lastDone.inv.push({ ...r.data, account_id: x.id, acc_name: x.r.name, date: selected, total: Number(r.data.total), by: 'branch', note: 'من إدخال المبيعات اليومية' });
+  }
+  XC = [];
   selected = null; amountStr = ''; colStr = ''; PAY = { cash: '', bank: '', card: '' }; SPL = { s: {}, c: {} }; SP2 = { cash: '', bank: '' }; EXP = []; step = 'done';
   await load();
 }
@@ -1957,6 +1998,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-14 ب</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-14 ج</p>
 </body>
 </html>

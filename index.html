@@ -1424,7 +1424,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-14 ب</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-14 ج</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -7448,7 +7448,7 @@ function renderDetail() {
 
   $('detail').innerHTML = `
     <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name) + (g.merge ? '' : badgeImg(badgeOf(g.branches), 'd-bdg'))}</h2>
-      ${!all && !VIEW && !g.merge ? g.branches.filter(b => b.token).map(b => `<a class="btn btn-sm emp-btn" href="${esc(branchUrl(b) + '&admin=1')}" target="_blank" rel="noopener" title="يفتح شاشة الموظف كأنك داخل من رابطه">👁 شاشة الموظف${g.branches.length > 1 ? `: ${esc(label(b))}` : ''}</a>`).join('') : ''}</div>
+      ${!all && !VIEW && !g.merge ? g.branches.filter(b => b.token).map(b => `<a class="btn btn-sm emp-btn" href="${esc(branchUrl(b) + '&admin=1')}" target="_blank" title="يفتح شاشة الموظف كأنك داخل من رابطه">👁 شاشة الموظف${g.branches.length > 1 ? `: ${esc(label(b))}` : ''}</a>`).join('') : ''}</div>
     ${detailFinance(brs)}
     <div class="detail-sum">
       <div class="pill main"><span>${anyCredit && allCredit ? 'إجمالي المبيعات (آجل)' : 'الإجمالي'}</span><b>${money(total)}${R}</b></div>
