@@ -589,6 +589,30 @@
   .cash-kpis .ck { border-radius: 16px; padding: 16px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 4px; }
   .cash-kpis .ck span { font-size: 13px; color: var(--muted); } .cash-kpis .ck b { font-size: 28px; } .cash-kpis .ck small { font-size: 12px; color: var(--muted); }
   .cash-kpis .c2 b { color: var(--rose); } .cash-kpis .c3 { background: color-mix(in srgb, var(--ok-c) 12%, var(--surface)); border-color: color-mix(in srgb, var(--ok-c) 45%, var(--line)); } .cash-kpis .c3 b { color: var(--ok-c); }
+  .re-btn { background: #ecfeff; border-color: #0891b2; color: #0e7490; } .re-btn:hover, .re-btn.on { background: #cffafe; }
+  .re-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 10px 0 14px; }
+  .re-kpis .pk { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); display: grid; gap: 2px; min-width: 0; } .re-kpis .pk span { font-size: 12.5px; color: var(--muted); } .re-kpis .pk b { font-size: 21px; }
+  .re-kpis .re-i { background: #f0fdf4; border-color: #86efac; } .re-kpis .re-i b { color: #15803d; } .re-kpis .re-e { background: #fef2f2; border-color: #fca5a5; } .re-kpis .re-e b { color: #b91c1c; }
+  @media (max-width: 800px) { .re-kpis { grid-template-columns: repeat(2, 1fr); } }
+  .re-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; } @media (max-width: 860px) { .re-cols { grid-template-columns: 1fr; } }
+  .re-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 14px; min-width: 0; }
+  .re-card.inc { border-color: #86efac; } .re-card.exp { border-color: #fca5a5; } .re-card.debt { border-color: #fdba74; } .re-card.claim { border-color: #93c5fd; }
+  .re-ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; } .re-ch h3 { font-size: 17px; margin: 0; } .re-ch b { font-size: 20px; }
+  .re-card.inc .re-ch h3, .re-card.inc .re-ch b, .re-card.inc .re-tot b { color: #15803d; } .re-card.exp .re-ch h3, .re-card.exp .re-ch b, .re-card.exp .re-tot b { color: #b91c1c; }
+  .re-card.debt .re-ch h3, .re-card.debt .re-ch b { color: #c2410c; } .re-card.claim .re-ch h3, .re-card.claim .re-ch b { color: #1d4ed8; }
+  .re-grp { border-top: 1px dashed var(--line); padding: 10px 0 6px; } .re-gh { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; } .re-gh span { font-weight: 700; }
+  .re-row { display: grid; grid-template-columns: 120px 1fr 30px; gap: 6px; align-items: center; margin-bottom: 6px; } .re-row .in { min-width: 0; }
+  .re-fix .re-row { grid-template-columns: 1fr 130px 30px; } @media (max-width: 500px) { .re-row { grid-template-columns: 96px 1fr 28px; } .re-fix .re-row { grid-template-columns: 1fr 110px 28px; } } .re-fl { font-size: 14px; }
+  .re-amt { text-align: center; font-weight: 700; } .re-card.inc .re-amt { color: #15803d; } .re-card.exp .re-amt { color: #b91c1c; }
+  .re-row .in.saved { border-color: #16a34a; box-shadow: 0 0 0 2px rgba(22,163,74,.2); } .re-row .in.bad { border-color: #dc2626; }
+  .re-add { margin-top: 2px; font-size: 12.5px; } .re-tot { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--line); margin-top: 8px; padding-top: 10px; font-weight: 800; } .re-tot b { font-size: 20px; }
+  .re-prev { background: var(--bg); border-radius: 10px; padding: 6px 10px; font-size: 13px; margin: 0 0 8px; }
+  .re-accadd { display: grid; grid-template-columns: 110px 1fr; gap: 6px; margin-bottom: 10px; padding: 10px; background: var(--bg); border-radius: 12px; } .re-accadd .w { grid-column: 1 / -1; } .re-accadd button { grid-column: 1 / -1; }
+  .re-acc { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; } .re-acc.done { opacity: .7; background: #f8fafc; }
+  .re-at { display: flex; justify-content: space-between; gap: 8px; } .re-at small { display: block; color: var(--muted); font-size: 12.5px; } .re-ab { text-align: left; } .re-ab span { display: block; font-size: 11.5px; color: var(--muted); } .re-ab b { font-size: 18px; }
+  .re-am { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); margin: 6px 0; } .re-am .up { color: #c2410c; } .re-am .dn { color: #15803d; }
+  .re-acts { margin-top: 4px; } .re-acts .in[data-f="amount"] { width: 100px !important; }
+  .re-view table .re-ph td { background: #f8fafc; }
   .cash-sec { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; } .cash-sec h3 { font-size: 16px; margin-bottom: 8px; } .cash-sec h3 small { font-size: 12px; font-weight: 400; }
   .cash-tbl td small { display: block; font-size: 11px; color: var(--muted); } .cash-tbl .exp { color: var(--rose); } .cash-tbl .net { color: var(--ok-c); font-weight: 800; }
   .cash-tbl.days tbody tr { cursor: pointer; } .cash-tbl.days tbody tr:hover, .cash-tbl.days tr.sel { background: color-mix(in srgb, var(--ok-c) 8%, transparent); }
@@ -1348,6 +1372,7 @@
       <button id="bxBtn" class="btn btn-sm edit-only bx-btn">＋ مصروفات / حوالات</button>
       <button id="cxBtn" class="btn btn-sm edit-only cx-btn">مصروفات آجلة</button>
       <button id="gxBtn" class="btn btn-sm edit-only gx-btn">مصروفات عامة</button>
+      <button id="reBtn" class="btn btn-sm edit-only re-btn">🏢 العقار</button>
       <button id="cashBtn" class="btn btn-ghost btn-sm edit-only cash-btn">💵 النقد المسلم</button>
       <button id="repBtn" class="btn btn-ghost btn-sm">التقارير</button>
       <button id="moreBtn" class="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu">الأدوات <span aria-hidden="true">▾</span></button>
@@ -1424,7 +1449,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-14 ج</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-16 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1435,6 +1460,7 @@
     <section id="calc" hidden></section>
     <section id="cashView" class="cash-view" hidden></section>
     <section id="payView" class="pay-view" hidden></section>
+    <section id="reView" class="pay-view re-view" hidden></section>
     <section id="studio" hidden></section>
     <section id="settingsView" hidden>
       <div class="page-head"><button class="back-btn" id="setBack" type="button"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>الإعدادات</h2></div>
@@ -7831,6 +7857,200 @@ async function startPayGuest() {
 }
 
 // =====================================================================
+//  العقار: حسابات العقار الشهرية — مستقلة تماماً عن الفروع (للإدارة + رابط الموظف ?re=TOKEN)
+// =====================================================================
+const REG = new URLSearchParams(location.search).get('re');
+S.re = { month: null, data: null, links: [], linksOk: true, extra: {}, err: '' };
+const reTok = () => REG || null;
+const RE_INC = [['faisal', 'ايداعات فيصل البنكية'], ['transfer', 'حوالات أخرى'], ['cash', 'استلام نقدي']];
+const RE_EXP_LBL = { rent_apt: 'ايجار عقار الشقق', rent_shop: 'ايجار عقار المحلات', elec: 'فواتير الكهرباء', water: 'مصاريف المياه', other: 'مصاريف أخرى' };
+const reItems = cat => ((S.re.data && S.re.data.items) || []).filter(i => i.cat === cat);
+const reSum = cats => r2c(((S.re.data && S.re.data.items) || []).filter(i => cats.includes(i.cat)).reduce((a, i) => a + Number(i.amount), 0));
+const reBal = a => r2c(Number(a.prev) + Number(a.add_m) - Number(a.pay_m));
+const reAccShown = a => a.start_month === S.re.data.month || Math.abs(Number(a.prev)) > 0.004 || (a.moves || []).length;
+async function loadRe() {
+  const R = S.re; if (!R.month) R.month = ymOf(S.today || todayISO());
+  const { data, error } = await sb.rpc('re_data', { p_token: reTok(), p_month: R.month });
+  if (error) throw error;
+  R.data = data; if (data.today) S.today = data.today;
+  if (!REG) { const l = await sb.from('re_links').select('*').order('id', { ascending: false }); R.linksOk = !l.error; R.links = l.data || []; }
+}
+async function reReload() { try { S.re.err = ''; await loadRe(); } catch (e) { S.re.err = errMsg(e); } renderRe(); }
+async function openRe() { S.detail = null; S.wasteView = false; showView('re'); if (!S.re.data) renderRe(); await reReload(); }
+function reTotals() {
+  const inc = reSum(['faisal', 'transfer', 'cash']), exp = reSum(['rent_apt', 'rent_shop', 'elec', 'water', 'other']);
+  const acc = (S.re.data.accounts || []), debt = r2c(acc.filter(a => a.kind === 'debt').reduce((t, a) => t + reBal(a), 0)), claim = r2c(acc.filter(a => a.kind === 'claim').reduce((t, a) => t + reBal(a), 0));
+  return { inc, exp, net: r2c(inc - exp), debt, claim };
+}
+// صف بند: مبلغ + وصف/رقم عداد
+function reRow(it, cat, kind, ph) {
+  const id = it ? it.id : '', amt = it && Number(it.amount) ? Number(it.amount) : '', lbl = it ? it.label : '';
+  return `<div class="re-row" data-reid="${id}" data-recat="${cat}" data-rekind="${kind}">
+    <input class="in re-amt" data-ref="amount" inputmode="decimal" dir="ltr" placeholder="0" value="${amt}" aria-label="القيمة">
+    <input class="in re-lbl" data-ref="label" maxlength="160" placeholder="${esc(ph)}" value="${esc(lbl)}" aria-label="${esc(ph)}">
+    ${id ? `<button class="icon-x sm" data-redel="${id}" aria-label="حذف">×</button>` : '<span></span>'}</div>`;
+}
+function reGroup(cat, title, kind, ph, minRows) {
+  const its = reItems(cat), blanks = Math.max(0, minRows - its.length) + (S.re.extra[cat] || 0);
+  return `<div class="re-grp"><div class="re-gh"><b>${esc(title)}</b><span class="num" data-regt="${cat}">${money(reSum([cat]))}</span></div>
+    ${its.map(i => reRow(i, cat, kind, ph)).join('')}${Array.from({ length: blanks }, () => reRow(null, cat, kind, ph)).join('')}
+    <button class="btn btn-ghost btn-sm re-add" data-readd="${cat}">＋ إضافة</button></div>`;
+}
+function reFixed(cat) {
+  const it = reItems(cat)[0]; if (!it) return '';
+  return `<div class="re-grp re-fix"><div class="re-row" data-reid="${it.id}" data-recat="${cat}" data-rekind="exp"><b class="re-fl">${esc(RE_EXP_LBL[cat])}</b>
+    <input class="in re-amt" data-ref="amount" inputmode="decimal" dir="ltr" placeholder="0" value="${Number(it.amount) || ''}" aria-label="${esc(RE_EXP_LBL[cat])}"><span></span></div></div>`;
+}
+function reAccCard(kind) {
+  const D = S.re.data, m = D.month, debt = kind === 'debt', today = S.today || todayISO();
+  const all = (D.accounts || []).filter(a => a.kind === kind), list = all.filter(reAccShown);
+  const tPrev = r2c(all.reduce((t, a) => t + Number(a.prev), 0)), tBal = r2c(all.reduce((t, a) => t + reBal(a), 0));
+  const payW = debt ? 'سداد' : 'تحصيل';
+  return `<section class="re-card ${debt ? 'debt' : 'claim'}"><div class="re-ch"><h3>${debt ? 'الديون على العقار' : 'مطالبات لصالح العقار'}</h3><b class="num">${money(tBal)}</b></div>
+    ${Math.abs(tPrev) > 0.004 ? `<p class="re-prev">القيمة من الشهر السابق كانت <b class="num">${money(tPrev)}</b> ← الآن <b class="num">${money(tBal)}</b></p>` : ''}
+    <div class="re-accadd" data-reacc="${kind}"><input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="القيمة"><input class="in" data-f="name" maxlength="100" placeholder="${debt ? 'اسم المستحق' : 'اسم الجهة / المطالَب'}">
+      <input class="in w" data-f="descr" maxlength="300" placeholder="الوصف"><button class="btn btn-primary btn-sm" data-reaccadd="${kind}">＋ إضافة ${debt ? 'دين' : 'مطالبة'}</button></div>
+    ${list.map(a => { const bal = reBal(a), done = bal <= 0.004, prevShow = a.start_month < m;
+      return `<div class="re-acc${done ? ' done' : ''}"><div class="re-at"><div><b>${esc(a.name)}</b>${a.descr ? `<small>${esc(a.descr)}</small>` : ''}</div>
+          <div class="re-ab"><span>الرصيد</span><b class="num">${done ? '✓ 0' : money(bal)}</b></div></div>
+        <div class="re-am">${prevShow ? `<span>من الشهر السابق: <b class="num">${money(a.prev)}</b></span>` : ''}${Number(a.add_m) ? `<span class="up">+ زيادة هذا الشهر: <b class="num">${money(a.add_m)}</b></span>` : ''}${Number(a.pay_m) ? `<span class="dn">− ${payW} هذا الشهر: <b class="num">${money(a.pay_m)}</b></span>` : ''}</div>
+        <div class="cp-acts re-acts" data-rea="${a.id}"><input class="in" type="date" data-f="date" value="${today}" aria-label="التاريخ">
+          ${done ? '' : `<button class="btn btn-primary btn-sm" data-repfull="${a.id}">تم ال${payW} (${money(bal)})</button>`}
+          <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="المبلغ">${done ? '' : `<button class="btn btn-ghost btn-sm" data-reppart="${a.id}">${payW} جزئي</button>`}<button class="btn btn-ghost btn-sm" data-repadd="${a.id}">＋ زيادة</button>
+          <button class="btn btn-ghost btn-sm" data-reaccedit="${a.id}">✎</button><button class="icon-x sm" data-reaccdel="${a.id}" aria-label="حذف">×</button></div>
+        ${(a.moves || []).length ? `<div class="cx-pd">${a.moves.map(v => `<span>${esc(fmtShort(v.m_date))}: ${v.kind === 'add' ? '+' : '−'} <b class="num">${money(v.amount)}</b>${v.note ? ` <small>${esc(v.note)}</small>` : ''} <button class="icon-x sm" data-remdel="${v.id}" aria-label="حذف الحركة">×</button></span>`).join('')}</div>` : ''}</div>`; }).join('') || `<p class="muted">لا توجد ${debt ? 'ديون' : 'مطالبات'} مفتوحة.</p>`}
+    <div class="re-tot"><span>الإجمالي${Math.abs(tPrev) > 0.004 ? ` (كان ${money(tPrev)})` : ''}</span><b class="num">${money(tBal)}</b></div></section>`;
+}
+function renderRe() {
+  const el = $('reView'), R = S.re, D = R.data;
+  if (!D) { el.innerHTML = R.err ? `<p class="st-note">${/re_data|schema cache/i.test(R.err) ? 'شغّل ملف realestate.sql في Supabase مرة واحدة.' : esc(R.err)}</p>${REG ? '' : '<button class="back-btn" data-reback="1">→ رجوع للوحة</button>'}` : '<p class="muted">جارٍ التحميل…</p>'; return; }
+  const cur = ymOf(D.today), maxM = ymAdd(cur, 1), T = reTotals();
+  el.innerHTML = `<div class="cash-head pay-head"><div><h2>🏢 العقار — ${esc(ymName(D.month))}</h2><p class="muted">${REG ? `مرحباً ${esc(D.who)} · أدخل إيرادات ومصروفات العقار` : 'حسابات العقار مستقلة تماماً عن الفروع ولا تنعكس على إيراداتها أو مصروفاتها'}</p></div>
+      ${REG ? '' : '<button class="back-btn" data-reback="1"><span aria-hidden="true">→</span> رجوع للوحة</button>'}</div>
+    <div class="pay-bar"><div class="pay-mnav"><button class="btn btn-ghost btn-sm" data-rem="${ymAdd(D.month, -1)}">→ الشهر السابق</button>
+        <select class="in" id="reMonth">${[...new Set([maxM, cur, ...(D.months || [])])].sort().reverse().map(m => `<option value="${m}"${m === D.month ? ' selected' : ''}>${esc(ymName(m))}</option>`).join('')}</select>
+        <button class="btn btn-ghost btn-sm" data-rem="${ymAdd(D.month, 1)}"${D.month >= maxM ? ' disabled' : ''}>الشهر التالي ←</button></div>
+      <div class="pay-acts"><button class="btn btn-wa btn-sm" data-repdf="send">إرسال التقرير PDF</button><button class="btn btn-ghost btn-sm" data-repdf="dl">تنزيل التقرير PDF</button></div></div>
+    <div class="re-kpis" id="reKpis">${reKpis(T)}</div>
+    <div class="re-cols">
+      <section class="re-card inc"><div class="re-ch"><h3>الإيرادات الشهرية</h3><b class="num" data-ret="inc">${money(T.inc)}</b></div>
+        ${RE_INC.map(([c, n]) => reGroup(c, n, 'inc', 'الوصف (اختياري)', 3)).join('')}
+        <div class="re-tot"><span>إجمالي الإيرادات</span><b class="num" data-ret="inc">${money(T.inc)}</b></div></section>
+      <section class="re-card exp"><div class="re-ch"><h3>المصروفات الشهرية</h3><b class="num" data-ret="exp">${money(T.exp)}</b></div>
+        ${reFixed('rent_apt')}${reFixed('rent_shop')}
+        ${reGroup('elec', 'فواتير الكهرباء (رقم العداد وقيمة الفاتورة)', 'exp', 'رقم العداد', 0)}
+        ${reFixed('water')}
+        ${reGroup('other', 'مصاريف أخرى', 'exp', 'الوصف', 2)}
+        <div class="re-tot"><span>إجمالي المصروفات</span><b class="num" data-ret="exp">${money(T.exp)}</b></div></section></div>
+    <div class="re-cols">${reAccCard('debt')}${reAccCard('claim')}</div>
+    ${REG ? '' : reLinksHtml()}`;
+}
+function reKpis(T) {
+  return `<div class="pk re-i"><span>إجمالي الإيرادات</span><b class="num">${money(T.inc)}</b></div><div class="pk re-e"><span>إجمالي المصروفات</span><b class="num">${money(T.exp)}</b></div>
+    <div class="pk"><span>الصافي</span><b class="num" style="color:${T.net < 0 ? '#b91c1c' : '#15803d'}">${T.net < 0 ? negMoney(-T.net) : money(T.net)}</b></div>
+    <div class="pk"><span>الديون على العقار</span><b class="num" style="color:#b91c1c">${money(T.debt)}</b></div><div class="pk"><span>مطالبات لصالح العقار</span><b class="num" style="color:#15803d">${money(T.claim)}</b></div>`;
+}
+function reRefresh() {
+  const T = reTotals(); $('reKpis').innerHTML = reKpis(T);
+  document.querySelectorAll('#reView [data-ret]').forEach(b => { b.textContent = money(T[b.dataset.ret]); });
+  document.querySelectorAll('#reView [data-regt]').forEach(b => { b.textContent = money(reSum([b.dataset.regt])); });
+}
+function reLinksHtml() {
+  const R = S.re, base = location.origin + location.pathname + '?re=';
+  return `<section class="cash-sec"><h3>رابط إدخال للموظف</h3>
+    <p class="muted set-hint">صاحب الرابط يدخل بدون كلمة مرور ويرى صفحة العقار فقط: يدخل الإيرادات والمصروفات والديون والمطالبات وينزّل التقرير. لا يرى أي بيانات أخرى من البرنامج.</p>
+    ${!R.linksOk ? '<p class="st-note">شغّل ملف realestate.sql في Supabase مرة واحدة.</p>' : `
+    <div class="cl-add" style="display:grid;gap:8px;max-width:480px"><input class="in" id="reLkName" maxlength="60" placeholder="اسم الموظف"><button class="btn btn-primary btn-sm" data-relkadd="1">+ إنشاء رابط</button></div>
+    <div class="cl-list" style="margin-top:10px">${R.links.map(l => `<div class="cl-row${l.active ? '' : ' off'}"><div><b>${esc(l.label)}</b> ${l.active ? '' : '<small class="muted">(موقوف)</small>'}<br><code dir="ltr" class="cl-url">${esc(base + l.token)}</code></div>
+      <div class="cl-acts"><button class="btn btn-ghost btn-sm" data-copy="${esc(base + l.token)}">نسخ</button><button class="btn btn-ghost btn-sm" data-relktog="${l.id}">${l.active ? 'إيقاف' : 'تفعيل'}</button><button class="btn btn-ghost btn-sm" style="color:var(--rose)" data-relkdel="${l.id}">حذف</button></div></div>`).join('') || '<p class="muted">لا توجد روابط.</p>'}</div>`}</section>`;
+}
+// حفظ بند عند الخروج من الخانة
+async function reChange(e) {
+  const t = e.target;
+  if (t.id === 'reMonth') { S.re.month = t.value; S.re.extra = {}; return reReload(); }
+  const row = t.closest('.re-row'); if (!row || !t.dataset.ref) return;
+  const D = S.re.data, id = row.dataset.reid ? Number(row.dataset.reid) : null, ai = row.querySelector('[data-ref="amount"]'), li = row.querySelector('[data-ref="label"]');
+  const a = ai.value.trim() ? parseAmount(ai.value) : 0, lbl = li ? li.value.trim() : null;
+  if (isNaN(a) || a < 0) { ai.classList.add('bad'); return toast('اكتب المبلغ رقماً', 'err'); } ai.classList.remove('bad');
+  if (!id && !a && !lbl) return;
+  const { data, error } = await sb.rpc('re_item_save', { p_token: reTok(), p_id: id, p_month: D.month, p_kind: row.dataset.rekind, p_cat: row.dataset.recat, p_label: lbl, p_amount: r2c(a), p_note: null });
+  if (error) return toast(errMsg(error), 'err');
+  if (id) { const it = D.items.find(x => x.id === id); if (it) { it.amount = r2c(a); if (lbl != null) it.label = lbl; } }
+  else { row.dataset.reid = data; D.items.push({ id: data, kind: row.dataset.rekind, cat: row.dataset.recat, label: lbl || '', amount: r2c(a) }); const sp = row.lastElementChild; if (sp && sp.tagName === 'SPAN') sp.outerHTML = `<button class="icon-x sm" data-redel="${data}" aria-label="حذف">×</button>`; }
+  t.classList.add('saved'); setTimeout(() => t.classList.remove('saved'), 900); reRefresh();
+}
+async function reClick(e) {
+  const t = e.target.closest('[data-rem],[data-reback],[data-repdf],[data-readd],[data-redel],[data-reaccadd],[data-repfull],[data-reppart],[data-repadd],[data-reaccedit],[data-reaccdel],[data-remdel],[data-relkadd],[data-relktog],[data-relkdel]');
+  if (!t || t.disabled) return; const d = t.dataset, R = S.re, D = R.data; let error;
+  if (d.reback) return closeDetail();
+  if (d.rem) { R.month = d.rem; R.extra = {}; return reReload(); }
+  if (d.repdf) return rePdf(d.repdf, t);
+  if (d.readd) { R.extra[d.readd] = (R.extra[d.readd] || 0) + 1; renderRe(); const rows = document.querySelectorAll(`#reView .re-row[data-recat="${d.readd}"]:not([data-reid=""]), #reView .re-row[data-recat="${d.readd}"]`); const last = rows[rows.length - 1]; if (last) last.querySelector('input').focus(); return; }
+  if (d.redel) { if (!confirm('حذف هذا البند؟')) return; ({ error } = await sb.rpc('re_item_del', { p_token: reTok(), p_id: Number(d.redel) })); }
+  else if (d.reaccadd) {
+    const box = t.closest('[data-reacc]'), g = f => box.querySelector(`[data-f="${f}"]`).value.trim(), a = parseAmount(g('amount') || '');
+    if (isNaN(a) || a <= 0) return toast('اكتب القيمة', 'err'); if (g('name').length < 2) return toast(d.reaccadd === 'debt' ? 'اكتب اسم المستحق' : 'اكتب اسم الجهة', 'err');
+    ({ error } = await sb.rpc('re_acc_save', { p_token: reTok(), p_id: null, p_kind: d.reaccadd, p_name: g('name'), p_descr: g('descr'), p_amount: r2c(a), p_month: D.month }));
+    if (!error) toast(d.reaccadd === 'debt' ? 'تمت إضافة الدين' : 'تمت إضافة المطالبة');
+  } else if (d.repfull || d.reppart || d.repadd) {
+    const a0 = D.accounts.find(x => x.id === Number(d.repfull || d.reppart || d.repadd)), box = t.closest('[data-rea]'), g = f => box.querySelector(`[data-f="${f}"]`).value;
+    const bal = reBal(a0), amt = d.repfull ? bal : parseAmount(g('amount') || '');
+    if (isNaN(amt) || amt <= 0) return toast('اكتب المبلغ', 'err');
+    if (!d.repadd && amt > bal + 0.004) return toast(`المبلغ أكبر من الرصيد (${money(bal)})`, 'err');
+    const note = d.repadd ? (prompt('سبب الزيادة (اختياري):', '') || '') : '';
+    ({ error } = await sb.rpc('re_move_add', { p_token: reTok(), p_acc: a0.id, p_month: D.month, p_kind: d.repadd ? 'add' : 'pay', p_amount: r2c(amt), p_date: g('date') || null, p_note: note }));
+    if (!error) toast(d.repadd ? 'تمت الزيادة' : a0.kind === 'debt' ? 'تم تسجيل السداد' : 'تم تسجيل التحصيل');
+  } else if (d.reaccedit) {
+    const a0 = D.accounts.find(x => x.id === Number(d.reaccedit)), n = prompt('الاسم:', a0.name); if (n == null) return; const ds = prompt('الوصف:', a0.descr || ''); if (ds == null) return;
+    ({ error } = await sb.rpc('re_acc_save', { p_token: reTok(), p_id: a0.id, p_kind: a0.kind, p_name: n, p_descr: ds, p_amount: null, p_month: D.month }));
+  } else if (d.reaccdel) { const a0 = D.accounts.find(x => x.id === Number(d.reaccdel)); if (!confirm(`حذف "${a0.name}" نهائياً مع كل حركاته في كل الشهور؟`)) return; ({ error } = await sb.rpc('re_acc_del', { p_token: reTok(), p_id: a0.id })); }
+  else if (d.remdel) { if (!confirm('حذف هذه الحركة؟')) return; ({ error } = await sb.rpc('re_move_del', { p_token: reTok(), p_id: Number(d.remdel) })); }
+  else if (!REG && d.relkadd) { const n = $('reLkName').value.trim(); if (!n) { $('reLkName').focus(); return toast('اكتب اسم الموظف', 'err'); } ({ error } = await sb.from('re_links').insert({ label: n })); if (!error) toast('تم إنشاء الرابط، انسخه وأرسله للموظف'); }
+  else if (!REG && d.relktog) { const l = R.links.find(x => x.id === Number(d.relktog)); ({ error } = await sb.from('re_links').update({ active: !l.active }).eq('id', l.id)); }
+  else if (!REG && d.relkdel) { const l = R.links.find(x => x.id === Number(d.relkdel)); if (!confirm(`حذف رابط "${l.label}"؟`)) return; ({ error } = await sb.from('re_links').delete().eq('id', l.id)); }
+  else return;
+  if (error) return toast(errMsg(error), 'err');
+  await reReload();
+}
+function rePdfHtml() {
+  const D = S.re.data, T = reTotals(), m = v => '⁦' + (v < 0 ? '−' : '') + money(Math.abs(r2c(v))) + '⁩';
+  const now = new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date());
+  const rows = (cat, title, lblT) => { const its = reItems(cat).filter(i => Number(i.amount) || (i.label && cat !== 'elec')); if (!its.length) return '';
+    return `<tr class="re-ph"><td colspan="2"><b>${esc(title)}</b></td><td class="n"><b>${m(reSum([cat]))}</b></td></tr>${its.map(i => `<tr><td></td><td>${esc(i.label || (lblT || '—'))}</td><td class="n">${m(Number(i.amount))}</td></tr>`).join('')}`; };
+  const acc = kind => { const L = (D.accounts || []).filter(a => a.kind === kind && reAccShown(a)); if (!L.length) return `<p class="pdf-block">لا يوجد.</p>`;
+    const pw = kind === 'debt' ? 'المسدد' : 'المحصّل';
+    return `<table class="pdf-block"><thead><tr><th>${kind === 'debt' ? 'المستحق' : 'الجهة'}</th><th>الوصف</th><th class="n">من الشهر السابق</th><th class="n">زيادة</th><th class="n">${pw}</th><th class="n">الرصيد</th></tr></thead><tbody>
+      ${L.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.descr || '')}</td><td class="n">${a.start_month < D.month ? m(Number(a.prev)) : '—'}</td><td class="n">${Number(a.add_m) ? m(Number(a.add_m)) : ''}</td><td class="n">${Number(a.pay_m) ? m(Number(a.pay_m)) : ''}</td><td class="n"><b>${m(reBal(a))}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2">الإجمالي</td><td class="n">${m(L.reduce((t, a) => t + Number(a.prev), 0))}</td><td class="n">${m(L.reduce((t, a) => t + Number(a.add_m), 0))}</td><td class="n">${m(L.reduce((t, a) => t + Number(a.pay_m), 0))}</td><td class="n">${m(L.reduce((t, a) => t + reBal(a), 0))}</td></tr></tfoot></table>`; };
+  return `<div class="pdf-head pdf-block"><div><h1>تقرير حسابات العقار</h1><p class="t">شهر ${esc(ymName(D.month))}</p><p>${esc(now)}</p></div></div>
+    <div class="pdf-tot pdf-block"><div class="main"><span>الصافي</span><b>${m(T.net)}</b></div><div><span>الإيرادات</span><b style="color:#15803d">${m(T.inc)}</b></div><div><span>المصروفات</span><b style="color:#b91c1c">${m(T.exp)}</b></div><div><span>الديون على العقار</span><b>${m(T.debt)}</b></div><div><span>مطالبات لصالح العقار</span><b>${m(T.claim)}</b></div></div>
+    <h2 class="pdf-block" style="color:#15803d">الإيرادات الشهرية</h2><table class="pdf-block"><thead><tr><th>البند</th><th>الوصف</th><th class="n">القيمة</th></tr></thead><tbody>${RE_INC.map(([c, n]) => rows(c, n)).join('') || '<tr><td colspan="3">لا يوجد</td></tr>'}</tbody><tfoot><tr><td colspan="2">إجمالي الإيرادات</td><td class="n">${m(T.inc)}</td></tr></tfoot></table>
+    <h2 class="pdf-block" style="color:#b91c1c">المصروفات الشهرية</h2><table class="pdf-block"><thead><tr><th>البند</th><th>الوصف / رقم العداد</th><th class="n">القيمة</th></tr></thead><tbody>${rows('rent_apt', 'ايجار عقار الشقق', ' ')}${rows('rent_shop', 'ايجار عقار المحلات', ' ')}${rows('elec', 'فواتير الكهرباء', 'عداد')}${rows('water', 'مصاريف المياه', ' ')}${rows('other', 'مصاريف أخرى')}</tbody><tfoot><tr><td colspan="2">إجمالي المصروفات</td><td class="n">${m(T.exp)}</td></tr></tfoot></table>
+    <h2 class="pdf-block">الديون على العقار</h2>${acc('debt')}
+    <h2 class="pdf-block">مطالبات لصالح العقار</h2>${acc('claim')}
+    <p class="foot pdf-block">حسابات العقار مستقلة عن الفروع · برنامج إدارة مبيعات الفروع</p>`;
+}
+async function rePdf(mode, btn) {
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ التجهيز…'; let f;
+  try { f = await htmlToPdf(rePdfHtml(), `تقرير العقار ${S.re.data.month}.pdf`); } catch (e) { toast(errMsg(e), 'err'); }
+  btn.disabled = false; btn.textContent = txt; if (!f) return;
+  if (mode === 'send' && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); toast('تم تنزيل التقرير PDF');
+}
+async function startReGuest() {
+  S.started = true; document.body.classList.add('viewer', 'guest');
+  $('login').hidden = true; $('app').hidden = false; document.title = 'العقار';
+  const h1 = document.querySelector('.brand-t h1'); if (h1) h1.textContent = 'حسابات العقار';
+  const sub = document.querySelector('.brand-t small'); if (sub) sub.textContent = 'رابط الإدخال';
+  document.querySelectorAll('main.shell > *').forEach(x => { x.hidden = x.id !== 'reView'; });
+  try { await loadRe(); } catch (e) {
+    $('app').hidden = true;
+    document.body.insertAdjacentHTML('beforeend', `<div class="login"><div class="login-card"><h1>تعذّر فتح صفحة العقار</h1><p class="muted" style="margin-top:8px">${esc(errMsg(e))}</p></div></div>`); return;
+  }
+  renderRe();
+}
+
+// =====================================================================
 //  المديونيات المرحّلة من الأشهر السابقة (قبل بداية الفترة)
 // =====================================================================
 S.prior = null;
@@ -7889,7 +8109,8 @@ function priorFrame(f, cls = '', title = '') {
 // الصفحات: اللوحة، تفاصيل فرع، التوالف، حساب التمويلات، الإعدادات
 function showView(v) {
   S.view = v;
-  for (const [id, name] of [['overview', 'overview'], ['detail', 'detail'], ['waste', 'waste'], ['fund', 'fund'], ['settingsView', 'settings'], ['compare', 'compare'], ['reports', 'reports'], ['calc', 'calc'], ['studio', 'studio'], ['cashView', 'cash'], ['payView', 'pay']]) $(id).hidden = v !== name;
+  for (const [id, name] of [['overview', 'overview'], ['detail', 'detail'], ['waste', 'waste'], ['fund', 'fund'], ['settingsView', 'settings'], ['compare', 'compare'], ['reports', 'reports'], ['calc', 'calc'], ['studio', 'studio'], ['cashView', 'cash'], ['payView', 'pay'], ['reView', 're']]) $(id).hidden = v !== name;
+  $('reBtn').classList.toggle('on', v === 're');
   $('cashBtn').classList.toggle('on', v === 'cash');
   $('studioBtn').classList.toggle('on', v === 'studio'); $('fundBtn').classList.toggle('on', v === 'fund');
   $('calcBtn').classList.toggle('on', v === 'calc');
@@ -8744,6 +8965,8 @@ $('studioBtn').onclick = () => S.view === 'studio' ? closeDetail() : openStudio(
 $('fundBtn').onclick = () => S.view === 'fund' ? closeDetail() : openFund();
 $('cashBtn').onclick = () => S.view === 'cash' ? closeDetail() : openCash();
 $('payBtn').onclick = () => S.view === 'pay' ? closeDetail() : openPay();
+$('reBtn').onclick = () => S.view === 're' ? closeDetail() : openRe();
+$('reView').addEventListener('click', reClick); $('reView').addEventListener('change', reChange);
 $('payView').addEventListener('click', payClick); $('payView').addEventListener('change', payChange); $('payView').addEventListener('input', payInput);
 $('cashView').addEventListener('click', cashClick); $('cashView').addEventListener('change', cashChange);
 $('cashView').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cday) cashClick(e); });
@@ -9031,6 +9254,7 @@ async function makeQuickLink() {
 
 (async () => {
   if (PAYG) return startPayGuest();
+  if (REG) return startReGuest();
   if (CASHG) return startCashGuest();
   if (GUEST) return startGuest();
   if (VIEW) return startViewer();
