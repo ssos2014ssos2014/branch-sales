@@ -807,7 +807,8 @@
   .aex-f.k-w .aex-fl { color: #6d28d9; } .aex-f.k-b .aex-fl { color: #b45309; } .aex-f.k-r .aex-fl { color: #0369a1; }
   @media (max-width: 620px) { .aex.two .aex-cols { grid-template-columns: 1fr; } }
   .aex-net { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: #E3F4E6; color: #14532D; border: 2px solid #2E8B47; border-radius: 10px; padding: 8px 10px; font-weight: 700; }
-  .aex-net b { font-size: 18px; }
+  .aex-net b { font-size: 18px; } .aex-net.cust { background: #f5f3ff; color: #4c1d95; border-color: #8b5cf6; }
+  .a-cust { margin-top: 8px; border-radius: 12px; padding: 9px 11px; background: #f5f3ff; border: 1.5px solid #8b5cf6; color: #4c1d95; display: grid; gap: 3px; font-size: 13.5px; line-height: 1.6; } .a-cust p { margin: 0; } .a-cust small { color: #6d28d9; }
   @media (prefers-color-scheme: dark) { .aex-net { background: #123d22; color: #c9f2d4; } }
   /* ---- دفعات التمويل الأسبوعية ---- */
   .fund-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 16px; }
@@ -1455,7 +1456,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-19 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-19 ب</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -4659,8 +4660,35 @@ function aExpHtml(pre, list, cfg, fresh, cust) {
       <input class="in" data-aex="${pre}" data-k="a" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0" value="${fv(x)}" aria-label="${esc(expLbl(x))}">
       ${x.k === 'r' || x.k === 'b' ? `<input class="in" data-aex="${pre}" data-k="t" maxlength="80" autocomplete="off" placeholder="${x.k === 'r' ? 'اسم الشركة' : 'وصف الدفعة (اختياري)'}" value="${esc(x.t || '')}">` : ''}</div>`).join('')}
       <small class="muted">السحبية تُسجل في مسير الرواتب، ودفعة البازل تحصيلاً نقدياً في البازل الذهبي.</small></div>` : ''}</div>
-    <div class="aex-net"><span>صافي النقد المسلم</span><b class="num" id="${pre}-anet">0</b></div>${Number(cust) ? `<small class="muted">عهدة الفرع ${money(cust)}: يُسمح بالسالب ويُخصم من العهدة.</small>` : ''}<small class="asp-e" id="${pre}-aerr"></small></div>`;
+    <div class="aex-net"><span>صافي النقد المسلم</span><b class="num" id="${pre}-anet">0</b></div><div id="${pre}-acust"></div>${Number(cust) ? `<small class="muted">عهدة الفرع ${money(cust)}: يُسمح بالسالب ويُخصم من العهدة.</small>` : ''}<small class="asp-e" id="${pre}-aerr"></small></div>`;
 }
+// ---- عهدة الفرع في نوافذ الإدارة: نفس حساب وعرض صفحة الفرع (branch_custody) ----
+S.custD = {};   // bid → [[تاريخ, صافي النقد]]
+async function aCustLoad(pre, b) {
+  if (!b || !(Number(b.custody) > 0) || !b.token) return;
+  try { const { data, error } = await sb.rpc('branch_custody', { p_token: b.token }); if (!error && data) S.custD[b.id] = data.days || []; } catch (e) {}
+  if ($(pre + '-aex')) aExpRead(pre);
+}
+function aCustInfo(b, date, net) {
+  const days = b && S.custD[b.id], C = Number(b && b.custody) || 0; if (!days || !(C > 0) || !date) return null;
+  let D = 0; for (const [d, n] of days) { if (d >= date) break; D = Math.max(0, D - Number(n)); } D = r2c(D);
+  const now = r2c(C - D);
+  if (net < -0.004) { const x = r2c(-net); return { over: x, now, after: r2c(now - x), def: r2c(D + x), deliver: 0, repay: 0, bad: x > now + 0.004, C }; }
+  const repay = r2c(Math.min(D, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2c(net - repay), def: r2c(D - repay), C };
+}
+function aCustHtml(ci) {
+  if (!ci) return '';
+  if (ci.over) return `<div class="a-cust"><b>العهدة حالياً ${money(Math.max(ci.after, 0))} ريال، ناقصة بقيمة ${money(ci.def)} ريال</b>
+    <p>صافي نقد اليوم −${money(ci.over)} (المصروفات أكثر من النقدي) ← يُخصم من العهدة: ${money(ci.now)} − ${money(ci.over)} = ${money(ci.after)} · النقد المسلم 0</p>
+    <small>تُعوَّض العهدة من المبيعات النقدية في الأيام القادمة حتى تكتمل (${money(ci.C)} ريال)</small></div>`;
+  if (ci.repay) return `<div class="a-cust"><b>سيتم تعويض العهدة من مبيعات هذا اليوم لإكمال العجز السابق بقيمة ${money(ci.repay)} ريال</b>
+    <p>صافي نقد اليوم ${money(r2c(ci.repay + ci.deliver))} − تعويض العهدة ${money(ci.repay)} = صافي النقد المسلم ${money(ci.deliver)} ريال</p>
+    <small>${ci.def > 0.004 ? `مبيعات اليوم لا تغطي كامل العجز: العهدة ما زالت ناقصة بقيمة ${money(ci.def)} ريال` : `اكتملت العهدة ${money(ci.C)} ريال`}</small></div>`;
+  if (ci.def > 0.004) return `<div class="a-cust"><b>العهدة حالياً ${money(r2c(ci.C - ci.def))} ريال، ناقصة بقيمة ${money(ci.def)} ريال</b><small>تُعوَّض من المبيعات النقدية القادمة</small></div>`;
+  return '';
+}
+const aExpBranch = pre => pre === 'se' ? (seRow && S.byId[seRow.branch_id]) : S.byId[Number($('eBranch').value)];
+const aExpDate = pre => pre === 'se' ? (seRow && seRow.sale_date) : $('eDate').value;
 function aExpRead(pre) {
   const box = $(pre + '-aex'); if (!box) return { ok: true, items: [], sum: 0, none: true };
   const cash = payNum($(pre + 'AC').value), c = isNaN(cash) ? 0 : cash; let sum = 0, msg = ''; const items = [];
@@ -4679,9 +4707,12 @@ function aExpRead(pre) {
     sum += a; items.push({ a: Math.round(a * 100) / 100, t: k === 'b' ? (t || EKN.b) : t, k });
   });
   const net = Math.round((c - sum) * 100) / 100;
-  const cu = Number(box.dataset.cust) || 0;
+  const cu = Number(box.dataset.cust) || 0, ci = aCustInfo(aExpBranch(pre), aExpDate(pre), net);
   if (!msg && net < -0.004 && -net > cu + 0.004) msg = cu ? `المصروفات تزيد عن المبيعات النقدية والعهدة (${money(cu)})` : `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`;
-  $(pre + '-anet').textContent = net < 0 ? negMoney(-net) : money(net); $(pre + '-aerr').textContent = msg;
+  if (!msg && ci && ci.bad) msg = `المبلغ الزائد (${money(ci.over)}) أكبر من المتبقي في العهدة (${money(ci.now)})`;
+  const dl = ci && !ci.bad ? (ci.over ? 0 : ci.deliver) : net;
+  $(pre + '-anet').textContent = dl < 0 ? negMoney(-dl) : money(dl); $(pre + '-aerr').textContent = msg;
+  const cb = $(pre + '-acust'); if (cb) cb.innerHTML = aCustHtml(ci); box.querySelector('.aex-net').classList.toggle('cust', net < -0.004);
   return { ok: !msg, msg, items, sum, net };
 }
 document.addEventListener('click', e => {
@@ -4860,7 +4891,7 @@ function openSaleEdit(bid, d) {
       ${unsplit > 0.004 ? `<p class="muted" style="font-size:12px">التحصيل القديم بدون تفصيل (${money(unsplit)}) وُضع في خانة النقدي، عدّله إذا لزم.</p>` : ''}
       ${aSplitHtml('sec', bid, colTitle(b), s.col_split, colT, 'التحصيل')}` : ''}`;
   if (b.credit) { for (const k of PAY_KEYS) $('sep-' + k).value = v[k] ? Math.round(v[k] * 100) / 100 : ''; $('sep-tot').textContent = money(payRead('sep').sum); }
-  aSplitCalc('ses'); aSplitCalc('sec'); if ($('se-aex')) aExpRead('se');
+  aSplitCalc('ses'); aSplitCalc('sec'); if ($('se-aex')) { aExpRead('se'); aCustLoad('se', b); }
   $('seStatus').textContent = ''; $('seSave').disabled = false;
   seDlg.showModal();
 }
@@ -9079,7 +9110,7 @@ function syncEntryCredit() {
   $('eColWrap').hidden = !c;
   const sp = isSP(b); $('eSP').hidden = !sp; $('eAmount').readOnly = sp; $('eAmount').classList.toggle('auto', sp);
   if (sp) { $('eAC').value = ''; $('eAB').value = ''; $('eAmount').value = ''; }
-  $('eExp').innerHTML = sp ? aExpHtml('e', [], b.exp_cfg, true, b.custody) : ''; if (sp) aExpRead('e');
+  $('eExp').innerHTML = sp ? aExpHtml('e', [], b.exp_cfg, true, b.custody) : ''; if (sp) { aExpRead('e'); aCustLoad('e', b); }
   $('eAmountLbl').textContent = c ? 'المبيعات الآجلة (ريال)' : sp ? 'مجموع المبيعات (تلقائي)' : 'إجمالي المبيعات (ريال)';
 }
 // نقدي + بنكي ← المجموع تلقائياً
@@ -9092,7 +9123,7 @@ document.addEventListener('input', e => {
   for (const p in ASPL) if ($(p + '-asp')) aSplitCalc(p);
 });
 $('eBranch').onchange = () => { syncEntryCredit(); checkEntry(); };
-$('eDate').onchange = checkEntry;
+$('eDate').onchange = () => { checkEntry(); if ($('e-aex')) aExpRead('e'); };
 $('eCancel').onclick = () => eDlg.close();
 $('invVClose').onclick = () => $('invVDlg').close();
 $('idCancel').onclick = () => $('itemDlg').close();

@@ -786,7 +786,7 @@ function renderForm() {
            ${col ? `<div class="pay-sum">${payLine(payVals())}</div>` : ''}${xcList().length ? `<div class="spl-sum"><span>فواتير ستصدر تلقائياً:</span> ${xcList().map(x => `${esc(x.r.name)} ${money(x.a)}`).join('، ')}</div>` : ''}${bzDayHtml(selected, amt, xcSum())}`
         : `<p class="big num">${money(amt)} <span class="cur">ريال</span></p>${salesPay() ? (() => { const ex = expCalc(null, '', EXP, payNum(SP2.cash) || 0); return `<div class="pay-sum">نقدي <b class="num">${money(payNum(SP2.cash) || 0)}</b> · بنكي <b class="num">${money(payNum(SP2.bank) || 0)}</b></div>
           ${ex.items.length ? `<div class="exp-conf">${ex.items.map(x => `<div><span>${esc(expLbl(x))}</span><b class="num">${money(x.a)}</b></div>`).join('')}<div class="t"><span>إجمالي المصروفات</span><b class="num">${money(ex.sum)}</b></div></div>` : ''}
-          <div class="net-box sm${ex.net < -0.004 ? ' cust' : ''}"><span>صافي المبلغ النقدي المسلم</span><b class="num">${ex.net < 0 ? '−' + money(-ex.net) : money(ex.net)}</b><small>ريال</small></div>${custHtml(ex.ci)}`; })() : ''}`}
+          <div class="net-box sm${ex.net < -0.004 ? ' cust' : ''}"><span>صافي المبلغ النقدي المسلم</span><b class="num">${netTxt(custDeliver(ex.ci, ex.net))}</b><small>ريال</small></div>${custHtml(ex.ci)}`; })() : ''}`}
       ${hasAcc() ? `${colOnly() ? '' : `<div class="spl-sum"><span>فواتير الفروع:</span> ${esc(splitText(splitArg(splitCalc(null, 'sp', amt, SPL.s, '').vals), amt)) || '—'}</div>`}
         ${info.credit && col ? `<div class="spl-sum"><span>${colOnly() ? 'مصدر التحصيل' : 'تحصيل الفروع'}:</span> ${esc(splitText(splitArg(splitCalc(null, 'sc', col, SPL.c, '').vals), col)) || '—'}</div>` : ''}` : ''}
       <p class="warn">بعد الإرسال لا يمكن إدخال هذا التاريخ مرة أخرى، والتصحيح يكون بطلب تعديل للإدارة.</p>
@@ -917,14 +917,17 @@ function custInfo(date, net) {
   if (net < -0.004) { const x = r2(-net); return { over: x, now, after: r2(now - x), def: r2(D + x), deliver: 0, repay: 0, bad: x > now + 0.004, C }; }
   const repay = r2(Math.min(D, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2(net - repay), def: r2(D - repay), C };
 }
+// المبلغ الحقيقي للنقد المسلم بعد العهدة: السالب = 0، واليوم الموجب بعد تعويض العجز السابق
+const custDeliver = (ci, net) => !ci ? net : ci.over ? 0 : ci.deliver;
+const netTxt = v => v < 0 ? '−' + money(-v) : money(v);
 function custHtml(ci) {
   if (!ci) return '';
   if (ci.over) return `<div class="cust-box"><b>العهدة حالياً <span class="num">${money(Math.max(ci.after, 0))}</span> ريال، ناقصة بقيمة <span class="num">${money(ci.def)}</span> ريال</b>
-    <p>العهدة قبل هذا اليوم <b class="num">${money(ci.now)}</b> − المصروفات الزائدة عن النقدي <b class="num">${money(ci.over)}</b></p>
-    <p>صافي النقد المسلم <b class="num">0</b> ريال</p>
+    <p>صافي نقد اليوم <b class="num">−${money(ci.over)}</b> (المصروفات أكثر من النقدي) ← يُخصم من العهدة</p>
+    <p>العهدة قبل هذا اليوم <b class="num">${money(ci.now)}</b> − <b class="num">${money(ci.over)}</b> = <b class="num">${money(ci.after)}</b> · النقد المسلم <b class="num">0</b></p>
     <small>سيتم تعويض العهدة من المبيعات النقدية في الأيام القادمة حتى تكتمل (${money(ci.C)} ريال)</small></div>`;
   if (ci.repay) return `<div class="cust-box"><b>سيتم تعويض العهدة من مبيعات هذا اليوم لإكمال العجز السابق بقيمة <span class="num">${money(ci.repay)}</span> ريال</b>
-    <p>وسيكون صافي النقد المسلم <b class="num">${money(ci.deliver)}</b> ريال</p>
+    <p>صافي نقد اليوم <b class="num">${money(r2(ci.repay + ci.deliver))}</b> − تعويض العهدة <b class="num">${money(ci.repay)}</b> = صافي النقد المسلم <b class="num">${money(ci.deliver)}</b> ريال</p>
     <small>${ci.def > 0.004 ? `مبيعات اليوم لا تغطي كامل العجز: العهدة ما زالت ناقصة بقيمة ${money(ci.def)} ريال وتُكمَّل من المبيعات القادمة` : `اكتملت العهدة ${money(ci.C)} ريال`}</small></div>`;
   if (ci.def > 0.004) return `<div class="cust-box"><b>العهدة حالياً <span class="num">${money(r2(ci.C - ci.def))}</span> ريال، ناقصة بقيمة <span class="num">${money(ci.def)}</span> ريال</b>
     <small>سيتم تعويضها من المبيعات النقدية القادمة</small></div>`;
@@ -981,7 +984,7 @@ function expCalc(root, pre, list, cash) {
   const c = isNaN(cash) ? 0 : cash, net = r2(c - sum), ci = custInfo((EXPD[pre] || (() => selected))(), net);
   if (!msg && net < -0.004) { if (!ci) msg = `المصروفات النقدية (${money(sum)}) أكبر من صافي المبيعات النقدية (${money(c)})`; else if (ci.bad) msg = `المبلغ الزائد (${money(ci.over)}) أكبر من المتبقي في العهدة (${money(ci.now)})`; }
   const q = id => root && root.querySelector('#' + id);
-  if (q(pre + '-etot')) { q(pre + '-etot').textContent = money(sum); q(pre + '-net').textContent = net < 0 ? '−' + money(-net) : money(net);
+  if (q(pre + '-etot')) { q(pre + '-etot').textContent = money(sum); q(pre + '-net').textContent = netTxt(ci && !ci.bad ? custDeliver(ci, net) : net);
     q(pre + '-netbox').classList.toggle('bad', net < -0.004 && (!ci || ci.bad)); q(pre + '-netbox').classList.toggle('cust', net < -0.004 && !!ci && !ci.bad);
     q(pre + '-eerr').textContent = msg; if (q(pre + '-cust')) q(pre + '-cust').innerHTML = custHtml(ci); }
   return { ok: !msg, msg, items, sum: r2(sum), net, ci };
@@ -999,7 +1002,8 @@ function mountExp(box, pre, list, getCash, onEnterLast) {
   };
   expCalc(box, pre, list, getCash());
 }
-const expMini = e => e.expenses && e.expenses.length ? `مصروفات ${money(e.expenses.reduce((a, x) => a + Number(x.a), 0))} · صافي نقدي ${money(Number(e.amt_cash) - e.expenses.reduce((a, x) => a + Number(x.a), 0))}` : '';
+const expMini = e => { if (!e.expenses || !e.expenses.length) return ''; const es = e.expenses.reduce((a, x) => a + Number(x.a), 0), net = r2(Number(e.amt_cash) - es), ci = CUST ? custInfo(e.date, net) : null;
+  return `مصروفات ${money(es)} · النقد المسلم ${netTxt(custDeliver(ci, net))}`; };
 
 // ---------- توزيع الفواتير والتحصيل على الفروع ----------
 const colOnly = () => !!(info && info.split_mode === 'col');
@@ -1780,7 +1784,7 @@ function salesReportText(d) {
     L.push(`     • صافي النقدي: ${money(e.amt_cash)}`, `     • صافي البنكي: ${money(e.amt_bank)}`);
     const ex = e.expenses || [], es = ex.reduce((a, x) => a + Number(x.a), 0);
     if (ex.length) { L.push('━━━━━━━━━━━━', '🧾 *مصروفات نقدية*', ...ex.map(x => `     • ${expLbl(x)}: ${money(x.a)}`), `     • الإجمالي: ${money(es)}`); }
-    { const nt = r2(Number(e.amt_cash) - es); L.push(`✅ *صافي النقد المسلم: ${nt < 0 ? '−' + money(-nt) : money(nt)} ريال*`); L.push(...custLines(custInfo(e.date, nt))); }
+    { const nt = r2(Number(e.amt_cash) - es), ci = custInfo(e.date, nt); L.push(`✅ *صافي النقد المسلم: ${netTxt(custDeliver(ci, nt))} ريال*`); L.push(...custLines(ci)); }
   }
   if (info.credit) {
     const col = Number(e.collected) || 0;
@@ -2003,6 +2007,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-19 ج</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-19 د</p>
 </body>
 </html>
