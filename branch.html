@@ -913,22 +913,25 @@ function custDef(date) {
 }
 function custInfo(date, net) {
   const D = custDef(date); if (D == null || !date) return null; const C = CUST.amt, now = r2(C - D);
-  if (net < -0.004) { const x = r2(-net); return { over: x, now, after: r2(now - x), def: r2(D + x), deliver: 0, repay: 0, bad: x > now + 0.004 }; }
+  if (net < -0.004) { const x = r2(-net); return { over: x, now, after: r2(now - x), def: r2(D + x), deliver: 0, repay: 0, bad: x > now + 0.004, C }; }
   const repay = r2(Math.min(D, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2(net - repay), def: r2(D - repay), C };
 }
 function custHtml(ci) {
   if (!ci) return '';
-  if (ci.over) return `<div class="cust-box"><b>سيتم خصم المبلغ الزائد من العهدة</b>
-    <p>العهدة الآن <b class="num">${money(ci.now)}</b> − المبلغ الزائد <b class="num">${money(ci.over)}</b> = <b class="num">${money(ci.after)}</b></p>
-    <small>(سيتم تعويض العهدة من المبيعات النقدية القادمة)</small>
-    <p>الكاش المسلم <b class="num">0</b> والعهدة سالب <b class="num">${money(ci.def)}</b></p></div>`;
-  if (ci.repay) return `<div class="cust-box"><b>${money(ci.repay)} ريال تسديد سالب العهدة</b>
-    <p>والنقد المسلم <b class="num">${money(ci.deliver)}</b> ريال</p>
-    <small>${ci.def > 0.004 ? `العهدة ما زالت ناقصة ${money(ci.def)} ريال` : `اكتملت العهدة ${money(CUST.amt)} ريال`}</small></div>`;
+  if (ci.over) return `<div class="cust-box"><b>العهدة حالياً <span class="num">${money(Math.max(ci.after, 0))}</span> ريال، ناقصة بقيمة <span class="num">${money(ci.def)}</span> ريال</b>
+    <p>العهدة قبل هذا اليوم <b class="num">${money(ci.now)}</b> − المصروفات الزائدة عن النقدي <b class="num">${money(ci.over)}</b></p>
+    <p>صافي النقد المسلم <b class="num">0</b> ريال</p>
+    <small>سيتم تعويض العهدة من المبيعات النقدية في الأيام القادمة حتى تكتمل (${money(ci.C)} ريال)</small></div>`;
+  if (ci.repay) return `<div class="cust-box"><b>سيتم تعويض العهدة من مبيعات هذا اليوم لإكمال العجز السابق بقيمة <span class="num">${money(ci.repay)}</span> ريال</b>
+    <p>وسيكون صافي النقد المسلم <b class="num">${money(ci.deliver)}</b> ريال</p>
+    <small>${ci.def > 0.004 ? `مبيعات اليوم لا تغطي كامل العجز: العهدة ما زالت ناقصة بقيمة ${money(ci.def)} ريال وتُكمَّل من المبيعات القادمة` : `اكتملت العهدة ${money(ci.C)} ريال`}</small></div>`;
+  if (ci.def > 0.004) return `<div class="cust-box"><b>العهدة حالياً <span class="num">${money(r2(ci.C - ci.def))}</span> ريال، ناقصة بقيمة <span class="num">${money(ci.def)}</span> ريال</b>
+    <small>سيتم تعويضها من المبيعات النقدية القادمة</small></div>`;
   return '';
 }
-const custLines = ci => !ci ? [] : ci.over ? [`🟣 سيتم خصم ${money(ci.over)} ريال من العهدة (العهدة الآن ${money(ci.now)} − ${money(ci.over)} = ${money(ci.after)})`, `     الكاش المسلم 0 والعهدة سالب ${money(ci.def)} (تُعوَّض من المبيعات النقدية القادمة)`]
-  : ci.repay ? [`🟣 ${money(ci.repay)} ريال تسديد سالب العهدة، والنقد المسلم ${money(ci.deliver)} ريال`] : [];
+const custLines = ci => !ci ? [] : ci.over ? [`🟣 العهدة حالياً ${money(Math.max(ci.after, 0))} ريال، ناقصة بقيمة ${money(ci.def)} ريال`, `     صافي النقد المسلم 0 (تُعوَّض العهدة من المبيعات النقدية القادمة)`]
+  : ci.repay ? [`🟣 سيتم تعويض العهدة من مبيعات هذا اليوم لإكمال العجز السابق بقيمة ${money(ci.repay)} ريال، وسيكون صافي النقد المسلم ${money(ci.deliver)} ريال`, ci.def > 0.004 ? `     العهدة ما زالت ناقصة بقيمة ${money(ci.def)} ريال` : `     اكتملت العهدة ${money(ci.C)} ريال`]
+  : ci.def > 0.004 ? [`🟣 العهدة حالياً ${money(r2(ci.C - ci.def))} ريال، ناقصة بقيمة ${money(ci.def)} ريال`] : [];
 const numS = v => v == null || v === '' ? '' : String(Number(v));
 function expInit(saved, fresh) {
   const sv = saved || [], c = XCFG || {};
@@ -1998,6 +2001,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-14 ج</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-19 أ</p>
 </body>
 </html>
