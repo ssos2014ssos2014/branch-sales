@@ -595,6 +595,42 @@
   .dt-tab[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
   @media (max-width: 600px) { .dt-tabs { grid-template-columns: repeat(3, 1fr); gap: 6px; } .dt-tab { font-size: 12px; padding: 8px 4px; } .dt-tab .i { font-size: 19px; } }
   .dt-panel > *:first-child { margin-top: 0; }
+  .xk { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin: 8px 0 12px; } .xk > div { border-radius: 14px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); display: grid; gap: 2px; }
+  .xk span { font-size: 12.5px; color: var(--muted); } .xk b { font-size: 20px; } .xk small { font-size: 12px; color: var(--muted); } .xk .ok { color: #15803d; }
+  .xk-cx .m { background: linear-gradient(135deg, #7c3aed, #6d28d9); border: 0; } .xk-gx .m { background: linear-gradient(135deg, #f59e0b, #d97706); border: 0; }
+  .xk .m span, .xk .m small, .xk .m b { color: #fff; } .xk .m b { font-size: 24px; }
+  @media (max-width: 600px) { .xk { grid-template-columns: 1fr 1fr; } .xk .m { grid-column: 1 / -1; } }
+  .xchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; } .xl { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .xchip { border: 1px solid #ddd6fe; background: #f5f3ff; color: #4c1d95; border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; } .xchip.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+  .xchips.gx .xchip { border-color: #fde68a; background: #fffbeb; color: #92400e; cursor: default; }
+  .xadd { border-radius: 16px; margin: 0 0 12px; border: 1.5px dashed #c4b5fd; background: #faf5ff; } .xadd-gx { border-color: #fcd34d; background: #fffdf5; }
+  .xadd > summary { cursor: pointer; padding: 11px 14px; font-weight: 800; color: #6d28d9; list-style: none; } .xadd-gx > summary { color: #b45309; } .xadd > summary::-webkit-details-marker { display: none; }
+  .xadd[open] > summary { border-bottom: 1px dashed #ddd6fe; } .xadd-gx[open] > summary { border-color: #fde68a; } .xadd > .xf, .xadd > .gx-form { padding: 12px 14px; } .xadd > .gx-form { border: 0; background: none; margin: 0; }
+  .xf { display: grid; grid-template-columns: 1.3fr 150px 130px 1.3fr; gap: 8px 10px; align-items: end; } .xf label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; } .xf label.w { grid-column: span 3; }
+  .xf .xamt { font-weight: 800; font-size: 16px; text-align: center; } .xf > .btn, .xf .xbtns { grid-column: span 1; } .xbtns { display: flex; gap: 6px; }
+  @media (max-width: 700px) { .xf { grid-template-columns: 1fr 1fr; } .xf label.w { grid-column: 1 / -1; } .xf > .btn { grid-column: 1 / -1; } }
+  .xtabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 12px; } .xtabs button { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .xtabs button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink, #fff); border-color: var(--ink); } .xflt { font-size: 13px; background: #f5f3ff; color: #4c1d95; border-radius: 99px; padding: 4px 6px 4px 12px; } .xflt button { border: 0; background: none; cursor: pointer; font-size: 15px; color: #6d28d9; }
+  .xcard { position: relative; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 12px 14px; margin-bottom: 10px; background: var(--surface); border-inline-start: 6px solid #a78bfa; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+  .xcard.gx { border-inline-start-color: #f59e0b; } .xcard.done { border-inline-start-color: #22c55e; background: #fbfefc; } .xcard.edit { border-inline-start-color: #3b82f6; background: #f8fbff; }
+  .xh { display: flex; gap: 10px; align-items: flex-start; } .xt { flex: 1; min-width: 0; } .xt > b { font-size: 16px; display: block; }
+  .xmeta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); margin-top: 3px; } .xmeta b { color: var(--ink); }
+  .xtag { background: #f5f3ff; color: #5b21b6; border-radius: 99px; padding: 1px 9px; font-weight: 600; } .xtag.fund { background: #ecfeff; color: #0e7490; } .xtag.gx { background: #fffbeb; color: #92400e; }
+  .xi { display: flex; gap: 4px; flex: none; } .xic { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: 14px; } .xic:hover { border-color: #3b82f6; } .xic.del:hover { border-color: #dc2626; background: #fef2f2; }
+  .xnums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; } .xnums > div { background: var(--bg); border-radius: 10px; padding: 6px 10px; } .xnums span { display: block; font-size: 11.5px; color: var(--muted); } .xnums b { font-size: 16px; }
+  .xnums .ok, .xbn .ok { color: #15803d; } .xnums .rest, .xbs .rest { color: #b91c1c; } .xcard.cx .xnums .rest { color: #6d28d9; } .xcard.gx .xnums .rest, .xcard.gx .xbs .rest { color: #b45309; }
+  .xbar { height: 6px; border-radius: 99px; background: #eef0f3; overflow: hidden; margin-bottom: 8px; } .xbar i { display: block; height: 100%; background: #22c55e; border-radius: 99px; }
+  .xpay { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--bg); border-radius: 12px; padding: 8px; margin-top: 6px; }
+  .xpay select.in { width: 110px !important; } .xpay input[type="date"].in { width: 150px !important; } .xpart { display: inline-flex; gap: 6px; } .xpart .in { width: 110px !important; }
+  .xbig { background: #6d28d9; border-color: #6d28d9; color: #fff; font-weight: 800; } .xbig:hover { background: #5b21b6; } .xbig.gx { background: #d97706; border-color: #d97706; } .xbig.gx:hover { background: #b45309; }
+  .xdone { font-size: 13.5px; color: #15803d; font-weight: 700; padding: 4px 0; }
+  .xpays { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; } .xp { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; border-radius: 99px; padding: 3px 4px 3px 10px; background: #ecfdf5; color: #166534; border: 1px solid #bbf7d0; }
+  .xp.bank { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; } .xp button { border: 0; background: none; cursor: pointer; font-size: 13px; color: inherit; opacity: .7; padding: 0 3px; } .xp button:hover { opacity: 1; }
+  .xpe { display: inline-flex; flex-wrap: wrap; gap: 4px; } .xpe .in { width: 120px !important; }
+  .xbrs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; } .xbr, .xpay, .xcard, .xpay > *, .xpart > * { min-width: 0; } .xbr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; } .xbr.done { background: #f6fef9; border-color: #bbf7d0; }
+  .xbt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .xbt img { width: 24px; height: 24px; object-fit: contain; border-radius: 6px; } .xbt > b { font-size: 14px; } .xbn { font-size: 12.5px; color: var(--muted); flex: 1; } .xbs b { font-size: 15px; } .xok { color: #15803d; font-weight: 700; font-size: 13px; }
+  .xbr .xpay { background: #fafafa; } .xall { margin-top: 10px; background: #fffbeb; } .xempty { text-align: center; color: var(--muted); padding: 20px; }
+  @media (max-width: 600px) { .xpay input.in, .xpay select.in { min-width: 0; } .xpay > * { flex: 1 1 auto; } .xpay select.in, .xpay input[type="date"].in { width: auto !important; flex: 1 1 45%; } .xbig { flex: 1 1 100%; } .xpart { flex: 1 1 100%; } .xpart .in { flex: 1; width: auto !important; } }
   .re-btn { background: #ecfeff; border-color: #0891b2; color: #0e7490; } .re-btn:hover, .re-btn.on { background: #cffafe; }
   .re-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 10px 0 14px; }
   .re-kpis .pk { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); display: grid; gap: 2px; min-width: 0; } .re-kpis .pk span { font-size: 12.5px; color: var(--muted); } .re-kpis .pk b { font-size: 21px; }
@@ -947,6 +983,7 @@
   .gx-form { border: 1.5px solid #fcd34d; background: #fffdf5; border-radius: 16px; padding: 12px 14px; margin: 10px 0 14px; }
   .gx-form h3 { margin: 0 0 10px; font-size: 16px; color: #92400e; }
   .gx-f1 { display: grid; grid-template-columns: 160px 160px 1fr; gap: 8px; } .gx-f1 label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); } .gx-f1 label.w { grid-column: span 1; }
+  .gx-f1 label.w + label.w { grid-column: 1 / -1; } .gx-form [data-gxsave] { background: #d97706; border-color: #d97706; color: #fff; } .xadd-cx [data-cxadd] { background: #6d28d9; border-color: #6d28d9; color: #fff; }
   .gx-f1 .gx-amt { font-size: 18px; font-weight: 800; } @media (max-width: 760px) { .gx-f1 { grid-template-columns: 1fr 1fr; } .gx-f1 label.w { grid-column: 1 / -1; } }
   .gx-bh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 12px 0 8px; font-size: 13.5px; } .gx-bh .muted { font-size: 12.5px; flex: 1; min-width: 200px; }
   .gx-brs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
@@ -1456,7 +1493,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-19 ب</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-19 ج</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -6074,39 +6111,43 @@ function renderCx() {
   if (!C.ok) { el.innerHTML = `<p class="st-note">${/credit_exps|schema cache/i.test(C.err) ? 'شغّل ملف cexp.sql في Supabase مرة واحدة.' : esc(C.err)}</p>`; return; }
   const paid = id => r2c(C.pays.filter(p => p.cexp_id === id).reduce((a, p) => a + Number(p.amount), 0));
   const rows = C.list.map(x => ({ x, p: paid(x.id), rest: r2c(Number(x.amount) - paid(x.id)) }));
-  const open = rows.filter(r => r.rest > 0.004), T = { open: r2c(open.reduce((a, r) => a + r.rest, 0)), n: open.length };
+  const open = rows.filter(r => r.rest > 0.004), T = { open: r2c(open.reduce((a, r) => a + r.rest, 0)), n: open.length, paid: r2c(C.pays.reduce((a, p) => a + Number(p.amount), 0)) };
   const cred = x => (x.creditor || '').trim();
   const byCr = {}; for (const r of open) { const k = cred(r.x) || 'بدون ممول'; byCr[k] = r2c((byCr[k] || 0) + r.rest); }
   const names = [...new Set(C.list.map(cred).filter(Boolean))];
   const shown = rows.filter(r => (C.f === 'all' || (C.f === 'open' ? r.rest > 0.004 : r.rest <= 0.004)) && (!C.cr || cred(r.x) === C.cr));
-  const today = S.today || todayISO();
-  el.innerHTML = `<div class="db-k"><div><span>المصروفات الآجلة غير المسددة</span><b class="num" style="color:#6d28d9">${money(T.open)}</b></div><div><span>عددها</span><b class="num">${T.n}</b></div><div><span>المسدد (كل الفترات)</span><b class="num" style="color:#15803d">${money(r2c(C.pays.reduce((a, p) => a + Number(p.amount), 0)))}</b></div></div>
-    ${Object.keys(byCr).length ? `<div class="cx-cr"><b>المستحق لكل ممول:</b> ${Object.entries(byCr).sort((a, b) => b[1] - a[1]).map(([n, a]) => `<span>${esc(n)} <b class="num">${money(a)}</b></span>`).join('')}</div>` : ''}
+  const today = S.today || todayISO(), addOpen = C.addOpen != null ? C.addOpen : !C.list.length;
+  el.innerHTML = `<div class="xk xk-cx"><div class="m"><span>غير المسدد</span><b class="num">${money(T.open)}</b><small>${T.n} فاتورة مفتوحة</small></div>
+      <div><span>المسدد (كل الفترات)</span><b class="num ok">${money(T.paid)}</b></div><div><span>عدد الممولين</span><b class="num">${Object.keys(byCr).length}</b></div></div>
+    ${Object.keys(byCr).length ? `<div class="xchips"><span class="xl">المستحق لكل ممول:</span><button class="xchip${!C.cr ? ' on' : ''}" data-cxcrc="">الكل</button>${Object.entries(byCr).sort((a, b) => b[1] - a[1]).map(([n, a]) => `<button class="xchip${C.cr === n ? ' on' : ''}" data-cxcrc="${esc(n === 'بدون ممول' ? '' : n)}">${esc(n)} <b class="num">${money(a)}</b></button>`).join('')}</div>` : ''}
     <datalist id="cxNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-    <div class="db-add cx-addr"><select class="in" id="cxBr" aria-label="الفرع أو حساب التمويلات">${cxTargetOpts('')}</select>
-      <input class="in" type="date" id="cxDate" value="${today}" max="${today}" aria-label="التاريخ"><input class="in" id="cxAmt" inputmode="decimal" dir="ltr" placeholder="المبلغ">
-      <input class="in" id="cxCred" list="cxNames" maxlength="80" placeholder="اسم الممول (لمن نسدد)" aria-label="اسم الممول"><input class="in" id="cxDesc" maxlength="160" placeholder="الوصف (يظهر في المصروفات)"><button class="btn btn-primary btn-sm" data-cxadd="1">+ إضافة</button></div>
-    <div class="cx-filter">${[['open', `غير المسددة (${T.n})`], ['done', 'المسددة'], ['all', 'الكل']].map(([k, n]) => `<button data-cxf="${k}" aria-pressed="${C.f === k}">${n}</button>`).join('')}
-      ${names.length ? `<select class="in" data-cxcr="1" style="width:auto;min-width:150px" aria-label="الممول"><option value="">كل الممولين</option>${names.map(n => `<option${C.cr === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}</div>
-    ${shown.map(({ x, p, rest }) => { const ps = C.pays.filter(y => y.cexp_id === x.id), done = rest <= 0.004;
-      const head = C.edit === x.id
-        ? `<div class="db-add cx-ed cx-addr" data-cxe="${x.id}" style="margin:0"><select class="in" data-f="target">${cxTargetOpts(x.target === 'fund' ? 'fund' : x.branch_id)}</select>
-            <input class="in" type="date" data-f="date" value="${x.e_date}" max="${today}"><input class="in" data-f="amount" inputmode="decimal" dir="ltr" value="${Number(x.amount)}">
-            <input class="in" data-f="creditor" list="cxNames" maxlength="80" value="${esc(x.creditor || '')}" placeholder="اسم الممول"><input class="in" data-f="descr" maxlength="160" value="${esc(x.descr)}">
-            <button class="btn btn-primary btn-sm" data-cxesave="${x.id}">حفظ</button><button class="btn btn-ghost btn-sm" data-cxecancel="1">إلغاء</button></div>`
-        : `<div class="cx-top"><h4>${esc(x.descr)}<span class="br">${x.target === 'fund' ? '🏦 ' : ''}${esc(cxTargetName(x))} · ${esc(fmtShort(x.e_date))}</span>${cred(x) ? `<span class="cx-who">نسددها لـ: <b>${esc(cred(x))}</b></span>` : ''}</h4>
-          <span>المبلغ <b class="num">${money(x.amount)}</b></span>${p ? `<span>المسدد <b class="num" style="color:#15803d">${money(p)}</b></span>` : ''}<span>${done ? '<span class="inc-tag cash">✓ تم السداد</span>' : `المتبقي <b class="num" style="color:#6d28d9">${money(rest)}</b>`}</span>
-          <button class="btn btn-ghost btn-sm" data-cxedit="${x.id}">✎ تعديل</button><button class="icon-x sm" data-cxdel="${x.id}" aria-label="حذف المصروف">×</button></div>`;
-      return `<div class="cx-row${done ? ' done' : ''}">${head}
-        ${done ? '' : `<div class="cx-acts" data-cxr="${x.id}"><select class="in" data-f="method" aria-label="النوع"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
+    <details class="xadd xadd-cx"${addOpen ? ' open' : ''} data-cxaddbox="1"><summary>＋ إضافة فاتورة آجلة</summary>
+      <div class="xf"><label><span>الجهة</span><select class="in" id="cxBr">${cxTargetOpts('')}</select></label>
+        <label><span>التاريخ</span><input class="in" type="date" id="cxDate" value="${today}" max="${today}"></label>
+        <label><span>المبلغ</span><input class="in xamt" id="cxAmt" inputmode="decimal" dir="ltr" placeholder="0"></label>
+        <label><span>الممول (لمن نسدد)</span><input class="in" id="cxCred" list="cxNames" maxlength="80" placeholder="اسم الممول"></label>
+        <label class="w"><span>الوصف (يظهر في مصروفات الفرع)</span><input class="in" id="cxDesc" maxlength="160" placeholder="مثل: فاتورة صيانة المكيف"></label>
+        <button class="btn btn-primary" data-cxadd="1">حفظ الفاتورة</button></div></details>
+    <div class="xtabs">${[['open', `غير المسددة (${T.n})`], ['done', 'المسددة'], ['all', 'الكل']].map(([k, n]) => `<button data-cxf="${k}" aria-pressed="${C.f === k}">${n}</button>`).join('')}${C.cr ? `<span class="xflt">الممول: <b>${esc(C.cr)}</b> <button data-cxcrc="" aria-label="إلغاء الفلتر">×</button></span>` : ''}</div>
+    ${shown.map(({ x, p, rest }) => { const ps = C.pays.filter(y => y.cexp_id === x.id), done = rest <= 0.004, pct = Number(x.amount) ? Math.min(100, Math.round(p / Number(x.amount) * 100)) : 0;
+      if (C.edit === x.id) return `<div class="xcard edit"><div class="xf" data-cxe="${x.id}"><label><span>الجهة</span><select class="in" data-f="target">${cxTargetOpts(x.target === 'fund' ? 'fund' : x.branch_id)}</select></label>
+            <label><span>التاريخ</span><input class="in" type="date" data-f="date" value="${x.e_date}" max="${today}"></label><label><span>المبلغ</span><input class="in xamt" data-f="amount" inputmode="decimal" dir="ltr" value="${Number(x.amount)}"></label>
+            <label><span>الممول</span><input class="in" data-f="creditor" list="cxNames" maxlength="80" value="${esc(x.creditor || '')}"></label><label class="w"><span>الوصف</span><input class="in" data-f="descr" maxlength="160" value="${esc(x.descr)}"></label>
+            <div class="xbtns"><button class="btn btn-primary btn-sm" data-cxesave="${x.id}">حفظ</button><button class="btn btn-ghost btn-sm" data-cxecancel="1">إلغاء</button></div></div></div>`;
+      return `<div class="xcard ${done ? 'done' : 'cx'}"><div class="xh"><div class="xt"><b>${esc(x.descr)}</b>
+          <div class="xmeta"><span class="xtag ${x.target === 'fund' ? 'fund' : ''}">${x.target === 'fund' ? '🏦 ' : ''}${esc(cxTargetName(x))}</span><span>📅 ${esc(fmtShort(x.e_date))}</span>${cred(x) ? `<span>👤 نسددها لـ <b>${esc(cred(x))}</b></span>` : ''}</div></div>
+          <div class="xi"><button class="xic" data-cxedit="${x.id}" title="تعديل" aria-label="تعديل">✎</button><button class="xic del" data-cxdel="${x.id}" title="حذف" aria-label="حذف">🗑</button></div></div>
+        <div class="xnums"><div><span>المبلغ</span><b class="num">${money(x.amount)}</b></div><div><span>المسدد</span><b class="num ok">${money(p)}</b></div><div><span>المتبقي</span><b class="num ${done ? 'ok' : 'rest'}">${done ? '✓ 0' : money(rest)}</b></div></div>
+        <div class="xbar"><i style="width:${pct}%"></i></div>
+        ${done ? '<div class="xdone">✓ تم السداد بالكامل</div>' : `<div class="xpay" data-cxr="${x.id}"><select class="in" data-f="method" aria-label="طريقة السداد"><option value="cash">💵 نقدي</option><option value="bank">🏦 بنكي</option></select>
           <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد">
-          <button class="btn btn-primary btn-sm" data-cxfull="${x.id}">تم السداد (${money(rest)})</button>
-          <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="مبلغ جزئي"><button class="btn btn-ghost btn-sm" data-cxpart="${x.id}">سداد جزئي</button></div>`}
-        ${ps.length ? `<div class="cx-pd">${ps.map(y => C.pedit === y.id
-          ? `<span class="cx-acts" data-cxpe="${y.id}" style="margin:0"><input class="in" type="date" data-f="date" value="${y.p_date}" max="${today}"><select class="in" data-f="method"><option value="cash"${y.method === 'cash' ? ' selected' : ''}>نقدي</option><option value="bank"${y.method === 'bank' ? ' selected' : ''}>بنكي</option></select>
-              <input class="in" data-f="amount" inputmode="decimal" dir="ltr" value="${Number(y.amount)}">
-              <button class="btn btn-primary btn-sm" data-cxpsave="${y.id}">حفظ</button><button class="btn btn-ghost btn-sm" data-cxecancel="1">إلغاء</button></span>`
-          : `<span>${esc(fmtShort(y.p_date))}: <b class="num">${money(y.amount)}</b> <span class="inc-tag ${y.method}">${y.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="btn btn-ghost btn-sm" data-cxpedit="${y.id}" aria-label="تعديل السداد">✎</button><button class="icon-x sm" data-cxpdel="${y.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</div>`; }).join('') || '<p class="muted">لا توجد مصروفات هنا.</p>'}`;
+          <button class="btn xbig" data-cxfull="${x.id}">✓ تم السداد (${money(rest)})</button>
+          <span class="xpart"><input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="مبلغ جزئي"><button class="btn btn-ghost btn-sm" data-cxpart="${x.id}">سداد جزئي</button></span></div>`}
+        ${ps.length ? `<div class="xpays"><span class="xl">السدادات:</span>${ps.map(y => C.pedit === y.id
+          ? `<span class="xpe" data-cxpe="${y.id}"><input class="in" type="date" data-f="date" value="${y.p_date}" max="${today}"><select class="in" data-f="method"><option value="cash"${y.method === 'cash' ? ' selected' : ''}>نقدي</option><option value="bank"${y.method === 'bank' ? ' selected' : ''}>بنكي</option></select>
+              <input class="in" data-f="amount" inputmode="decimal" dir="ltr" value="${Number(y.amount)}"><button class="btn btn-primary btn-sm" data-cxpsave="${y.id}">حفظ</button><button class="btn btn-ghost btn-sm" data-cxecancel="1">إلغاء</button></span>`
+          : `<span class="xp ${y.method}">${esc(fmtShort(y.p_date))} · <b class="num">${money(y.amount)}</b> ${y.method === 'bank' ? 'بنكي' : 'نقدي'}<button data-cxpedit="${y.id}" aria-label="تعديل السداد">✎</button><button data-cxpdel="${y.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</div>`; }).join('') || '<p class="xempty">لا توجد فواتير هنا.</p>'}`;
+  const ab = el.querySelector('[data-cxaddbox]'); if (ab) ab.ontoggle = () => { C.addOpen = ab.open; };
 }
 const cxTarget = v => v === 'fund' ? { target: 'fund', branch_id: null } : { target: 'branch', branch_id: Number(v) };
 async function cxAction(t) {
@@ -6182,7 +6223,7 @@ function gxFormHtml() {
   const F = S.gx.form, today = S.today || todayISO(), total = parseAmount(String(F.amount || '')) || 0;
   const sum = r2c(Object.values(F.sel).reduce((a, v) => a + (Number(v) || 0), 0)), diff = r2c(total - sum), n = Object.keys(F.sel).length;
   const brs = activeBranches();
-  return `<div class="gx-form" id="gxForm"><h3>${F.id ? '✎ تعديل المصروف العام' : '＋ مصروف عام جديد'}</h3>
+  return `<div class="gx-form" id="gxForm">
     <div class="gx-f1"><label><span>المبلغ الإجمالي</span><input class="in gx-amt" id="gxAmt" inputmode="decimal" dir="ltr" value="${esc(String(F.amount))}" placeholder="0"></label>
       <label><span>التاريخ</span><input class="in" type="date" id="gxDate" value="${F.date}" max="${today}"></label>
       <label class="w"><span>الوصف (يظهر في مصروفات الفروع)</span><input class="in" id="gxDesc" maxlength="160" value="${esc(F.descr)}" placeholder="مثل: اشتراك برنامج المحاسبة"></label>
@@ -6221,22 +6262,27 @@ function renderGx() {
   const open = rows.filter(r => r.rest > 0.004), T = r2c(open.reduce((a, r) => a + r.rest, 0));
   const byBr = {}; for (const r of rows) for (const s of r.sh) if (s.rest > 0.004) byBr[s.s.branch_id] = r2c((byBr[s.s.branch_id] || 0) + s.rest);
   const shown = rows.filter(r => G.f === 'all' || (G.f === 'open' ? r.rest > 0.004 : r.rest <= 0.004));
-  el.innerHTML = `<div class="db-k"><div><span>غير المسدد على الفروع</span><b class="num" style="color:#b45309">${money(T)}</b></div><div><span>مصروفات مفتوحة</span><b class="num">${open.length}</b></div><div><span>المسدد (كل الفترات)</span><b class="num" style="color:#15803d">${money(r2c(G.pays.reduce((a, p) => a + Number(p.amount), 0)))}</b></div></div>
-    ${Object.keys(byBr).length ? `<div class="cx-cr gx-cr"><b>المتبقي على كل فرع:</b> ${Object.entries(byBr).sort((a, b) => b[1] - a[1]).map(([id, a]) => `<span>${esc(gxBrName(Number(id)))} <b class="num">${money(a)}</b></span>`).join('')}</div>` : ''}
-    ${gxFormHtml()}
-    <div class="cx-filter">${[['open', `غير المسددة (${open.length})`], ['done', 'المسددة'], ['all', 'الكل']].map(([k, n]) => `<button data-gxf="${k}" aria-pressed="${G.f === k}">${n}</button>`).join('')}</div>
-    ${shown.map(({ x, sh, p, rest }) => { const done = rest <= 0.004;
-      return `<div class="cx-row gx-row${done ? ' done' : ''}"><div class="cx-top"><h4>${esc(x.descr)}<span class="br">${esc(fmtShort(x.e_date))} · ${sh.length} فرع${x.note ? ` · ${esc(x.note)}` : ''}</span></h4>
-          <span>المبلغ <b class="num">${money(x.amount)}</b></span>${p ? `<span>المسدد <b class="num" style="color:#15803d">${money(p)}</b></span>` : ''}<span>${done ? '<span class="inc-tag cash">✓ تم السداد</span>' : `المتبقي <b class="num" style="color:#b45309">${money(rest)}</b>`}</span>
-          <button class="btn btn-ghost btn-sm" data-gxedit="${x.id}">✎ تعديل</button><button class="icon-x sm" data-gxdel="${x.id}" aria-label="حذف المصروف">×</button></div>
-        <div class="tbl-wrap"><table class="ld-tbl gx-tbl"><thead><tr><th>الفرع</th><th class="n">الحصة</th><th class="n">المسدد</th><th class="n">المتبقي</th><th>السداد</th></tr></thead><tbody>
-        ${sh.map(({ s, p: sp, rest: sr }) => { const ps = G.pays.filter(y => y.share_id === s.id), b = S.byId[s.branch_id];
-          return `<tr><td>${b && b.logo ? `<img class="gx-lg" src="${esc(b.logo)}" alt="">` : ''}<b>${esc(gxBrName(s.branch_id))}</b></td><td class="n num">${money(s.amount)}</td><td class="n num" style="color:#15803d">${sp ? money(sp) : '—'}</td><td class="n num">${sr > 0.004 ? money(sr) : '0'}</td>
-            <td>${sr <= 0.004 ? '<span class="inc-tag cash">✓ تم السداد</span>' : `<div class="cp-acts" data-gxr="${s.id}"><select class="in" data-f="method" aria-label="طريقة السداد"><option value="cash">نقدي</option><option value="bank">بنكي</option></select>
-              <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد"><button class="btn btn-primary btn-sm" data-gxfull="${s.id}">تم السداد (${money(sr)})</button>
-              <input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="جزئي"><button class="btn btn-ghost btn-sm" data-gxpart="${s.id}">سداد جزئي</button></div>`}
-              ${ps.length ? `<div class="cx-pd">${ps.map(y => `<span>${esc(fmtShort(y.p_date))}: <b class="num">${money(y.amount)}</b> <span class="inc-tag ${y.method}">${y.method === 'bank' ? 'بنكي' : 'نقدي'}</span> <button class="icon-x sm" data-gxpdel="${y.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
-        ${!done && sh.filter(r => r.rest > 0.004).length > 1 ? `<div class="cp-acts gx-allpay" data-gxar="${x.id}"><span class="muted">سداد كل الفروع المتبقية مرة واحدة:</span><select class="in" data-f="method"><option value="cash">نقدي</option><option value="bank">بنكي</option></select><input class="in" type="date" data-f="date" value="${today}" max="${today}"><button class="btn btn-ghost btn-sm" data-gxallpay="${x.id}">تم السداد للكل (${money(rest)})</button></div>` : ''}</div>`; }).join('') || '<p class="muted">لا توجد مصروفات عامة هنا.</p>'}`;
+  const paidAll = r2c(G.pays.reduce((a, p) => a + Number(p.amount), 0));
+  el.innerHTML = `<div class="xk xk-gx"><div class="m"><span>غير المسدد على الفروع</span><b class="num">${money(T)}</b><small>${open.length} مصروف مفتوح</small></div>
+      <div><span>المسدد (كل الفترات)</span><b class="num ok">${money(paidAll)}</b></div><div><span>عدد المصروفات</span><b class="num">${rows.length}</b></div></div>
+    ${Object.keys(byBr).length ? `<div class="xchips gx"><span class="xl">المتبقي على كل فرع:</span>${Object.entries(byBr).sort((a, b) => b[1] - a[1]).map(([id, a]) => `<span class="xchip">${esc(gxBrName(Number(id)))} <b class="num">${money(a)}</b></span>`).join('')}</div>` : ''}
+    <details class="xadd xadd-gx"${G.form && G.form.id || G.addOpen || !G.list.length ? ' open' : ''} data-gxaddbox="1"><summary>${G.form && G.form.id ? '✎ تعديل المصروف العام' : '＋ إضافة مصروف عام وتقسيمه على الفروع'}</summary>${gxFormHtml()}</details>
+    <div class="xtabs">${[['open', `غير المسددة (${open.length})`], ['done', 'المسددة'], ['all', 'الكل']].map(([k, n]) => `<button data-gxf="${k}" aria-pressed="${G.f === k}">${n}</button>`).join('')}</div>
+    ${shown.map(({ x, sh, p, rest }) => { const done = rest <= 0.004, pct = Number(x.amount) ? Math.min(100, Math.round(p / Number(x.amount) * 100)) : 0;
+      return `<div class="xcard ${done ? 'done' : 'gx'}"><div class="xh"><div class="xt"><b>${esc(x.descr)}</b>
+          <div class="xmeta"><span>📅 ${esc(fmtShort(x.e_date))}</span><span class="xtag gx">${sh.length} فرع</span>${x.note ? `<span>📝 ${esc(x.note)}</span>` : ''}</div></div>
+          <div class="xi"><button class="xic" data-gxedit="${x.id}" title="تعديل" aria-label="تعديل">✎</button><button class="xic del" data-gxdel="${x.id}" title="حذف" aria-label="حذف">🗑</button></div></div>
+        <div class="xnums"><div><span>المبلغ</span><b class="num">${money(x.amount)}</b></div><div><span>المسدد</span><b class="num ok">${money(p)}</b></div><div><span>المتبقي</span><b class="num ${done ? 'ok' : 'rest'}">${done ? '✓ 0' : money(rest)}</b></div></div>
+        <div class="xbar"><i style="width:${pct}%"></i></div>
+        <div class="xbrs">${sh.map(({ s: sx, p: sp, rest: sr }) => { const ps = G.pays.filter(y => y.share_id === sx.id), b = S.byId[sx.branch_id], sd = sr <= 0.004;
+          return `<div class="xbr${sd ? ' done' : ''}"><div class="xbt">${b && b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<b>${esc(gxBrName(sx.branch_id))}</b>
+              <span class="xbn">الحصة <b class="num">${money(sx.amount)}</b>${sp ? ` · مسدد <b class="num ok">${money(sp)}</b>` : ''}</span><span class="xbs">${sd ? '<span class="xok">✓ مسدد</span>' : `<b class="num rest">${money(sr)}</b>`}</span></div>
+            ${sd ? '' : `<div class="xpay" data-gxr="${sx.id}"><select class="in" data-f="method" aria-label="طريقة السداد"><option value="cash">💵 نقدي</option><option value="bank">🏦 بنكي</option></select>
+              <input class="in" type="date" data-f="date" value="${today}" max="${today}" aria-label="تاريخ السداد"><button class="btn xbig gx" data-gxfull="${sx.id}">✓ تم السداد (${money(sr)})</button>
+              <span class="xpart"><input class="in" data-f="amount" inputmode="decimal" dir="ltr" placeholder="مبلغ جزئي"><button class="btn btn-ghost btn-sm" data-gxpart="${sx.id}">سداد جزئي</button></span></div>`}
+            ${ps.length ? `<div class="xpays">${ps.map(y => `<span class="xp ${y.method}">${esc(fmtShort(y.p_date))} · <b class="num">${money(y.amount)}</b> ${y.method === 'bank' ? 'بنكي' : 'نقدي'}<button data-gxpdel="${y.id}" aria-label="حذف السداد">×</button></span>`).join('')}</div>` : ''}</div>`; }).join('')}</div>
+        ${!done && sh.filter(r => r.rest > 0.004).length > 1 ? `<div class="xpay xall" data-gxar="${x.id}"><span class="xl">سداد كل الفروع المتبقية مرة واحدة:</span><select class="in" data-f="method"><option value="cash">💵 نقدي</option><option value="bank">🏦 بنكي</option></select><input class="in" type="date" data-f="date" value="${today}" max="${today}"><button class="btn btn-ghost btn-sm" data-gxallpay="${x.id}">✓ تم السداد للكل (${money(rest)})</button></div>` : ''}</div>`; }).join('') || '<p class="xempty">لا توجد مصروفات عامة هنا.</p>'}`;
+  const ab = el.querySelector('[data-gxaddbox]'); if (ab) ab.ontoggle = () => { G.addOpen = ab.open; };
 }
 async function gxAction(t) {
   const d = t.dataset, G = S.gx; let error;
@@ -6248,7 +6294,7 @@ async function gxAction(t) {
   if (d.gxedit) {
     const x = gxExp(Number(d.gxedit)); if (!x) return; const sel = {}, man = {};
     for (const s of G.shares.filter(s => s.gen_id === x.id)) { sel[s.branch_id] = Number(s.amount); man[s.branch_id] = true; }
-    G.form = { id: x.id, date: x.e_date, amount: String(Number(x.amount)), descr: x.descr, note: x.note || '', sel, man }; renderGx();
+    G.form = { id: x.id, date: x.e_date, amount: String(Number(x.amount)), descr: x.descr, note: x.note || '', sel, man }; G.addOpen = true; renderGx();
     $('gxForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
   }
   if (d.gxsave) {
@@ -9034,7 +9080,7 @@ $('stBox').addEventListener('click', e => { const t = e.target.closest('[data-st
 $('stBox').addEventListener('change', e => { if (e.target.dataset.stk != null) { S.st.k = e.target.value; renderSt(); } else if (e.target.dataset.stm != null) { S.st.m = e.target.value; renderSt(); } });
 $('stSend').onclick = () => stPdf('send', $('stSend')); $('stDl').onclick = () => stPdf('dl', $('stDl'));
 $('cxBox').addEventListener('change', e => { if (e.target.dataset.cxcr) { S.cx.cr = e.target.value; renderCx(); } });
-$('cxBox').addEventListener('click', e => { const t = e.target.closest('[data-cxf],[data-cxadd],[data-cxfull],[data-cxpart],[data-cxpdel],[data-cxdel],[data-cxedit],[data-cxpedit],[data-cxecancel],[data-cxesave],[data-cxpsave]'); if (t) cxAction(t); });
+$('cxBox').addEventListener('click', e => { const cc = e.target.closest('[data-cxcrc]'); if (cc) { S.cx.cr = cc.dataset.cxcrc || ''; return renderCx(); } const t = e.target.closest('[data-cxf],[data-cxadd],[data-cxfull],[data-cxpart],[data-cxpdel],[data-cxdel],[data-cxedit],[data-cxpedit],[data-cxecancel],[data-cxesave],[data-cxpsave]'); if (t) cxAction(t); });
 $('debtBtn').onclick = openDebts; $('debtClose').onclick = () => $('debtDlg').close();
 $('debtBox').addEventListener('click', e => { const t = e.target.closest('[data-dbadd],[data-dbpay],[data-dbpdel],[data-dbdel],[data-dbedit]'); if (t) debtAction(t); });
 $('bxBtn').onclick = () => openBx(); $('bxCancel').onclick = () => $('bxDlg').close(); $('bxForm').addEventListener('submit', saveBx);
