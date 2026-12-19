@@ -589,6 +589,12 @@
   .cash-kpis .ck { border-radius: 16px; padding: 16px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 4px; }
   .cash-kpis .ck span { font-size: 13px; color: var(--muted); } .cash-kpis .ck b { font-size: 28px; } .cash-kpis .ck small { font-size: 12px; color: var(--muted); }
   .cash-kpis .c2 b { color: var(--rose); } .cash-kpis .c3 { background: color-mix(in srgb, var(--ok-c) 12%, var(--surface)); border-color: color-mix(in srgb, var(--ok-c) 45%, var(--line)); } .cash-kpis .c3 b { color: var(--ok-c); }
+  .dt-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 6px 0 14px; position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 6px 0; }
+  .dt-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; text-align: center; line-height: 1.3; min-width: 0; }
+  .dt-tab .i { font-size: 22px; line-height: 1; } .dt-tab:hover { border-color: #a78bfa; }
+  .dt-tab[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  @media (max-width: 600px) { .dt-tabs { grid-template-columns: repeat(3, 1fr); gap: 6px; } .dt-tab { font-size: 12px; padding: 8px 4px; } .dt-tab .i { font-size: 19px; } }
+  .dt-panel > *:first-child { margin-top: 0; }
   .re-btn { background: #ecfeff; border-color: #0891b2; color: #0e7490; } .re-btn:hover, .re-btn.on { background: #cffafe; }
   .re-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 10px 0 14px; }
   .re-kpis .pk { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); display: grid; gap: 2px; min-width: 0; } .re-kpis .pk span { font-size: 12.5px; color: var(--muted); } .re-kpis .pk b { font-size: 21px; }
@@ -1449,7 +1455,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-16 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-19 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -5276,7 +5282,7 @@ async function vRun(raw) {
     const amount = main.length ? main[0].v : null;
     if (wantSale) {
       if (S.idx[b.id + '|' + d] != null) {
-        openDetail(b.group_name || b.name); openSaleEdit(b.id, d); await new Promise(r => setTimeout(r, 60));
+        openDetail(b.group_name || b.name, 'daily'); openSaleEdit(b.id, d); await new Promise(r => setTimeout(r, 60));
         if (isSP(b)) { const c = vNumAfter(t, /^(نقد|نقدي|النقدي|كاش|نقدا)$/), k = vNumAfter(t, /^(بنك|بنكي|البنكي|شبكه|تحويل|مدي)$/); if (c != null) vFill('seAC', c); if (k != null) vFill('seAB', k); }
         else if (amount != null) vFill('seAmount', amount);
         return vSay(`مبيعات ${b.name} يوم ${fmtLong(d)} مسجلة من قبل (${vMoney(S.idx[b.id + '|' + d])}). فتحت لك التعديل${amount != null ? ` بالمبلغ الجديد ${vMoney(amount)}` : ''}، راجع واضغط حفظ`);
@@ -5303,7 +5309,7 @@ async function vRun(raw) {
       }
       return vSay(amount != null ? `جهزت تحصيل ${b.name} بمبلغ ${vMoney(amount)} ريال ليوم ${fmtLong(d)}. راجع واضغط حفظ التحصيل` : `فتحت إدخال تحصيل ${b.name}. اكتب المبلغ`);
     }
-    openDetail(b.group_name || b.name); await new Promise(r => setTimeout(r, 80));
+    openDetail(b.group_name || b.name, 'col'); await new Promise(r => setTimeout(r, 80));
     const kind = wantRet ? 'return' : 'collect', form = document.querySelector(`[data-mvadd="${kind}"]`);
     if (!form) return vSay('ما لقيت نموذج الإضافة في صفحة الفرع', 'err');
     vFill('mvD-' + kind, minISO(d, S.today));
@@ -7428,6 +7434,9 @@ function colPayTable(brs) {
     </table></div></section>`;
 }
 
+function dtTabsHtml(tabs) {
+  return `<nav class="dt-tabs" aria-label="أقسام الفرع">${tabs.map(t => `<button class="dt-tab" data-dtab="${t.k}" aria-pressed="${S.dTab === t.k}"><span class="i" aria-hidden="true">${t.ic}</span><span>${esc(t.n)}</span></button>`).join('')}</nav>`;
+}
 function renderDetail() {
   const all = S.detail === '__all';
   const g = all ? null : (S.gmap[S.detail] || (S.mmap || {})[S.detail]);
@@ -7472,11 +7481,9 @@ function renderDetail() {
   const colHead = b => b.credit ? `<th class="n">${esc(head(b))}${multi ? ' مبيعات' : ' (المبيعات)'}</th><th class="n">${multi ? esc(head(b)) + ' تحصيل' : 'التحصيل'}</th>` : `<th class="n">${esc(head(b))}</th>`;
   const colFoot = b => `<td class="n">${money(branchTotal(b.id))}</td>${b.credit ? `<td class="n col">${money(branchCol(b.id))}</td>` : ''}`;
 
-  $('detail').innerHTML = `
-    <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name) + (g.merge ? '' : badgeImg(badgeOf(g.branches), 'd-bdg'))}</h2>
-      ${!all && !VIEW && !g.merge ? g.branches.filter(b => b.token).map(b => `<a class="btn btn-sm emp-btn" href="${esc(branchUrl(b) + '&admin=1')}" target="_blank" title="يفتح شاشة الموظف كأنك داخل من رابطه">👁 شاشة الموظف${g.branches.length > 1 ? `: ${esc(label(b))}` : ''}</a>`).join('') : ''}</div>
-    ${detailFinance(brs)}
-    <div class="detail-sum">
+  // أقسام صفحة الفرع كأيقونات: كل قسم يُعرض عند الضغط على عنوانه
+  const dtabs = [
+    { k: 'sum', ic: '📊', n: 'الملخص', html: `<div class="detail-sum">
       <div class="pill main"><span>${anyCredit && allCredit ? 'إجمالي المبيعات (آجل)' : 'الإجمالي'}</span><b>${money(total)}${R}</b></div>
       ${multi ? brs.map(b => `<div class="pill"><span>${esc(head(b))}</span><b>${money(branchTotal(b.id))}</b></div>`).join('') : ''}
       ${pills}
@@ -7484,29 +7491,38 @@ function renderDetail() {
       <div class="pill"><span>أيام فيها إدخال</span><b>${entered} من ${days.length}</b></div>
       <div class="pill"><span>مرات التأخير (تراكمي)</span><b class="${brs.some(b => lateOf(b.id).count) ? 'no' : ''}">${brs.reduce((a, b) => a + lateOf(b.id).count, 0)}</b></div>`}
     </div>
-    ${fac ? custCard(brs[0]) : ''}
-    ${!multi ? invCard(brs[0]) : ''}
-    ${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn !== false ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة ${S.shipsOn !== false ? '▴' : '▾'}</button></div>${S.shipsOn !== false ? shipsCard(brs[0]) : ''}` : ''}
-    ${fac ? stockCard(brs[0]) : ''}
-    ${fac ? facSumCard(true) : ''}
-    ${!fac ? incomeCard(brs) : ''}
-    ${!multi && !fac ? bzCard(brs[0]) : ''}
-    ${!multi && !fac ? distCard(brs[0]) : ''}
-    ${!multi && !fac ? acctCard(brs[0]) : ''}
-    ${!multi && purchShow(brs[0]) ? purchPanel(brs[0]) : ''}
-    ${salesPayBox(brs)}
-    ${anyCredit && m.collected ? `<section class="pay-box"><div class="pay-h"><h3>تفصيل التحصيل</h3><span class="muted">المجموع <b class="num">${money(m.collected)}</b> ريال</span></div>${payBreak(m.pay, true)}</section>` : ''}
-    ${fac ? '' : days.length ? `<div class="tbl-wrap"><table>
+${salesPayBox(brs)}
+${anyCredit && m.collected ? `<section class="pay-box"><div class="pay-h"><h3>تفصيل التحصيل</h3><span class="muted">المجموع <b class="num">${money(m.collected)}</b> ريال</span></div>${payBreak(m.pay, true)}</section>` : ''}` },
+    { k: 'daily', ic: '📅', n: fac ? '' : 'المبيعات اليومية', html: fac ? '' : `${fac ? '' : days.length ? `<div class="tbl-wrap"><table>
       <thead><tr><th>التاريخ</th><th>اليوم</th>${brs.map(colHead).join('')}${multi ? '<th class="n">إجمالي المبيعات</th>' : ''}${multi && anyCredit ? '<th class="n">إجمالي التحصيل</th>' : ''}${anyCredit ? '<th class="n">المردود</th>' : ''}<th class="n">المبيعات التراكمية</th>${anyCredit ? '<th class="n">الآجل المتبقي التراكمي</th>' : ''}</tr></thead>
       <tbody>${rows}</tbody>
       <tfoot><tr><td colspan="2">المجموع</td>${brs.map(colFoot).join('')}${multi ? `<td class="n">${money(total)}</td>` : ''}${multi && anyCredit ? `<td class="n col">${money(m.collected)}</td>` : ''}${anyCredit ? `<td class="n ret-neg">${negMoney(m.returns)}</td>` : ''}<td class="n">${money(total)}</td>${anyCredit ? `<td class="n">${money(m.rest)}</td>` : ''}</tr></tfoot>
-    </table></div>` : `<p class="muted">لا توجد أيام في هذه الفترة بعد.</p>`}
-    ${!multi && brs[0].credit ? openingCard(brs[0]) : ''}
-    ${anyCredit ? colPayTable(creditBrs) : ''}
-    ${anyCredit ? movesPanel(creditBrs) : ''}`;
+    </table></div>` : `<p class="muted">لا توجد أيام في هذه الفترة بعد.</p>`}` },
+    { k: 'col', ic: '💰', n: 'التحصيل والمردود', html: anyCredit ? `${!multi && brs[0].credit ? openingCard(brs[0]) : ''}
+${anyCredit ? colPayTable(creditBrs) : ''}
+${anyCredit ? movesPanel(creditBrs) : ''}` : '' },
+    { k: 'inc', ic: '💵', n: 'الدخل والمصروفات', html: `${!fac ? incomeCard(brs) : ''}` },
+    { k: 'fin', ic: '🎯', n: 'الهدف والالتزامات', html: `${detailFinance(brs)}` },
+    { k: 'pur', ic: '🛒', n: 'المشتريات والموردين', html: `${!multi && purchShow(brs[0]) ? purchPanel(brs[0]) : ''}` },
+    { k: 'acc', ic: '🧾', n: fac ? 'العملاء والفواتير' : 'الفواتير والحسابات', html: `${fac ? custCard(brs[0]) : ''}
+${!multi ? invCard(brs[0]) : ''}
+${!multi && !fac ? bzCard(brs[0]) : ''}
+${!multi && !fac ? acctCard(brs[0]) : ''}` },
+    { k: 'dist', ic: '🚚', n: 'بضاعة التوزيع', html: `${!multi && !fac ? distCard(brs[0]) : ''}` },
+    { k: 'fac', ic: '🏭', n: 'المخزون والشحنات', html: `${fac ? `<div class="fac-tools"><button class="btn ${S.shipsOn !== false ? 'btn-primary' : 'btn-ghost'}" data-shipson="1">📦 شحنات المصنع المصدرة ${S.shipsOn !== false ? '▴' : '▾'}</button></div>${S.shipsOn !== false ? shipsCard(brs[0]) : ''}` : ''}
+${fac ? stockCard(brs[0]) : ''}
+${fac ? facSumCard(true) : ''}` },
+  ].filter(x => x.n && x.html.replace(/\s+/g, '').length > 0);
+  if (!dtabs.some(x => x.k === S.dTab)) S.dTab = dtabs[0] ? dtabs[0].k : 'sum';
+  $('detail').innerHTML = `
+    <div class="detail-head"><button class="back-btn" id="backBtn"><span aria-hidden="true">→</span> رجوع للوحة</button><h2>${all ? 'جميع الفروع' : nameHtml(g.name) + (g.merge ? '' : badgeImg(badgeOf(g.branches), 'd-bdg'))}</h2>
+      ${!all && !VIEW && !g.merge ? g.branches.filter(b => b.token).map(b => `<a class="btn btn-sm emp-btn" href="${esc(branchUrl(b) + '&admin=1')}" target="_blank" title="يفتح شاشة الموظف كأنك داخل من رابطه">👁 شاشة الموظف${g.branches.length > 1 ? `: ${esc(label(b))}` : ''}</a>`).join('') : ''}</div>
+    ${dtTabsHtml(dtabs)}
+    <div class="dt-panel">${(dtabs.find(x => x.k === S.dTab) || dtabs[0] || { html: '' }).html}</div>`;
   $('backBtn').onclick = closeDetail;
   $('detail').onchange = e => (e.target.dataset.cpdue ? cpDueSave(e.target) : false) || (e.target.dataset.cpsal ? cpSalSave(e.target) : false) || bzChange(e.target) || distChange(e.target);
-  $('detail').onclick = e => { const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-stopen],[data-bxopen],[data-cpm],[data-cpsfull],[data-cpspart],[data-cpsdel],[data-cpfull],[data-cppart],[data-cpdel]'); if (!t) return;
+  $('detail').onclick = e => { const tb = e.target.closest('[data-dtab]'); if (tb) { S.dTab = tb.dataset.dtab; renderDetail(); const n = document.querySelector('.dt-tabs'); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: 'start' }); return; }
+    const t = e.target.closest('[data-stkadd],[data-stkset],[data-stkdel],[data-stkall],[data-stktr],[data-dsadd],[data-difadd],[data-difdel],[data-dsdel],[data-shipson],[data-shtog],[data-shedit],[data-shdel],[data-obadd],[data-obdel],[data-bzadd],[data-bzedit],[data-bzdel],[data-bziadd],[data-bzidel],[data-bzion],[data-bzimgdel],[data-recopen],[data-bxdel],[data-incpdf],[data-stopen],[data-bxopen],[data-cpm],[data-cpsfull],[data-cpspart],[data-cpsdel],[data-cpfull],[data-cppart],[data-cpdel]'); if (!t) return;
     if (t.dataset.cpm || t.dataset.cpfull || t.dataset.cppart || t.dataset.cpdel || t.dataset.cpsfull || t.dataset.cpspart || t.dataset.cpsdel) return cpAction(t);
     if (t.dataset.bxdel) return bxDel(Number(t.dataset.bxdel));
     if (t.dataset.bxopen) return openBx(Number(t.dataset.bxopen));
@@ -8125,7 +8141,7 @@ function showView(v) {
   $('resendBox').hidden = side || v === 'reports'; if (v === 'reports') $('corrections').hidden = true;
   scrollTo({ top: 0 });
 }
-function openDetail(key) { S.detail = key; S.wasteView = false; S.commitOpen = false; showView('detail'); renderDetail(); }
+function openDetail(key, tab) { if (tab) S.dTab = tab; S.detail = key; S.wasteView = false; S.commitOpen = false; showView('detail'); renderDetail(); }
 function closeDetail() { S.detail = null; S.wasteView = false; showView('overview'); }
 function openWaste(filter) { S.detail = null; S.wasteView = true; if (filter) S.wasteFilter = filter; showView('waste'); renderWaste(); }
 document.addEventListener('keydown', e => {
