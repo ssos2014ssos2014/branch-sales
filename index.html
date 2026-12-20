@@ -844,6 +844,7 @@
   @media (max-width: 620px) { .aex.two .aex-cols { grid-template-columns: 1fr; } }
   .aex-net { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: #E3F4E6; color: #14532D; border: 2px solid #2E8B47; border-radius: 10px; padding: 8px 10px; font-weight: 700; }
   .aex-net b { font-size: 18px; } .aex-net.cust { background: #f5f3ff; color: #4c1d95; border-color: #8b5cf6; }
+  .cash-tbl small.c-cu { color: #6d28d9; font-weight: 600; }
   .a-cust { margin-top: 8px; border-radius: 12px; padding: 9px 11px; background: #f5f3ff; border: 1.5px solid #8b5cf6; color: #4c1d95; display: grid; gap: 3px; font-size: 13.5px; line-height: 1.6; } .a-cust p { margin: 0; } .a-cust small { color: #6d28d9; }
   @media (prefers-color-scheme: dark) { .aex-net { background: #123d22; color: #c9f2d4; } }
   /* ---- دفعات التمويل الأسبوعية ---- */
@@ -1493,7 +1494,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-19 ج</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-20 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -7625,28 +7626,41 @@ async function loadCash() {
     const { data, error } = await sb.rpc('cash_data', { p_token: CASHG, p_from: c.from, p_to: c.to });
     if (error) throw error;
     S.today = data.today; c.from = data.from; c.to = data.to;
-    c.data = { label: data.label, branches: data.branches || [], rows: (data.rows || []).map(r => ({ d: r.d, b: r.b, cash: Number(r.cash) || 0, exp: r.exp || [] })) };
+    c.data = { label: data.label, branches: data.branches || [], rows: (data.rows || []).map(r => ({ d: r.d, b: r.b, cash: Number(r.cash) || 0, exp: r.exp || [] })), cdays: data.cdays || {} };
     return;
   }
   const brs = activeBranches().filter(isSP), ids = brs.map(b => b.id);
   const rows = ids.length ? await fetchAll(() => sb.from('sales').select('branch_id,sale_date,amt_cash,expenses').in('branch_id', ids).gte('sale_date', c.from).lte('sale_date', c.to).order('sale_date')) : [];
   c.data = { branches: brs.map(b => ({ id: b.id, name: b.name, logo: b.logo })),
-    rows: rows.filter(r => r.amt_cash != null && ids.includes(r.branch_id)).map(r => ({ d: r.sale_date, b: r.branch_id, cash: Number(r.amt_cash) || 0, exp: r.expenses || [] })) };
+    rows: rows.filter(r => r.amt_cash != null && ids.includes(r.branch_id)).map(r => ({ d: r.sale_date, b: r.branch_id, cash: Number(r.amt_cash) || 0, exp: r.expenses || [] })), cdays: {} };
+  c.data.branches.forEach(x => { x.custody = Number((S.byId[x.id] || {}).custody) || 0; });
+  const cids = c.data.branches.filter(x => x.custody > 0).map(x => x.id);
+  if (cids.length) { const all = await fetchAll(() => sb.from('sales').select('branch_id,sale_date,amt_cash,expenses').in('branch_id', cids).lte('sale_date', c.to).order('sale_date'));
+    for (const r of all) { if (r.amt_cash == null && !r.expenses) continue; const es = (r.expenses || []).reduce((a, x) => a + (Number(x.a) || 0), 0); (c.data.cdays[r.branch_id] || (c.data.cdays[r.branch_id] = [])).push([r.sale_date, r2c((Number(r.amt_cash) || 0) - es)]); } }
   const l = await sb.from('cash_links').select('*').order('id', { ascending: false });
   c.linksOk = !l.error; c.links = l.data || [];
 }
+// العهدة في صفحة النقد المسلم: نفس حساب صفحة الفرع (العجز قبل اليوم من صافي الأيام السابقة)
+function cashCust(bid, date, net) {
+  const D = S.cash.data, b = (D.branches || []).find(x => x.id === bid), C = Number(b && b.custody) || 0, days = D.cdays && D.cdays[bid];
+  if (!(C > 0) || !days) return null;
+  let Df = 0; for (const [d, n] of days) { if (d >= date) break; Df = Math.max(0, Df - Number(n)); } Df = r2c(Df);
+  const now = r2c(C - Df);
+  if (net < -0.004) { const x = r2c(-net); return { over: x, now, after: r2c(now - x), def: r2c(Df + x), deliver: 0, repay: 0, C }; }
+  const repay = r2c(Math.min(Df, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2c(net - repay), def: r2c(Df - repay), C };
+}
 function cashCalc() {
   const D = S.cash.data, days = {}, per = {};
-  for (const b of D.branches) per[b.id] = { cash: 0, exp: 0 };
+  for (const b of D.branches) per[b.id] = { cash: 0, exp: 0, dl: 0 };
   for (const r of D.rows) {
-    const e = (r.exp || []).reduce((a, x) => a + (Number(x.a) || 0), 0);
-    const d = days[r.d] || (days[r.d] = { d: r.d, cash: 0, exp: 0, by: {} });
-    d.cash += r.cash; d.exp += e; d.by[r.b] = { cash: r.cash, exp: e, items: r.exp || [] };
-    const p = per[r.b] || (per[r.b] = { cash: 0, exp: 0 }); p.cash += r.cash; p.exp += e;
+    const e = (r.exp || []).reduce((a, x) => a + (Number(x.a) || 0), 0), net = r2c(r.cash - e), ci = cashCust(r.b, r.d, net), dl = ci ? (ci.over ? 0 : ci.deliver) : net;
+    const d = days[r.d] || (days[r.d] = { d: r.d, cash: 0, exp: 0, dl: 0, by: {} });
+    d.cash += r.cash; d.exp += e; d.dl += dl; d.by[r.b] = { cash: r.cash, exp: e, items: r.exp || [], net, dl, ci };
+    const p = per[r.b] || (per[r.b] = { cash: 0, exp: 0, dl: 0 }); p.cash += r.cash; p.exp += e; p.dl += dl;
   }
   const list = Object.values(days).sort((a, b) => a.d < b.d ? -1 : 1); let cum = 0;
-  for (const x of list) { x.net = x.cash - x.exp; cum += x.net; x.cum = cum; }
-  const tot = list.reduce((a, x) => ({ cash: a.cash + x.cash, exp: a.exp + x.exp }), { cash: 0, exp: 0 }); tot.net = tot.cash - tot.exp;
+  for (const x of list) { x.net = x.cash - x.exp; cum += x.dl; x.cum = cum; }
+  const tot = list.reduce((a, x) => ({ cash: a.cash + x.cash, exp: a.exp + x.exp, dl: a.dl + x.dl }), { cash: 0, exp: 0, dl: 0 }); tot.net = tot.cash - tot.exp;
   return { list, per, tot };
 }
 const cMoney = v => v < -0.004 ? negMoney(-v) : money(Math.round(v * 100) / 100);
@@ -7666,16 +7680,16 @@ function renderCash() {
     <div class="cash-kpis">
       <div class="ck c1"><span>إجمالي المبيعات النقدية</span><b class="num">${cMoney(tot.cash)}</b><small>${list.length} يوم</small></div>
       <div class="ck c2"><span>إجمالي المصروفات النقدية</span><b class="num">${tot.exp ? negMoney(tot.exp) : '0'}</b><small>${tot.cash ? fmtPct(tot.exp / tot.cash * 100) + ' من النقدي' : ''}</small></div>
-      <div class="ck c3"><span>صافي النقد المسلم (تراكمي)</span><b class="num">${cMoney(tot.net)}</b><small>من ${esc(fmtShort(c.from))} إلى ${esc(fmtShort(c.to))}</small></div></div>
+      <div class="ck c3"><span>صافي النقد المسلم (تراكمي)</span><b class="num">${cMoney(tot.dl)}</b><small>من ${esc(fmtShort(c.from))} إلى ${esc(fmtShort(c.to))}${Math.abs(tot.dl - tot.net) > 0.004 ? ` · قبل العهدة ${cMoney(tot.net)}` : ''}</small></div></div>
     ${day ? cashDayHtml(day, list, brs) : ''}
     <section class="cash-sec"><h3>حسب الفرع</h3><div class="tbl-wrap"><table class="cash-tbl"><thead><tr><th>الفرع</th><th class="n">المبيعات النقدية</th><th class="n">المصروفات النقدية</th><th class="n">صافي النقد المسلم</th></tr></thead><tbody>
-      ${brs.map(b => { const p = per[b.id] || { cash: 0, exp: 0 }; return `<tr><td><b>${esc(cBrName(b.id))}</b></td><td class="n num">${cMoney(p.cash)}</td><td class="n num exp">${p.exp ? negMoney(p.exp) : '0'}</td><td class="n num net">${cMoney(p.cash - p.exp)}</td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td>المجموع</td><td class="n num">${cMoney(tot.cash)}</td><td class="n num exp">${tot.exp ? negMoney(tot.exp) : '0'}</td><td class="n num net">${cMoney(tot.net)}</td></tr></tfoot></table></div></section>
+      ${brs.map(b => { const p = per[b.id] || { cash: 0, exp: 0 }; return `<tr><td><b>${esc(cBrName(b.id))}</b></td><td class="n num">${cMoney(p.cash)}</td><td class="n num exp">${p.exp ? negMoney(p.exp) : '0'}</td><td class="n num net">${cMoney(p.dl)}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td>المجموع</td><td class="n num">${cMoney(tot.cash)}</td><td class="n num exp">${tot.exp ? negMoney(tot.exp) : '0'}</td><td class="n num net">${cMoney(tot.dl)}</td></tr></tfoot></table></div></section>
     <section class="cash-sec"><h3>اليومي <small class="muted">اضغط على أي يوم لاستعراضه</small></h3>
       ${list.length ? `<div class="tbl-wrap"><table class="cash-tbl days"><thead><tr><th>اليوم</th>${brs.map(b => `<th class="n">${esc(cBrName(b.id))}</th>`).join('')}<th class="n">النقدي</th><th class="n">المصروفات</th><th class="n">صافي اليوم</th><th class="n">التراكمي</th></tr></thead><tbody>
         ${list.slice().reverse().map(x => `<tr class="${x.d === c.day ? 'sel' : ''}" data-cday="${x.d}" tabindex="0"><td><b>${esc(fmtShort(x.d))}</b><small>${WD[new Date(x.d + 'T00:00:00Z').getUTCDay()]}</small></td>
-          ${brs.map(b => { const v = x.by[b.id]; return `<td class="n num">${v ? `${cMoney(v.cash - v.exp)}${v.exp ? `<small>مصروف ${money(v.exp)}</small>` : ''}` : '<span class="muted">—</span>'}</td>`; }).join('')}
-          <td class="n num">${cMoney(x.cash)}</td><td class="n num exp">${x.exp ? negMoney(x.exp) : '0'}</td><td class="n num net">${cMoney(x.net)}</td><td class="n num muted">${cMoney(x.cum)}</td></tr>`).join('')}</tbody></table></div>`
+          ${brs.map(b => { const v = x.by[b.id]; return `<td class="n num">${v ? `${cMoney(v.dl)}${v.exp ? `<small>مصروف ${money(v.exp)}</small>` : ''}${v.ci && (v.ci.over || v.ci.repay) ? `<small class="c-cu">${v.ci.over ? `عهدة −${money(v.ci.over)}` : `تعويض عهدة ${money(v.ci.repay)}`}</small>` : ''}` : '<span class="muted">—</span>'}</td>`; }).join('')}
+          <td class="n num">${cMoney(x.cash)}</td><td class="n num exp">${x.exp ? negMoney(x.exp) : '0'}</td><td class="n num net">${cMoney(x.dl)}</td><td class="n num muted">${cMoney(x.cum)}</td></tr>`).join('')}</tbody></table></div>`
         : '<p class="muted">لا توجد مبيعات نقدية مسجلة في هذه الفترة.</p>'}</section>
     ${CASHG ? '' : cashLinksHtml()}`;
 }
@@ -7687,8 +7701,8 @@ function cashDayHtml(x, list, brs) {
       <div class="cd-l"><span>المبيعات النقدية</span><b class="num">${cMoney(v.cash)}</b></div>
       ${v.items.map(e => `<div class="cd-l e"><span>${esc(expLbl(e))}</span><b class="num">${negMoney(Number(e.a) || 0)}</b></div>`).join('')}
       <div class="cd-l"><span>المصروفات النقدية</span><b class="num exp">${v.exp ? negMoney(v.exp) : '0'}</b></div>
-      <div class="cd-l net"><span>صافي النقد المسلم</span><b class="num">${cMoney(v.cash - v.exp)}</b></div>` : '<p class="muted">لم تُدخل مبيعات هذا اليوم</p>'}</div>`; }).join('')}</div>
-    <div class="cd-tot"><span>مجموع اليوم: نقدي <b class="num">${cMoney(x.cash)}</b> · مصروفات <b class="num">${x.exp ? negMoney(x.exp) : '0'}</b> · صافي <b class="num net">${cMoney(x.net)}</b></span><span class="muted">التراكمي حتى هذا اليوم: <b class="num">${cMoney(x.cum)}</b></span></div>
+      <div class="cd-l net"><span>صافي النقد المسلم</span><b class="num">${cMoney(v.dl)}</b></div>${aCustHtml(v.ci)}` : '<p class="muted">لم تُدخل مبيعات هذا اليوم</p>'}</div>`; }).join('')}</div>
+    <div class="cd-tot"><span>مجموع اليوم: نقدي <b class="num">${cMoney(x.cash)}</b> · مصروفات <b class="num">${x.exp ? negMoney(x.exp) : '0'}</b> · صافي <b class="num net">${cMoney(x.dl)}</b></span><span class="muted">التراكمي حتى هذا اليوم: <b class="num">${cMoney(x.cum)}</b></span></div>
     <button class="btn btn-ghost btn-sm" data-cday="">إغلاق</button></section>`;
 }
 function cashLinksHtml() {
