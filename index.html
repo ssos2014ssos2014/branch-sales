@@ -1494,7 +1494,7 @@
       <section id="merges"></section>
       <details class="box" id="historyBox"><summary>آخر قرارات التعديل</summary><div id="history"></div></details>
       <section id="charts" class="charts"></section>
-      <p class="app-ver">إصدار الواجهة: 2026-12-20 أ</p>
+      <p class="app-ver">إصدار الواجهة: 2026-12-22 أ</p>
     </div>
 
     <section id="detail" hidden></section>
@@ -1862,7 +1862,7 @@ async function reload() {
     ]);
     if (pend.error) throw pend.error;
     await loadBz();
-    await loadBexp(); await loadDpay(); await loadCxp(); await loadCp(); await loadGx();
+    await loadBexp(); await loadDpay(); await loadCxp(); await loadCp(); await loadGx(); await loadCustAll();
     setSales(mergeBz(sales));
     await loadPrior();
     S.pending = pend.data || []; S.recent = rec.data || [];
@@ -3081,7 +3081,8 @@ function repBranch() {
         <tr><td>إجمالي المبيعات البنكية</td><td class="n">${pdfMoney(cs.bank)}</td></tr>
         ${cs.unsplit > 0.004 ? `<tr><td>مبيعات بدون تفصيل (قديم)</td><td class="n">${pdfMoney(cs.unsplit)}</td></tr>` : ''}
         <tr><td>إجمالي المصروفات النقدية</td><td class="n">${cs.exp ? negP(cs.exp) : '0'}</td></tr>
-        <tr class="cash-net"><td><b>صافي النقد المسلم</b></td><td class="n"><b>${cs.net < 0 ? negP(-cs.net) : pdfMoney(cs.net)}</b></td></tr>
+        <tr class="cash-net"><td><b>صافي النقد المسلم${cs.cadj ? ' (بعد العهدة)' : ''}</b></td><td class="n"><b>${cs.dl < 0 ? negP(-cs.dl) : pdfMoney(cs.dl)}</b></td></tr>
+        ${cs.cust.filter(c => c.def > 0.004).map(c => `<tr><td>عهدة ${esc(label(c.b))} ناقصة</td><td class="n">${pdfMoney(c.def)}</td></tr>`).join('')}
       </tbody></table>
       ${cs.items.length ? `<table><thead><tr><th>التاريخ</th><th>المصروف</th><th class="n">المبلغ</th></tr></thead><tbody>
         ${cs.items.map(x => `<tr><td>${esc(fmtShort(x.d))}</td><td>${esc(x.t)}</td><td class="n">${pdfMoney(x.a)}</td></tr>`).join('')}
@@ -4645,6 +4646,28 @@ function colPayOf(brs) {
 // سطر صغير بالتفصيل، أو بطاقات صغيرة (big)
 const isSP = b => !!(b && b.sales_pay && !b.credit);
 const expSum = ex => (ex || []).reduce((a, x) => a + (Number(x.a) || 0), 0);
+// ===== محرك العهدة الموحد: نفس المعادلة في صفحة الفرع ولوحة الإدارة وصفحة النقد المسلم ورابط الاطلاع =====
+// العجز قبل اليوم = تكرار max(0, العجز − صافي اليوم) على كل الأيام السابقة (صافي اليوم = النقدي − مجموع المصروفات)
+function custCalc(C, days, date, net) {
+  C = Number(C) || 0; if (!(C > 0) || !days || !date) return null;
+  let D = 0; for (const [d, n] of days) { if (d >= date) continue; D = Math.max(0, D - Number(n)); } D = r2c(D);   // الأيام مرتبة تصاعدياً
+  const now = r2c(C - D);
+  if (net < -0.004) { const x = r2c(-net); return { over: x, now, after: r2c(now - x), def: r2c(D + x), deliver: 0, repay: 0, bad: x > now + 0.004, C }; }
+  const repay = r2c(Math.min(D, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2c(net - repay), def: r2c(D - repay), C };
+}
+const custDl = (ci, net) => ci ? (ci.over ? 0 : ci.deliver) : net;
+S.custAll = {};   // bid → [[تاريخ, صافي]] لكل التاريخ (فروع العهدة)
+async function loadCustAll() {
+  if (VIEW) return;
+  const ids = (S.branches || []).filter(b => isSP(b) && Number(b.custody) > 0).map(b => b.id), out = {};
+  if (ids.length) { try {
+    const all = await fetchAll(() => sb.from('sales').select('branch_id,sale_date,amt_cash,expenses').in('branch_id', ids).order('sale_date'));
+    for (const r of all) { if (r.amt_cash == null && !r.expenses) continue; (out[r.branch_id] || (out[r.branch_id] = [])).push([r.sale_date, r2c((Number(r.amt_cash) || 0) - expSum(r.expenses))]); }
+  } catch (e) {} }
+  for (const k in out) out[k].sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
+  S.custAll = out;
+}
+const custOf = (bid, date, net) => { const b = S.byId && S.byId[bid]; return b ? custCalc(b.custody, S.custAll[bid] || S.custD[bid], date, net) : null; };
 // النقد: المبيعات النقدية والبنكية والمصروفات وصافي النقد المسلم
 function cashStats(brs) {
   const ids = brs.filter(isSP).map(b => b.id); if (!ids.length) return null;
@@ -4653,10 +4676,14 @@ function cashStats(brs) {
     const a = Number(x.amount); r.total += a;
     if (x.amt_cash != null || x.amt_bank != null) {
       r.cash += Number(x.amt_cash) || 0; r.bank += Number(x.amt_bank) || 0; r.exp += expSum(x.expenses);
+      { const nt = r2c((Number(x.amt_cash) || 0) - expSum(x.expenses)), ci = custOf(x.branch_id, x.sale_date, nt); r.dl = (r.dl || 0) + custDl(ci, nt); if (ci && (ci.over || ci.repay)) r.cadj = true; }
       for (const e of x.expenses || []) r.items.push({ d: x.sale_date, b: x.branch_id, t: expLbl(e), a: Number(e.a) });
     } else r.unsplit += a;
   }
-  r.net = r.cash - r.exp; return r;
+  r.net = r.cash - r.exp; r.dl = r2c(r.dl == null ? r.net : r.dl);
+  // العجز الحالي في العهدة (بعد آخر يوم في الفترة) لكل فرع عهدة
+  r.cust = brs.filter(b => isSP(b) && Number(b.custody) > 0 && S.custAll[b.id]).map(b => { const ci = custCalc(b.custody, S.custAll[b.id], addDays(S.to, 1), 0); return { b, C: Number(b.custody), def: ci ? ci.def : 0 }; });
+  return r;
 }
 // تفصيل المبيعات النقدية/البنكية لفروع "نقدي + بنكي"
 function salesPayBox(brs) {
@@ -4669,8 +4696,9 @@ function salesPayBox(brs) {
     <div class="cash-flow">
       <div><span>إجمالي المبيعات النقدية</span><b class="num">${money(r.cash)}</b></div>
       <div><span>إجمالي المصروفات النقدية</span><b class="num exp">${r.exp ? negMoney(r.exp) : '0'}</b></div>
-      <div class="net"><span>صافي النقد المسلم</span><b class="num">${r.net < 0 ? negMoney(-r.net) : money(r.net)}</b></div>
+      <div class="net"><span>صافي النقد المسلم</span><b class="num">${r.dl < 0 ? negMoney(-r.dl) : money(r.dl)}</b>${r.cadj ? `<small>بعد العهدة · قبلها ${r.net < 0 ? negMoney(-r.net) : money(r.net)}</small>` : ''}</div>
     </div>
+    ${r.cust.map(c => `<div class="a-cust"><b>عهدة ${esc(label(c.b))}: ${c.def > 0.004 ? `حالياً ${money(r2c(c.C - c.def))} ريال، ناقصة بقيمة ${money(c.def)} ريال` : `مكتملة ${money(c.C)} ريال`}</b><small>حتى ${esc(fmtShort(S.to))} · نفس الحساب في صفحة الفرع وصفحة النقد المسلم</small></div>`).join('')}
     ${r.items.length ? `<details class="exp-det"><summary>تفاصيل المصروفات النقدية (${r.items.length})</summary>
       <div class="exp-list">${r.items.slice().reverse().map(x => `<div><span>${esc(fmtShort(x.d))}${multi ? ` · ${esc(label(S.byId[x.b]))}` : ''}</span><span>${esc(x.t)}</span><b class="num">${money(x.a)}</b></div>`).join('')}</div></details>` : ''}
   </section>`;
@@ -4707,13 +4735,7 @@ async function aCustLoad(pre, b) {
   try { const { data, error } = await sb.rpc('branch_custody', { p_token: b.token }); if (!error && data) S.custD[b.id] = data.days || []; } catch (e) {}
   if ($(pre + '-aex')) aExpRead(pre);
 }
-function aCustInfo(b, date, net) {
-  const days = b && S.custD[b.id], C = Number(b && b.custody) || 0; if (!days || !(C > 0) || !date) return null;
-  let D = 0; for (const [d, n] of days) { if (d >= date) break; D = Math.max(0, D - Number(n)); } D = r2c(D);
-  const now = r2c(C - D);
-  if (net < -0.004) { const x = r2c(-net); return { over: x, now, after: r2c(now - x), def: r2c(D + x), deliver: 0, repay: 0, bad: x > now + 0.004, C }; }
-  const repay = r2c(Math.min(D, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2c(net - repay), def: r2c(D - repay), C };
-}
+function aCustInfo(b, date, net) { return b ? custCalc(b.custody, S.custD[b.id] || S.custAll[b.id], date, net) : null; }
 function aCustHtml(ci) {
   if (!ci) return '';
   if (ci.over) return `<div class="a-cust"><b>العهدة حالياً ${money(Math.max(ci.after, 0))} ريال، ناقصة بقيمة ${money(ci.def)} ريال</b>
@@ -5333,7 +5355,7 @@ async function vRun(raw) {
       const m = summary(brs); return vSay(`تحصيل ${who} خلال الفترة ${vMoney(m.collected)} ريال`);
     }
     if (has(/(توالف|التالف)/)) { const w = S.waste.filter(r => brs.some(x => x.id === r.branch_id)); return vSay(`توالف ${who} خلال الفترة ${vMoney(wasteTotal(w))} ريال`); }
-    if (has(/(نقد|النقدي|مصروفات|المسلم)/)) { const cs = cashStats(brs); if (!cs) return vSay(`${who}: لا يوجد تفصيل نقدي`); return vSay(`${who}: المبيعات النقدية ${vMoney(cs.cash)}، المصروفات ${vMoney(cs.exp)}، صافي النقد المسلم ${vMoney(cs.net)} ريال`); }
+    if (has(/(نقد|النقدي|مصروفات|المسلم)/)) { const cs = cashStats(brs); if (!cs) return vSay(`${who}: لا يوجد تفصيل نقدي`); return vSay(`${who}: المبيعات النقدية ${vMoney(cs.cash)}، المصروفات ${vMoney(cs.exp)}، صافي النقد المسلم ${vMoney(cs.dl)} ريال`); }
     if (specific) {
       const rows = (await vDay(d)).filter(r => brs.some(x => x.id === r.branch_id));
       if (!rows.length) return vSay(`لا توجد مبيعات مدخلة ل${who} يوم ${fmtLong(d)}`);
@@ -7627,6 +7649,7 @@ async function loadCash() {
     if (error) throw error;
     S.today = data.today; c.from = data.from; c.to = data.to;
     c.data = { label: data.label, branches: data.branches || [], rows: (data.rows || []).map(r => ({ d: r.d, b: r.b, cash: Number(r.cash) || 0, exp: r.exp || [] })), cdays: data.cdays || {} };
+    for (const k in c.data.cdays) c.data.cdays[k].sort((x, y) => x[0] < y[0] ? -1 : 1);
     return;
   }
   const brs = activeBranches().filter(isSP), ids = brs.map(b => b.id);
@@ -7636,18 +7659,15 @@ async function loadCash() {
   c.data.branches.forEach(x => { x.custody = Number((S.byId[x.id] || {}).custody) || 0; });
   const cids = c.data.branches.filter(x => x.custody > 0).map(x => x.id);
   if (cids.length) { const all = await fetchAll(() => sb.from('sales').select('branch_id,sale_date,amt_cash,expenses').in('branch_id', cids).lte('sale_date', c.to).order('sale_date'));
-    for (const r of all) { if (r.amt_cash == null && !r.expenses) continue; const es = (r.expenses || []).reduce((a, x) => a + (Number(x.a) || 0), 0); (c.data.cdays[r.branch_id] || (c.data.cdays[r.branch_id] = [])).push([r.sale_date, r2c((Number(r.amt_cash) || 0) - es)]); } }
+    for (const r of all) { if (r.amt_cash == null && !r.expenses) continue; const es = (r.expenses || []).reduce((a, x) => a + (Number(x.a) || 0), 0); (c.data.cdays[r.branch_id] || (c.data.cdays[r.branch_id] = [])).push([r.sale_date, r2c((Number(r.amt_cash) || 0) - es)]); }
+    for (const k in c.data.cdays) c.data.cdays[k].sort((x, y) => x[0] < y[0] ? -1 : 1); }
   const l = await sb.from('cash_links').select('*').order('id', { ascending: false });
   c.linksOk = !l.error; c.links = l.data || [];
 }
 // العهدة في صفحة النقد المسلم: نفس حساب صفحة الفرع (العجز قبل اليوم من صافي الأيام السابقة)
 function cashCust(bid, date, net) {
-  const D = S.cash.data, b = (D.branches || []).find(x => x.id === bid), C = Number(b && b.custody) || 0, days = D.cdays && D.cdays[bid];
-  if (!(C > 0) || !days) return null;
-  let Df = 0; for (const [d, n] of days) { if (d >= date) break; Df = Math.max(0, Df - Number(n)); } Df = r2c(Df);
-  const now = r2c(C - Df);
-  if (net < -0.004) { const x = r2c(-net); return { over: x, now, after: r2c(now - x), def: r2c(Df + x), deliver: 0, repay: 0, C }; }
-  const repay = r2c(Math.min(Df, Math.max(net, 0))); return { over: 0, now, repay, deliver: r2c(net - repay), def: r2c(Df - repay), C };
+  const D = S.cash.data, b = (D.branches || []).find(x => x.id === bid);
+  return custCalc(b && b.custody, (D.cdays && D.cdays[bid]) || (!CASHG && S.custAll[bid]), date, net);
 }
 function cashCalc() {
   const D = S.cash.data, days = {}, per = {};
@@ -7681,6 +7701,7 @@ function renderCash() {
       <div class="ck c1"><span>إجمالي المبيعات النقدية</span><b class="num">${cMoney(tot.cash)}</b><small>${list.length} يوم</small></div>
       <div class="ck c2"><span>إجمالي المصروفات النقدية</span><b class="num">${tot.exp ? negMoney(tot.exp) : '0'}</b><small>${tot.cash ? fmtPct(tot.exp / tot.cash * 100) + ' من النقدي' : ''}</small></div>
       <div class="ck c3"><span>صافي النقد المسلم (تراكمي)</span><b class="num">${cMoney(tot.dl)}</b><small>من ${esc(fmtShort(c.from))} إلى ${esc(fmtShort(c.to))}${Math.abs(tot.dl - tot.net) > 0.004 ? ` · قبل العهدة ${cMoney(tot.net)}` : ''}</small></div></div>
+    ${CASHG && brs.length && !brs.some(b => 'custody' in b) ? '<p class="st-note">حساب العهدة غير مفعّل في هذا الرابط: اطلب من الإدارة تشغيل ملف cashcust.sql، وإلى ذلك الحين قد يختلف صافي النقد عن صفحة الفرع.</p>' : ''}
     ${day ? cashDayHtml(day, list, brs) : ''}
     <section class="cash-sec"><h3>حسب الفرع</h3><div class="tbl-wrap"><table class="cash-tbl"><thead><tr><th>الفرع</th><th class="n">المبيعات النقدية</th><th class="n">المصروفات النقدية</th><th class="n">صافي النقد المسلم</th></tr></thead><tbody>
       ${brs.map(b => { const p = per[b.id] || { cash: 0, exp: 0 }; return `<tr><td><b>${esc(cBrName(b.id))}</b></td><td class="n num">${cMoney(p.cash)}</td><td class="n num exp">${p.exp ? negMoney(p.exp) : '0'}</td><td class="n num net">${cMoney(p.dl)}</td></tr>`; }).join('')}</tbody>

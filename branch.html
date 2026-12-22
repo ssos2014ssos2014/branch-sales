@@ -476,7 +476,7 @@ async function load() {
   if (info.sales_pay && !info.credit) {
     const [r, c] = await Promise.all([sb.rpc('branch_exp_cfg', { p_token: token }), sb.rpc('branch_custody', { p_token: token })]);
     if (!r.error && r.data && typeof r.data === 'object') XCFG = r.data;
-    if (!c.error && c.data && Number(c.data.custody) > 0) CUST = { amt: Number(c.data.custody), days: c.data.days || [] };
+    if (!c.error && c.data && Number(c.data.custody) > 0) CUST = { amt: Number(c.data.custody), days: (c.data.days || []).slice().sort((x, y) => x[0] < y[0] ? -1 : 1) };
   }
   BZ = null; REPS = new Set();
   if (info.credit) { const r = await sb.rpc('bz_data', { p_token: token }); if (!r.error && r.data && (r.data.reps || []).length) { BZ = r.data; REPS = new Set(BZ.reps.map(x => x.id)); } }
@@ -909,7 +909,7 @@ let CUST = null;   // { amt, days: [[تاريخ, صافي النقد]] }
 const EXPD = {};    // تاريخ اليوم لكل نموذج مصروفات
 function custDef(date) {
   if (!CUST || !(CUST.amt > 0)) return null; let D = 0;
-  for (const [d, n] of CUST.days) { if (d >= date) break; D = Math.max(0, D - Number(n)); }
+  for (const [d, n] of CUST.days) { if (d >= date) continue; D = Math.max(0, D - Number(n)); }   // نفس معادلة لوحة الإدارة وصفحة النقد المسلم
   return r2(D);
 }
 function custInfo(date, net) {
@@ -2007,6 +2007,6 @@ else {
   }, 300000);
 }
 </script>
-<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-19 د</p>
+<p style="text-align:center;font-size:11px;color:#9a928a;margin:18px 0 10px">إصدار الواجهة: 2026-12-22 أ</p>
 </body>
 </html>
